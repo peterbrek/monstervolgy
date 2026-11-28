@@ -76,9 +76,7 @@ export class Driver {
       const fr = new THREE.SphereGeometry(0.095, 7, 2, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.3, Math.PI * 0.12); const f = mesh(fr, M.hair, HG); f.position.set(0, 0.088, 0.0); f.rotation.y = Math.PI; f.visible = false; this.hairFringe = f; }
     // haj
     { const hh = new THREE.SphereGeometry(0.096, 9, 4, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.32); const k = mesh(hh, M.hair, HG); k.position.set(0, 0.078, -0.014); }
-    this.pony = new THREE.Group(); this.pony.position.set(0, 0.04, -0.12); this.head.add(this.pony);
-    ball(0.04, M.hair, this.pony, [0, 0, 0], [1.1, 1, 1]);
-    mesh(limb(0.27, [[0, 0.04, 0.034, 0], [0.3, 0.048, 0.04, 0.004], [0.7, 0.034, 0.03, 0.006], [1, 0.008, 0.008, 0]], 6, 1), M.hair, this.pony);
+    this.pony = new THREE.Group(); // nincs copf (az animáció csak ezt a csoportot forgatja)
     // karok
     const UA = [[0, 0.052, 0.052], [0.5, 0.045, 0.044], [1, 0.039, 0.038]], FA = [[0, 0.04, 0.039], [0.5, 0.037, 0.034], [1, 0.03, 0.027]];
     this.arms = [];

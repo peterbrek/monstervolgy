@@ -272,7 +272,10 @@ function footUpdate(dt) {
   if (R.v > 0.4 && R.air === 0 && st !== R.lastStep) { R.lastStep = st; if (sound.ctx) sound.step(R.mode === 'house' ? 'pave' : world.surfaceAt(R.x, R.z), 0.7); }
   const got = props.collect(R.x, groundY(R.x, R.z) + R.air + 0.9, R.z, 1.5, 2.0); for (const s of got) gotStar(s);
 }
+// ha a sofőr kiszáll egy szirénás autóból, a sziréna lekapcsol
+function sirenOff(car) { if (car && car.siren) { car.siren = false; toast('Sziréna kikapcsolva.'); } }
 function goFoot(x, z, yaw) {
+  sirenOff(R.car);
   driver.attach(walker); driver.root.visible = true;
   R.mode = 'foot'; R.pose = null; R.car = null; R.x = x; R.z = z; R.yaw = yaw; R.v = 0; R.vy = 0; R.air = 0;
   const p = { x, z }; world.resolve(p, 0.32, 0, 'foot'); R.x = p.x; R.z = p.z;
@@ -541,6 +544,7 @@ function helpModal() {
 }
 function showTitle() {
   leaveHouse(); if (R.course.active) endCourse(false);
+  if (R.car) R.car.siren = false;
   R.mode = 'title'; R.pose = null; R.car = null;
   $('hud').className = 'hide'; driver.attach(monster.seat); driver.root.visible = true;
   cam.yaw = monster.yaw + 2.5; cam.pitch = 0.16; cam.zoom = 1;

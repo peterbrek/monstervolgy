@@ -12,7 +12,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Ugratópark** a ház mellett nyugatra: kis, közepes és óriás ugrató, asztalugrató, szakadékugrás (felhajtó és leérkező rámpa), nagy földkupac és buckák, zászlófüzérekkel.
 - **Tereppálya** északnyugaton: kb. 570 méteres földút ugratókkal, asztalugratókkal, szakadékugrással, hullámos „whoops” szakasszal, sáros pocsolyával, gumifalakkal és lelátóval. A START kapun áthajtva indul az idő; az 1–5. zászlós kapun sorban kell átmenni, aztán újra a célon. A legjobb köridőt megjegyzi a játék.
 - **Kerékfalva**, a kisváros, az országút végén: utcák felezővonallal, járdák, **zebrák**, **közlekedési lámpák** (autós és gyalogos is, váltakozva), utcai lámpák, városháza óratoronnyal és szökőkúttal, templom, iskola sportpályával, panelházak játszótérrel, üzletsor (pékség, fagyizó, virágbolt, újságos), családi házak.
-- **Rendőrség, tűzoltóság, kórház** a saját autójával: **rendőrautó**, **tűzoltóautó** (létrával, hat kerékkel) és **mentőautó**. Más autó nincs a városban. A versenyző bármelyikbe beülhet, és a **Sziréna** gombbal bekapcsolhatja a kék villogót és a szirénát (mindhárom autó másképp szól). Szirénával a piros lámpánál is át lehet hajtani; sziréna nélkül a játék szól, ha piros volt.
+- **Rendőrség, tűzoltóság, kórház** a saját autójával: **rendőrautó**, **tűzoltóautó** (létrával, hat kerékkel) és **mentőautó**. Más autó nincs a városban. A versenyző bármelyikbe beülhet, és a **Sziréna** gombbal bekapcsolhatja a kék villogót és a szirénát (mindhárom autó másképp szól). Kiszálláskor a sziréna magától lekapcsol. Szirénával a piros lámpánál is át lehet hajtani; sziréna nélkül a játék szól, ha piros volt.
 - **Járókelők** sétálnak a járdán, zöldnél átkelnek a zebrán. Elütni nem lehet őket: ha jármű közeledik, nagyot ugranak félre, utána integetnek.
 - **Táj:** dombok, erdők, tó stranddal és vízimentő-toronnyal, sziklás vidék, nagy domb kilátóval a tetején, havas hegyek a völgy szélén.
 - **Napszakok:** reggel, nappal, este, éjszaka (csillagok, hold, világító ablakok és utcai lámpák, fényszóró, éjjel kék fény a szirénáknál), vagy folyamatosan telő idő (1 perc = 1 óra).
@@ -59,7 +59,7 @@ A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a leg
 
 ## Frissítés
 
-Új változatnál a `sw.js` elején a verzió átíródik (most `monstervolgy-v2`), így a telefon biztosan az újat tölti le. Ehhez egyszer internettel kell megnyitni az appot, bezárni teljesen (az alkalmazásváltóban felhúzva), majd újraindítani.
+Új változatnál a `sw.js` elején a verzió átíródik (most `monstervolgy-v3`), így a telefon biztosan az újat tölti le. Ehhez egyszer internettel kell megnyitni az appot, bezárni teljesen (az alkalmazásváltóban felhúzva), majd újraindítani.
 
 ## Fájlok
 
