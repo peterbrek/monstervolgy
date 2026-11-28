@@ -35,6 +35,12 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 | Napszak, évszak | Menü (☰): a 🌗 és az évszak gomb váltogat. |
 | Gépen | W A S D vagy a nyilak, Shift: turbó/futás, Szóköz: ugrás, H: duda, E: sziréna, F: a középső gomb. |
 
+## Cím
+
+**https://peterbrek.github.io/monstervolgy/**
+
+A játék a `main` ágból, a repó gyökeréből fut GitHub Pagesen. Ha a fájlok változnak, 1–2 perc múlva él az új változat.
+
 ## iPhone-ra telepítés
 
 1. Nyisd meg a játék címét **Safariban**.
@@ -61,7 +67,7 @@ A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a leg
 | `icon-180.png`, `icon-192.png`, `icon-512.png` | App ikonok |
 | `LICENSE-three.txt` | A Three.js 3D-motor licence (MIT) |
 
-A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.html` ebből készül: `cd forraskod && npm install && node build.mjs --pwa`, az eredmény a `dist/pwa/index.html`, ami a repó gyökerébe kerül.
+A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.html` ebből készül: `cd forraskod && npm install && node build.mjs --pwa`, az eredmény a `dist/pwa/index.html`, ami a repó gyökerébe kerül. Módosításnál Claude közvetlenül ezt a repót frissíti.
 
 | Modul | Tartalom |
 | --- | --- |
