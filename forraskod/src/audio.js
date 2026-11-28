@@ -1,16 +1,17 @@
 // Szintetizált hangok: motor, sziréna, duda, landolás, lépések, szél, víz, madarak, járókelők.
 export class Sound {
   constructor() { this.ctx = null; this.on = true; }
-  init() {
+  init(testCtx) {
     if (this.ctx) { if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') this.ctx.resume(); return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       // nagyobb puffer: régebbi iPaden nem recseg, ha a grafika lefoglalja a gépet
-      try { this.ctx = new AC({ latencyHint: 'playback' }); } catch (e) { this.ctx = new AC(); }
+      if (testCtx) this.ctx = testCtx;
+      else try { this.ctx = new AC({ latencyHint: 'playback' }); } catch (e) { this.ctx = new AC(); }
       const c = this.ctx;
       // kimenet: mélyvágó (a kis hangszóró nem bírja a nagyon mély hangot), majd határoló (nincs túlvezérlés)
-      const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 75; hp.Q.value = 0.7;
-      const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.25;
+      const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 95; hp.Q.value = 0.6;
+      const lim = c.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 10; lim.ratio.value = 6; lim.attack.value = 0.03; lim.release.value = 0.35;
       this.master = c.createGain(); this.master.gain.value = this.on ? 0.75 : 0;
       this.master.connect(hp); hp.connect(lim); lim.connect(c.destination);
       const len = c.sampleRate * 2; this.noise = c.createBuffer(1, len, c.sampleRate);
@@ -106,21 +107,31 @@ export class Sound {
     if (!this.ctx) return;
     if (level <= 0) {
       // nem vezetünk: az oszcillátorok leállnak
-      if (this.engO) { const o = this.engO, o2 = this.engO2, g = this.engG; g.gain.setTargetAtTime(0, this.t(), 0.06); setTimeout(() => { try { o.stop(); o2.stop(); g.disconnect(); } catch (e) { } }, 500); this.engO = null; }
+      if (this.engO) { const o = this.engO, o2 = this.engO2, l = this.engL, g = this.engG; g.gain.setTargetAtTime(0, this.t(), 0.06); setTimeout(() => { try { o.stop(); o2.stop(); l.stop(); g.disconnect(); } catch (e) { } }, 500); this.engO = null; }
       return;
     }
     if (!this.engO) {
-      const c = this.ctx, o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 60;
-      const o2 = c.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = 60.6;
-      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; f.Q.value = 1.6;
-      const g2 = c.createGain(); g2.gain.value = 0.5; const g = c.createGain(); g.gain.value = 0;
-      o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(this.master); o.start(); o2.start();
-      this.engO = o; this.engO2 = o2; this.engF = f; this.engG = g;
+      // sima, sávkorlátos motorhang: néhány felharmonikus szétszórt fázissal (nincs kattogó fűrészfog-él),
+      // és lágy "pöfögés" (szinuszos amplitúdó-moduláció a hengerek ütemére)
+      const c = this.ctx;
+      if (!this.engWave) {
+        const amp = [0, 0.55, 1, 0.8, 0.6, 0.42, 0.28, 0.18, 0.1, 0.06], N = amp.length, re = new Float32Array(N), im = new Float32Array(N);
+        for (let k = 1; k < N; k++) { const ph = Math.PI * k * k / (N - 1); re[k] = amp[k] * Math.cos(ph); im[k] = amp[k] * Math.sin(ph); }
+        this.engWave = c.createPeriodicWave(re, im, { disableNormalization: false });
+      }
+      const o = c.createOscillator(); o.setPeriodicWave(this.engWave); o.frequency.value = 60;
+      const o2 = c.createOscillator(); o2.setPeriodicWave(this.engWave); o2.frequency.value = 60.6;
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; f.Q.value = 0.5;
+      const g2 = c.createGain(); g2.gain.value = 0.45;
+      const am = c.createGain(); am.gain.value = 0.8; const lfo = c.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 14; const lg = c.createGain(); lg.gain.value = 0.18; lfo.connect(lg); lg.connect(am.gain);
+      const g = c.createGain(); g.gain.value = 0;
+      o.connect(f); o2.connect(g2); g2.connect(f); f.connect(am); am.connect(g); g.connect(this.master); o.start(); o2.start(); lfo.start();
+      this.engO = o; this.engO2 = o2; this.engF = f; this.engG = g; this.engL = lfo;
     }
     // alapfrekvencia 45 Hz fölött: a kis hangszóró sem torzít
     const P = { monster: [46, 2.6, 0.06, 0.04, 210], fire: [48, 3.0, 0.05, 0.03, 230], ambulance: [54, 3.6, 0.042, 0.028, 250], police: [58, 4.2, 0.042, 0.028, 260] }[kind] || [58, 4.2, 0.042, 0.028, 260];
     const rpm = P[0] + Math.min(speed, 35) * P[1] + thr * 10;
-    this.set(this.engO.frequency, rpm, 0.12); this.set(this.engO2.frequency, rpm * 1.012, 0.12);
+    this.set(this.engO.frequency, rpm, 0.12); this.set(this.engO2.frequency, rpm * 1.012, 0.12); this.set(this.engL.frequency, rpm * 0.25, 0.12);
     this.set(this.engF.frequency, P[4] + Math.min(speed, 35) * 22 + thr * 110, 0.18);
     this.set(this.engG.gain, level * (P[2] + thr * P[3]), 0.12);
   }
