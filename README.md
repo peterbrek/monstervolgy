@@ -1,0 +1,75 @@
+# Monstervölgy
+
+3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, és a kisvárosban a rendőr-, a tűzoltó- és a mentőautót is vezetheti. Napszak és évszak is váltható.
+
+Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telepítésre. A kezdőképernyőre téve az első betöltés után internet nélkül is működik.
+
+## Mi van benne
+
+- **Monster truck** óriáskerekekkel, rugózással és négykerék-kormányzással. Ugratókon elrugaszkodik, a levegőben repül, landoláskor nagyot huppan. Van **Turbó** (nyomva tartva, magától visszatöltődik) és **Ugrás** gomb (a monster felpattan), meg **Duda**. A színe (zöld, narancs, kék, piros, lila, sárga) és a neve (az oldalán lángok között) választható.
+- **Autóversenyző** overálban és bukósisakban. Megállva kiszáll, gyalog jár, fut, ugrik. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
+- **Ház a garázs mellett:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**. A hűtőből egy falat után megtelik a turbó.
+- **Ugratópark** a ház mellett nyugatra: kis, közepes és óriás ugrató, asztalugrató, szakadékugrás (felhajtó és leérkező rámpa), nagy földkupac és buckák, zászlófüzérekkel.
+- **Tereppálya** északnyugaton: kb. 570 méteres földút ugratókkal, asztalugratókkal, szakadékugrással, hullámos „whoops” szakasszal, sáros pocsolyával, gumifalakkal és lelátóval. A START kapun áthajtva indul az idő; az 1–5. zászlós kapun sorban kell átmenni, aztán újra a célon. A legjobb köridőt megjegyzi a játék.
+- **Kerékfalva**, a kisváros, az országút végén: utcák felezővonallal, járdák, **zebrák**, **közlekedési lámpák** (autós és gyalogos is, váltakozva), utcai lámpák, városháza óratoronnyal és szökőkúttal, templom, iskola sportpályával, panelházak játszótérrel, üzletsor (pékség, fagyizó, virágbolt, újságos), családi házak.
+- **Rendőrség, tűzoltóság, kórház** a saját autójával: **rendőrautó**, **tűzoltóautó** (létrával, hat kerékkel) és **mentőautó**. Más autó nincs a városban. A versenyző bármelyikbe beülhet, és a **Sziréna** gombbal bekapcsolhatja a kék villogót és a szirénát (mindhárom autó másképp szól). Szirénával a piros lámpánál is át lehet hajtani; sziréna nélkül a játék szól, ha piros volt.
+- **Járókelők** sétálnak a járdán, zöldnél átkelnek a zebrán. Elütni nem lehet őket: ha jármű közeledik, nagyot ugranak félre, utána integetnek.
+- **Táj:** dombok, erdők, tó stranddal és vízimentő-toronnyal, sziklás vidék, nagy domb kilátóval a tetején, havas hegyek a völgy szélén.
+- **Napszakok:** reggel, nappal, este, éjszaka (csillagok, hold, világító ablakok és utcai lámpák, fényszóró, éjjel kék fény a szirénáknál), vagy folyamatosan telő idő (1 perc = 1 óra).
+- **Évszakok:** tavasz, nyár, ősz (hulló levelek), tél (hó a tájon, a tetőkön és a járdán, havazás, befagyott tó).
+- **Aranycsillagok:** 35 darab van elrejtve. Némelyik egy ugrató fölött lebeg a levegőben, azt csak repülés közben lehet elkapni. A menüben a **Gyűjtemény** mutatja a csillagokat, a legjobb köridőt és a leghosszabb ugrást.
+
+## Irányítás
+
+| Mit | Hogyan |
+| --- | --- |
+| Irány és tempó | A képernyő **jobb oldalán** húzd az ujjad arra, amerre menni szeretnél. Minél jobban húzod, annál gyorsabb. **Lefelé** húzva tolat. |
+| Körbenézés | A kép többi részén húzd az ujjad. Két ujjal nagyítás. |
+| Monster | **Turbó** (nyomva tartva), **Ugrás**, **Duda**. A levegőben a gáz az orrát emeli. |
+| Városi autók | **Sziréna** (be/ki), **Duda**. |
+| Gyalog | **Ugrás**, **Futás** (nyomva tartva). |
+| Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
+| Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
+| Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |
+| Gyors utazás | Menü (☰): Haza, Tereppálya, Ugratópark, Kerékfalva. Itt lehet a monstert és a városi autókat is visszaküldeni a helyükre. |
+| Napszak, évszak | Menü (☰): a 🌗 és az évszak gomb váltogat. |
+| Gépen | W A S D vagy a nyilak, Shift: turbó/futás, Szóköz: ugrás, H: duda, E: sziréna, F: a középső gomb. |
+
+## iPhone-ra telepítés
+
+1. Nyisd meg a játék címét **Safariban**.
+2. Koppints a **Megosztás** gombra, majd a **Főképernyőhöz adás** lehetőségre.
+3. Az app saját ikonnal, teljes képernyőn indul. Fektetve a legnagyobb a látótér, de állva is játszható.
+
+Hang csak akkor szól, ha a telefon nincs némítva.
+
+## Grafika és sebesség
+
+A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefonon a *Normál* az alapértelmezett. Ha a játék akadozik, magától csökkenti a felbontást, szükség esetén *Gyors* módra vált.
+
+## Mentés
+
+A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a legjobb köridő, a legnagyobb ugrás, a járművek helye, a napszak és az évszak automatikusan mentődik a telefonra. A mentés ahhoz a címhez tartozik, ahol a játék fut (**a Safari és a kezdőképernyős ikon külön tárol**). A címlapon az **Új játék** törli a mentést.
+
+## Fájlok
+
+| Fájl | Mire való |
+| --- | --- |
+| `index.html` | Maga a játék (minden kód, a 3D-motor is, egyben) |
+| `manifest.webmanifest` | Név, ikon és teljes képernyős indítás |
+| `sw.js` | Offline működés (új változatnál a `monstervolgy-v1` verziót át kell írni) |
+| `icon-180.png`, `icon-192.png`, `icon-512.png` | App ikonok |
+| `LICENSE-three.txt` | A Three.js 3D-motor licence (MIT) |
+
+A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.html` ebből készül: `cd forraskod && npm install && node build.mjs --pwa`, az eredmény a `dist/pwa/index.html`, ami a repó gyökerébe kerül.
+
+| Modul | Tartalom |
+| --- | --- |
+| `world.js` | Terep, országút, tereppálya, rámpák, tó, fák, ütközők, térkép |
+| `town.js` | Kerékfalva: utcák, zebrák, lámpák, épületek, gyalogos-útvonalak; garázs |
+| `cars.js` | Járműfizika (rugózás, repülés, landolás) és a négy jármű modellje |
+| `peds.js` | Járókelők (séta, zebrán átkelés, félreugrás) |
+| `rider.js` | Az autóversenyző (séta, futás, ugrás, ülés, vezetés, fekvés) |
+| `props.js` | Pályakapuk, lelátó, kilátó, strand, táblák, aranycsillagok |
+| `house.js`, `env.js`, `grass.js`, `trees.js`, `deco.js`, `audio.js`, `post.js` | Ház, napszak/évszak, fű, fák, díszek, hangok, utófeldolgozás (a Vágtavölgyből átvéve és átalakítva) |
+| `main.js` | Játékmenet, kamera, irányítás, menük, mentés |
