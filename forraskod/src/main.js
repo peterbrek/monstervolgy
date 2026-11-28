@@ -736,6 +736,7 @@ function update(dt) {
     sound.engine(driving ? 1 : 0, driving ? R.car.speed : 0, driving ? Math.abs(R.car.thr) : 0, driving ? R.car.kind : 'police');
     for (const c of cars) if (c.D.siren) {
       if (!c.voice && c.siren) c.voice = sound.siren(c.D.siren);
+      if (c.voice && !c.siren) { c.voice.stop(); c.voice = null; }
       if (c.voice) { const d = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); c.voice.set(c.siren ? (c === R.car ? 0.05 : 0.075 * Math.pow(clamp(1 - d / 160, 0, 1), 1.6)) : 0); }
     }
   }

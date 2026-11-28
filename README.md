@@ -63,7 +63,7 @@ A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a leg
 | --- | --- |
 | `index.html` | Maga a játék (minden kód, a 3D-motor is, egyben) |
 | `manifest.webmanifest` | Név, ikon és teljes képernyős indítás |
-| `sw.js` | Offline működés (új változatnál a `monstervolgy-v1` verziót át kell írni) |
+| `sw.js` | Offline működés (új változatnál a `sw.js` elején a verziót (pl. `monstervolgy-v2` → `v3`) át kell írni) |
 | `icon-180.png`, `icon-192.png`, `icon-512.png` | App ikonok |
 | `LICENSE-three.txt` | A Three.js 3D-motor licence (MIT) |
 

@@ -11,13 +11,13 @@ import { keep } from './util.js';
 export const GRAV = 13;
 
 export const KINDS = {
-  monster: { name: 'Monster', wb: 3.3, track: 2.62, wr: 0.98, ww: 0.86, L0: 1.25, travel: 0.78, k: 12, c: 1.7, power: 13, vmax: 27, vrev: 8, brake: 16, grip: 7.5, steerMax: 0.5, rearSteer: 0.55,
+  monster: { name: 'Monster', wb: 3.3, track: 2.62, wr: 0.98, ww: 0.86, L0: 1.25, travel: 0.78, k: 12, c: 1.7, gvMax: 40, squat: 0.22, lean: 0.3, power: 13, vmax: 27, vrev: 8, brake: 16, grip: 7.5, steerMax: 0.5, rearSteer: 0.55,
     drag: 0.0022, Ip: 2.6, Ir: 1.6, len: 4.9, wid: 3.0, top: 3.9, deep: 1.5, step: 0.45, seat: [0.42, 1.15, -0.05], camDist: 13.5, camH: 2.6 },
-  police: { name: 'Rendőrautó', wb: 2.75, track: 1.58, wr: 0.36, ww: 0.24, L0: 0.42, travel: 0.17, k: 30, c: 3.4, power: 12.5, vmax: 33, vrev: 8, brake: 18, grip: 10, steerMax: 0.55, rearSteer: 0,
+  police: { name: 'Rendőrautó', wb: 2.75, track: 1.58, wr: 0.36, ww: 0.24, L0: 0.42, travel: 0.28, k: 34, c: 4.8, gvMax: 2.5, squat: 0.06, lean: 0.1, power: 12.5, vmax: 33, vrev: 8, brake: 18, grip: 10, steerMax: 0.55, rearSteer: 0,
     drag: 0.0025, Ip: 2.0, Ir: 0.9, len: 4.7, wid: 1.9, top: 1.75, deep: 0.55, step: 0.12, seat: [0.38, 0.24, -0.15], camDist: 9.5, camH: 1.6, siren: 'police' },
-  fire: { name: 'Tűzoltóautó', wb: 4.7, track: 2.0, wr: 0.54, ww: 0.34, L0: 0.55, travel: 0.22, k: 26, c: 3.6, power: 6.5, vmax: 22, vrev: 6, brake: 14, grip: 9, steerMax: 0.5, rearSteer: 0,
+  fire: { name: 'Tűzoltóautó', wb: 4.7, track: 2.0, wr: 0.54, ww: 0.34, L0: 0.55, travel: 0.3, k: 30, c: 5.4, gvMax: 2.5, squat: 0.05, lean: 0.08, power: 6.5, vmax: 22, vrev: 6, brake: 14, grip: 9, steerMax: 0.5, rearSteer: 0,
     drag: 0.004, Ip: 6.5, Ir: 1.2, len: 8.4, wid: 2.5, top: 3.4, deep: 0.9, step: 0.2, seat: [0.5, 0.95, 2.75], camDist: 14, camH: 2.6, siren: 'fire' },
-  ambulance: { name: 'Mentőautó', wb: 3.5, track: 1.8, wr: 0.4, ww: 0.26, L0: 0.48, travel: 0.2, k: 26, c: 3.4, power: 8.5, vmax: 27, vrev: 7, brake: 16, grip: 9.5, steerMax: 0.53, rearSteer: 0,
+  ambulance: { name: 'Mentőautó', wb: 3.5, track: 1.8, wr: 0.4, ww: 0.26, L0: 0.48, travel: 0.28, k: 30, c: 5.0, gvMax: 2.5, squat: 0.06, lean: 0.1, power: 8.5, vmax: 27, vrev: 7, brake: 16, grip: 9.5, steerMax: 0.53, rearSteer: 0,
     drag: 0.003, Ip: 3.2, Ir: 1.0, len: 6.0, wid: 2.2, top: 2.85, deep: 0.65, step: 0.14, seat: [0.45, 0.55, 1.55], camDist: 11, camH: 2.0, siren: 'amb' },
 };
 export const MONSTER_COLORS = { zold: ['Zöld', '#5ccf3a'], narancs: ['Narancs', '#ff8a1f'], kek: ['Kék', '#2f7fe0'], piros: ['Piros', '#e23a2e'], lila: ['Lila', '#8a4fd6'], sarga: ['Sárga', '#f5c712'] };
@@ -137,10 +137,12 @@ export class Car {
     // --- rugók
     const sp = Math.sin(this.pitch), sr = Math.sin(this.roll), cpp = Math.cos(this.pitch), crr = Math.cos(this.roll);
     let sumF = 0, tP = 0, tR = 0, nC = 0;
+    // a talaj függőleges sebessége: lépcsőn (járdaszegély) kicsi, rámpán a lejtő szerinti
+    const gvLim = Math.max(D.gvMax, Math.abs((this.sF || 0) * (this.vf || 0)) * 1.3 + 1);
     for (const c of C) {
       const wx = this.x + cy * c.lx + sy * c.lz, wz = this.z - sy * c.lx + cy * c.lz;
       c.g = W.groundAt(wx, wz); c.wx = wx; c.wz = wz;
-      c.gv = c.gp == null ? 0 : clamp((c.g - c.gp) / h, -40, 40);
+      c.gv = c.gp == null ? 0 : clamp((c.g - c.gp) / h, -gvLim, gvLim);
       const ay = this.y + c.lz * sp + c.lx * sr * cpp;
       const comp = c.g + D.wr + D.L0 - ay; c.compRaw = comp;
       const vc = this.vy + c.lz * this.pr * cpp + c.lx * this.rr * crr;
@@ -168,7 +170,7 @@ export class Car {
       vl *= Math.exp(-D.grip * trac * h);
       // lejtő: a talaj dőlése a kerekek alapján
       const gFL = C[0].g, gFR = C[1].g, gRL = C[2].g, gRR = C[3].g;
-      const sF = ((gFL + gFR) - (gRL + gRR)) / 2 / D.wb, sL = ((gFL + gRL) - (gFR + gRR)) / 2 / D.track;
+      const sF = ((gFL + gFR) - (gRL + gRR)) / 2 / D.wb, sL = ((gFL + gRL) - (gFR + gRR)) / 2 / D.track; this.sF = sF;
       const hold = Math.abs(thr) < 0.05 && Math.abs(vf) < 1.2 && Math.abs(sF) < 0.75;
       if (!hold) { vf -= GRAV * clamp(sF, -1, 1) * 0.85 * (nC / 4) * h; }
       else vf *= Math.exp(-8 * h);
@@ -178,7 +180,7 @@ export class Car {
       this.yaw = wrapAngle(this.yaw + yr * trac * h);
       this.yawRate = yr;
       // terhelésátadás: gyorsításkor hátra, kanyarban kifelé dől
-      apr += along * 0.22; arr += vf * yr * 0.3;
+      apr += along * D.squat; arr += vf * yr * D.lean;
       if (ctrl.hop && this.kind === 'monster' && !this.hopT && nC >= 3) { this.vy += 7.2; this.pr += 0.6; this.hopT = 1.1; this.events.push({ type: 'hop' }); }
     } else {
       vf -= vf * Math.abs(vf) * D.drag * h;
