@@ -39,9 +39,9 @@ export class Props {
       const x = G0.x + nx * s * wd, z = G0.z + nz * s * wd, y = W.heightAt(x, z);
       B(g, 0.9, 6.2, 0.9, s < 0 ? red : wh, x, y + 3.1, z, G0.yaw); W.addCircle(x, z, 0.65, 99);
     }
-    { const y = G0.y + 6.0; const bar = B(g, wd * 2 + 1, 1.3, 0.4, dark, G0.x, y, G0.z, G0.yaw + Math.PI / 2); void bar;
+    { const y = G0.y + 6.0; const bar = B(g, wd * 2 + 1, 1.3, 0.4, dark, G0.x, y, G0.z, G0.yaw); void bar;
       // kockás csík
-      for (let k = 0; k < 16; k++) for (let r = 0; r < 2; r++) { const u = -wd + (k + 0.5) * (wd * 2 / 16); B(g, wd * 2 / 16, 0.3, 0.44, (k + r) % 2 ? wh : dark, G0.x + nx * u, y - 0.85 - r * 0.3 + 0.0, G0.z + nz * u, G0.yaw + Math.PI / 2); }
+      for (let k = 0; k < 16; k++) for (let r = 0; r < 2; r++) { const u = -wd + (k + 0.5) * (wd * 2 / 16); B(g, wd * 2 / 16, 0.3, 0.44, (k + r) % 2 ? wh : dark, G0.x + nx * u, y - 0.85 - r * 0.3 + 0.0, G0.z + nz * u, G0.yaw); }
       this.sign('START  •  CÉL', G0.x - G0.fx * 0.22, y + 0.05, G0.z - G0.fz * 0.22, G0.yaw + Math.PI, 0.9, { bg: '#2b2d33', fg: '#ffd23a', border: '#ffd23a' });
       // a rajtvonal
       const lg = []; for (let k = 0; k < 12; k++) for (let r = 0; r < 2; r++) if ((k + r) % 2) { const u = -G0.w + (k + 0.5) * (G0.w * 2 / 12); const p = new THREE.PlaneGeometry(G0.w * 2 / 12, 0.6); p.rotateX(-Math.PI / 2); p.rotateY(G0.yaw); p.translate(G0.x + nx * u + G0.fx * (r - 0.5) * 0.6, W.heightAt(G0.x + nx * u, G0.z + nz * u) + 0.06, G0.z + nz * u + G0.fz * (r - 0.5) * 0.6); lg.push(p); }

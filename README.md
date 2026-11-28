@@ -59,7 +59,7 @@ A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a leg
 
 ## Frissítés
 
-Új változatnál a `sw.js` elején a verzió átíródik (most `monstervolgy-v6`), így a telefon biztosan az újat tölti le. Ehhez egyszer internettel kell megnyitni az appot, bezárni teljesen (az alkalmazásváltóban felhúzva), majd újraindítani.
+Új változatnál a `sw.js` elején a verzió átíródik (most `monstervolgy-v7`), így a telefon biztosan az újat tölti le. Ehhez egyszer internettel kell megnyitni az appot, bezárni teljesen (az alkalmazásváltóban felhúzva), majd újraindítani.
 
 ## Fájlok
 
