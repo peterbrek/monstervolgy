@@ -159,17 +159,19 @@ export class Town {
     const g = this.group, pole = lam('#454a52'), near = (x, z) => this.inters.some((I) => Math.abs(I.x - x) < ZEBRA_D + 3 && Math.abs(I.z - z) < ZEBRA_D + 3);
     const lamp = (x, z, nx, nz) => {
       C(g, 0.07, 0.1, 4.6, 6, pole, x, TOP + 2.3, z);
-      const arm = B(g, 0.08, 0.08, 1.1, pole, x + nx * 0.5, TOP + 4.55, z + nz * 0.5); arm.rotation.y = Math.atan2(nx, nz);
-      const hd = B(g, 0.5, 0.16, 0.32, lam('#2f3238'), x + nx * 1.05, TOP + 4.5, z + nz * 1.05); hd.rotation.y = Math.atan2(nx, nz);
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.24), this.lampMat); b.position.set(x + nx * 1.05, TOP + 4.4, z + nz * 1.05); b.rotation.y = Math.atan2(nx, nz); g.add(b);
+      const arm = B(g, 0.08, 0.08, 1.8, pole, x + nx * 0.85, TOP + 4.55, z + nz * 0.85); arm.rotation.y = Math.atan2(nx, nz);
+      const hd = B(g, 0.5, 0.16, 0.32, lam('#2f3238'), x + nx * 1.75, TOP + 4.5, z + nz * 1.75); hd.rotation.y = Math.atan2(nx, nz);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.24), this.lampMat); b.position.set(x + nx * 1.75, TOP + 4.4, z + nz * 1.75); b.rotation.y = Math.atan2(nx, nz); g.add(b);
       this.world.addCircle(x, z, 0.16, 99); this.lampSpots.push({ x: x + nx, z: z + nz });
     };
     const along = (x0, z0, x1, z1, axisX) => {
       const L = Math.hypot(x1 - x0, z1 - z0);
-      for (let s = 10; s < L - 4; s += 22) {
+      // ritkán, felváltva a két oldalon, a járda belső szélén (messzebb az úttesttől)
+      let k = 0;
+      for (let s = 20; s < L - 8; s += 42) {
         const t = s / L, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
-        for (const sd of [-1, 1]) {
-          const px = axisX ? x : x + sd * (RW + 0.55), pz = axisX ? z + sd * (RW + 0.55) : z;
+        for (const sd of [k++ % 2 ? 1 : -1]) {
+          const o = RW + SW - 0.6, px = axisX ? x : x + sd * o, pz = axisX ? z + sd * o : z;
           if (near(px, pz) || this.driveway(px, pz)) continue;
           lamp(px, pz, axisX ? 0 : -sd, axisX ? -sd : 0);
         }
@@ -342,8 +344,8 @@ export class Town {
       const sp = new THREE.Mesh(new THREE.ConeGeometry(2.6, 7, 4), lam('#5a7a8a')); sp.position.set(cx, TOP + 16.7, z1c - 0.6); sp.rotation.y = Math.PI / 4; sp.castShadow = true; g.add(sp);
       B(g, 0.15, 1.4, 0.15, lam('#e8c04a'), cx, TOP + 20.8, z1c - 0.6); B(g, 0.8, 0.15, 0.15, lam('#e8c04a'), cx, TOP + 20.9, z1c - 0.6);
       this.world.addBox(cx, z1c - 0.6, 2.6, 2.6, 0, 99);
-      for (let k = 0; k < 8; k++) this.tree(q.ix0 + 4 + (k % 4) * 4.5, q.iz0 + 6 + Math.floor(k / 4) * 16 + (k % 2) * 3, 0.65 + (k % 3) * 0.1, k % 3 ? 'dec' : 'con');
-      for (let k = 0; k < 6; k++) this.tree(q.ix1 - 4 - (k % 3) * 4.5, q.iz0 + 6 + Math.floor(k / 3) * 18, 0.7, k % 2 ? 'birch' : 'dec');
+      for (let k = 0; k < 4; k++) this.tree(q.ix0 + 5 + (k % 2) * 8, q.iz0 + 7 + Math.floor(k / 2) * 18, 0.65 + (k % 3) * 0.1, k % 3 ? 'dec' : 'con');
+      for (let k = 0; k < 2; k++) this.tree(q.ix1 - 5, q.iz0 + 8 + k * 20, 0.7, k % 2 ? 'birch' : 'dec');
       this.bench(cx - 10, q.iz1 - 3, 0); this.bench(cx + 10, q.iz1 - 3, 0);
     }
     // --- Iskola és sportpálya (3,0)
@@ -353,14 +355,14 @@ export class Town {
       this.pitch(cx, (q.iz0 + 14 + q.iz1) / 2 + 0.5, 34, 20);
     }
     // --- külső sáv: fák, házak a város szélén
-    for (let x = 30; x < 296; x += 12) { if (Math.abs(x - 40) < 8 || Math.abs(x - 160) < 8) continue; this.tree(x, TOWN.z0 + 6 + (x % 24 ? 0 : 3), 0.7 + (x % 5) * 0.06, x % 36 ? 'dec' : 'con'); }
-    for (let z = -160; z < -55; z += 14) { this.tree(TOWN.x0 + 6, z, 0.7, 'dec'); this.tree(TOWN.x1 - 6, z + 6, 0.7, z % 28 ? 'dec' : 'con'); }
+    for (let x = 30; x < 296; x += 28) { if (Math.abs(x - 40) < 10 || Math.abs(x - 160) < 10) continue; this.tree(x, TOWN.z0 + 5, 0.7 + (x % 5) * 0.06, x % 3 ? 'dec' : 'con'); }
+    for (let z = -150; z < -60; z += 32) { this.tree(TOWN.x0 + 5, z, 0.7, 'dec'); this.tree(TOWN.x1 - 5, z + 12, 0.7, 'con'); }
     const cols = ['#f2e6c8', '#f7d6c4', '#d8e8c8', '#e6dcf2', '#fbe7b0'];
     let ci = 0;
     for (const [a, c2] of [[50, 150], [170, 290]]) for (let x = a; x < c2 - 10; x += 22) {
       if (Math.abs(x - 40) < 12 || Math.abs(x - 160) < 12) continue;
       this.building({ x0: x, x1: x + 12, z0: ZL[2] + RW + SW + 3, z1: ZL[2] + RW + SW + 12, floors: 1, wall: cols[ci++ % 5], roof: 'gable', roofCol: ['#c0573e', '#8a4a3a', '#5a6a7a'][ci % 3], front: [0, -1], shutters: '#4e7a9b', chimney: ci % 2 === 0 });
-      this.tree(x + 17, ZL[2] + RW + SW + 10, 0.65);
+      if (ci % 2) this.tree(x + 17, ZL[2] + RW + SW + 10, 0.65);
     }
     // helységnévtábla az országút felől
     { const slot = at.add('KERÉKFALVA', { bg: '#ffffff', fg: '#1d3a8a', border: '#1d3a8a', font: '900 46px system-ui' }), pl = at.plane(slot, 1.0); pl.position.set(29, TOP + 2.2, TOWN.z1 - 3); pl.rotation.y = 0; g.add(pl);
