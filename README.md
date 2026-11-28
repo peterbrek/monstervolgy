@@ -57,6 +57,10 @@ A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefo
 
 A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a legjobb köridő, a legnagyobb ugrás, a járművek helye, a napszak és az évszak automatikusan mentődik a telefonra. A mentés ahhoz a címhez tartozik, ahol a játék fut (**a Safari és a kezdőképernyős ikon külön tárol**). A címlapon az **Új játék** törli a mentést.
 
+## Frissítés
+
+Új változatnál a `sw.js` elején a verzió átíródik (most `monstervolgy-v2`), így a telefon biztosan az újat tölti le. Ehhez egyszer internettel kell megnyitni az appot, bezárni teljesen (az alkalmazásváltóban felhúzva), majd újraindítani.
+
 ## Fájlok
 
 | Fájl | Mire való |
