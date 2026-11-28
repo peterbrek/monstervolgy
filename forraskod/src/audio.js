@@ -99,6 +99,14 @@ export class Sound {
   fail() { this.tone({ f: 300, f2: 180, dur: 0.35, vol: 0.15, type: 'square' }); }
   thud() { this.tone({ f: 130, f2: 70, dur: 0.18, vol: 0.24 }); this.burst({ f: 300, q: 0.7, dur: 0.15, vol: 0.25 }); }
   pole() { this.tone({ f: 420, f2: 300, dur: 0.12, vol: 0.2, type: 'triangle' }); this.tone({ f: 380, f2: 260, dur: 0.15, vol: 0.18, type: 'triangle', at: 0.18 }); }
+  // elütött tárgy: fém (lámpa), fa (pad), gumi, puha (bála, ernyő)
+  knock(kind, v = 8) {
+    if (!this.ctx) return; const k = Math.min(1, v / 16);
+    if (kind === 'clang') { this.tone({ f: 620, f2: 540, dur: 0.35, vol: 0.09 + k * 0.06, type: 'triangle' }); this.tone({ f: 1480, f2: 1400, dur: 0.22, vol: 0.05, type: 'sine', at: 0.01 }); this.burst({ f: 2400, q: 1.5, dur: 0.06, vol: 0.12 }); this.burst({ f: 260, q: 0.7, type: 'lowpass', dur: 0.16, vol: 0.2 + k * 0.1 }); }
+    else if (kind === 'wood') { this.burst({ f: 900, q: 1.6, dur: 0.07, vol: 0.22 }); this.burst({ f: 600, q: 1.4, dur: 0.08, vol: 0.16, at: 0.09 }); this.tone({ f: 180, f2: 110, dur: 0.12, vol: 0.14 }); }
+    else if (kind === 'rubber') { this.tone({ f: 150, f2: 90, dur: 0.2, vol: 0.22 }); this.burst({ f: 400, q: 0.7, type: 'lowpass', dur: 0.18, vol: 0.22 }); }
+    else { this.burst({ f: 700, q: 0.6, dur: 0.22, vol: 0.18 }); this.tone({ f: 110, f2: 70, dur: 0.15, vol: 0.12 }); }
+  }
   brush() { this.burst({ f: 3500, q: 0.7, dur: 0.12, vol: 0.06 }); }
   munch() { for (let i = 0; i < 3; i++) this.burst({ f: 2000, q: 1, dur: 0.05, vol: 0.12, at: i * 0.16 }); }
   splash() { this.burst({ f: 1200, q: 0.5, dur: 0.35, vol: 0.2 }); }

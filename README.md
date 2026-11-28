@@ -13,6 +13,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Tereppálya** északnyugaton: kb. 570 méteres földút ugratókkal, asztalugratókkal, szakadékugrással, hullámos „whoops” szakasszal, sáros pocsolyával, gumifalakkal és lelátóval. A START kapun áthajtva indul az idő; az 1–5. zászlós kapun sorban kell átmenni, aztán újra a célon. A legjobb köridőt megjegyzi a játék.
 - **Kerékfalva**, a kisváros, az országút végén: utcák felezővonallal, járdák, **zebrák**, **közlekedési lámpák** (autós és gyalogos is, váltakozva), utcai lámpák, városháza óratoronnyal és szökőkúttal, templom, iskola sportpályával, panelházak játszótérrel, üzletsor (pékség, fagyizó, virágbolt, újságos), családi házak.
 - **Rendőrség, tűzoltóság, kórház** a saját autójával: **rendőrautó**, **tűzoltóautó** (létrával, hat kerékkel) és **mentőautó**. Más autó nincs a városban. A versenyző bármelyikbe beülhet, és a **Sziréna** gombbal bekapcsolhatja a kék villogót és a szirénát (mindhárom autó másképp szól). Kiszálláskor a sziréna magától lekapcsol. Szirénával a piros lámpánál is át lehet hajtani; sziréna nélkül a játék szól, ha piros volt.
+- **Feldönthető apróságok:** ha nekik mész, az utcai lámpák, a közlekedési lámpák, a padok, a gumifalak, a szalmabálák, a strandernyők és a postaláda kidőlnek vagy elrepülnek, a jármű nem akad el bennük. Ha messzebbre mész (kb. 70 méter, és már nem látod őket közelről), visszakerülnek a helyükre. A kisebb sziklákon a járművek átdöccennek, csak a nagyok állítják meg őket.
 - **Járókelők** sétálnak a járdán, zöldnél átkelnek a zebrán. Elütni nem lehet őket: ha jármű közeledik, nagyot ugranak félre, utána integetnek.
 - **Táj:** dombok, erdők, tó stranddal és vízimentő-toronnyal, sziklás vidék, nagy domb kilátóval a tetején, havas hegyek a völgy szélén.
 - **Napszakok:** reggel, nappal, este, éjszaka (csillagok, hold, világító ablakok és utcai lámpák, fényszóró, éjjel kék fény a szirénáknál), vagy folyamatosan telő idő (1 perc = 1 óra).
@@ -86,5 +87,6 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | `peds.js` | Járókelők (séta, zebrán átkelés, félreugrás) |
 | `rider.js` | Az autóversenyző (séta, futás, ugrás, ülés, vezetés, fekvés) |
 | `props.js` | Pályakapuk, lelátó, kilátó, strand, táblák, aranycsillagok |
+| `knock.js` | Feldönthető tárgyak (lámpák, padok, gumifalak, bálák, ernyők, postaláda): elrepülnek, később visszaállnak |
 | `house.js`, `env.js`, `grass.js`, `trees.js`, `deco.js`, `audio.js`, `post.js` | Ház, napszak/évszak, fű, fák, díszek, hangok, utófeldolgozás (a Vágtavölgyből átvéve és átalakítva) |
 | `main.js` | Játékmenet, kamera, irányítás, menük, mentés |

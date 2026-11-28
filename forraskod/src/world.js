@@ -628,7 +628,8 @@ export class World {
       p.set(x, h - sc * 0.15, z); q.setFromEuler(new THREE.Euler(rnd() * 0.3, rnd() * 6.28, rnd() * 0.3)); s.set(sc * (0.8 + rnd() * 0.5), sc, sc * (0.8 + rnd() * 0.5));
       m.compose(p, q, s);
       chunks[chunkOf(x, z)].rock.push({ m: m.clone(), c: new THREE.Color(1, 1, 1).multiplyScalar(0.85 + rnd() * 0.25) });
-      if (sc > 0.8) this.addCircle(x, z, sc * 0.85, sc * 0.55);
+      // a kisebb sziklákon a járművek átgurulnak (csak dudor), a nagyok megállítják
+      if (sc > 0.8) { const c = this.addCircle(x, z, sc * 0.85, sc * 0.55); if (sc <= 1.45) { c.soft = true; c.bump = sc * 0.42; } }
     };
     const step = 7;
     for (let gz = -HALF; gz < HALF; gz += step) for (let gx = -HALF; gx < HALF; gx += step) {
@@ -696,6 +697,17 @@ export class World {
     const b = { x, z, hw, hd, yaw, c: Math.cos(yaw), s: Math.sin(yaw), h, data, br: Math.hypot(hw, hd) };
     this.boxes.push(b); return b;
   }
+  // járműkerék alatti dudor a kisebb sziklákon
+  bumpAt(x, z) {
+    const a = this.circles.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)); if (!a) return 0;
+    let b = 0;
+    for (const c of a) {
+      if (!c.soft) continue;
+      const dx = x - c.x, dz = z - c.z, q = (dx * dx + dz * dz) / (c.r * c.r);
+      if (q < 1) { const t = 1 - q; b = Math.max(b, c.bump * t * t); }
+    }
+    return b;
+  }
   // kamera-szakasz: az első fal/épület metszése (0..1), y magasságban
   segmentHit(ax, az, bx, bz, y, pad = 0.2, skip = null) {
     let best = 1; const mx = Math.min(ax, bx), Mx = Math.max(ax, bx), mz = Math.min(az, bz), Mz = Math.max(az, bz);
@@ -719,7 +731,7 @@ export class World {
       const a = this.circles.get((i + di) * 4096 + (j + dj)); if (!a) continue;
       for (const c of a) {
         if (seen.has(c)) continue; seen.add(c);
-        if (lift > c.h) continue;
+        if (lift > c.h || (c.soft && who === 'car')) continue;
         const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = r + c.r;
         if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; hit = true; }
       }

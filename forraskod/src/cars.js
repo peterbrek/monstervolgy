@@ -141,7 +141,7 @@ export class Car {
     const gvLim = Math.max(D.gvMax, Math.abs((this.sF || 0) * (this.vf || 0)) * 1.3 + 1);
     for (const c of C) {
       const wx = this.x + cy * c.lx + sy * c.lz, wz = this.z - sy * c.lx + cy * c.lz;
-      c.g = W.groundAt(wx, wz); c.wx = wx; c.wz = wz;
+      c.g = W.groundAt(wx, wz) + W.bumpAt(wx, wz); c.wx = wx; c.wz = wz;
       c.gv = c.gp == null ? 0 : clamp((c.g - c.gp) / h, -gvLim, gvLim);
       const ay = this.y + c.lz * sp + c.lx * sr * cpp;
       const comp = c.g + D.wr + D.L0 - ay; c.compRaw = comp;

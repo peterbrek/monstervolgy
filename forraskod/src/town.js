@@ -15,13 +15,14 @@ const B = (g, w, h, d, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(new THR
 const C = (g, rt, rb, h, seg, m, x, y, z) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
 
 export class Town {
-  constructor(scene, world, atlas) {
-    this.world = world; this.atlas = atlas;
+  constructor(scene, world, atlas, knock) {
+    this.world = world; this.atlas = atlas; this.knock = knock;
     const g = this.group = new THREE.Group(); scene.add(g);
     this.treeSpots = []; this.foot = []; this.lampSpots = [];
     this.glassMat = new THREE.MeshLambertMaterial({ color: '#3d5363', emissive: '#ffcf7a', emissiveIntensity: 0, flatShading: true });
     this.glassDark = new THREE.MeshLambertMaterial({ color: '#33465a', emissive: '#9fc3e8', emissiveIntensity: 0, flatShading: true });
     this.lampMat = new THREE.MeshLambertMaterial({ color: '#fff3d0', emissive: '#ffd890', emissiveIntensity: 0.1 });
+    knock.setLampMat(this.lampMat);
     this.lineMat = world.lineMat;
     this.rnd = mulberry32(4242);
     this.buildGround();
@@ -111,28 +112,18 @@ export class Town {
 
   // ---------- közlekedési lámpák ----------
   buildLights() {
-    const g = this.group, pole = lam('#3a3d44'), head = lam('#25272c'), back = lam('#f2c33a');
     const mk = (c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.05 });
     this.sig = { x: { r: mk('#ff3b2e'), y: mk('#ffc21a'), g: mk('#39e06a') }, z: { r: mk('#ff3b2e'), y: mk('#ffc21a'), g: mk('#39e06a') } };
     this.pedSig = { x: { r: mk('#ff3b2e'), g: mk('#39e06a') }, z: { r: mk('#ff3b2e'), g: mk('#39e06a') } };
-    const lens = new THREE.CylinderGeometry(0.13, 0.13, 0.06, 8); lens.rotateX(Math.PI / 2);
+    // a lámpák feldönthetők (Knockables); a lencsék a fázis-anyagokat kapják
+    this.knock.defineTrafficLights(this.sig, this.pedSig);
     for (const I of this.inters) {
       if (I.arms.length < 3) continue;
       for (const [ax, az] of I.arms) {
         const rx = az, rz = -ax; // a beérkező autó jobb oldala
         const px = I.x + ax * (RW + 1.4) + rx * (RW + 0.7), pz = I.z + az * (RW + 1.4) + rz * (RW + 0.7);
         const axis = ax === 0 ? 'z' : 'x', ry = Math.atan2(ax, az);
-        C(g, 0.08, 0.1, 3.6, 6, pole, px, TOP + 1.8, pz);
-        const hg = new THREE.Group(); hg.position.set(px, TOP + 3.1, pz); hg.rotation.y = ry; g.add(hg);
-        B(hg, 0.42, 1.15, 0.3, head, 0, 0, 0); B(hg, 0.6, 1.35, 0.04, back, 0, 0, -0.17);
-        ['r', 'y', 'g'].forEach((c, i) => { const l = new THREE.Mesh(lens, this.sig[axis][c]); l.position.set(0, 0.36 - i * 0.36, 0.16); hg.add(l); });
-        // gyalogos-lámpa a zebra felé (a keresztező irány)
-        const pg = new THREE.Group(); pg.position.set(px, TOP + 2.1, pz); pg.rotation.y = Math.atan2(-rx, -rz); g.add(pg);
-        B(pg, 0.3, 0.6, 0.22, head, 0, 0, 0);
-        const paxis = axis; // a gyalogos ezt az utat keresztezi: akkor mehet, ha ennek az autói pirosat kapnak
-        const pr = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.04), this.pedSig[paxis].r); pr.position.set(0, 0.14, 0.12); pg.add(pr);
-        const pgg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.04), this.pedSig[paxis].g); pgg.position.set(0, -0.14, 0.12); pg.add(pgg);
-        this.world.addCircle(px, pz, 0.16, 99);
+        this.knock.add('light' + axis, px, pz, ry, null, TOP);
       }
     }
   }
@@ -156,13 +147,10 @@ export class Town {
 
   // ---------- utcai lámpák, padok ----------
   buildLamps() {
-    const g = this.group, pole = lam('#454a52'), near = (x, z) => this.inters.some((I) => Math.abs(I.x - x) < ZEBRA_D + 3 && Math.abs(I.z - z) < ZEBRA_D + 3);
+    const near = (x, z) => this.inters.some((I) => Math.abs(I.x - x) < ZEBRA_D + 3 && Math.abs(I.z - z) < ZEBRA_D + 3);
     const lamp = (x, z, nx, nz) => {
-      C(g, 0.07, 0.1, 4.6, 6, pole, x, TOP + 2.3, z);
-      const arm = B(g, 0.08, 0.08, 1.8, pole, x + nx * 0.85, TOP + 4.55, z + nz * 0.85); arm.rotation.y = Math.atan2(nx, nz);
-      const hd = B(g, 0.5, 0.16, 0.32, lam('#2f3238'), x + nx * 1.75, TOP + 4.5, z + nz * 1.75); hd.rotation.y = Math.atan2(nx, nz);
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.24), this.lampMat); b.position.set(x + nx * 1.75, TOP + 4.4, z + nz * 1.75); b.rotation.y = Math.atan2(nx, nz); g.add(b);
-      this.world.addCircle(x, z, 0.16, 99); this.lampSpots.push({ x: x + nx, z: z + nz });
+      const it = this.knock.add('lamp', x, z, Math.atan2(nx, nz), null, TOP);
+      this.lampSpots.push({ x: x + nx, z: z + nz, it });
     };
     const along = (x0, z0, x1, z1, axisX) => {
       const L = Math.hypot(x1 - x0, z1 - z0);
@@ -250,12 +238,7 @@ export class Town {
   }
 
   tree(x, z, s = 0.8, type = 'dec') { this.treeSpots.push({ x, z, s, type, y: TOP }); }
-  bench(x, z, ry) {
-    const g = this.group, wood = lam('#9a6a3e'), iron = lam('#33363b'), gr = new THREE.Group(); gr.position.set(x, TOP, z); gr.rotation.y = ry; g.add(gr);
-    B(gr, 1.8, 0.08, 0.5, wood, 0, 0.45, 0); B(gr, 1.8, 0.45, 0.08, wood, 0, 0.75, -0.24);
-    for (const s of [-1, 1]) B(gr, 0.08, 0.45, 0.5, iron, s * 0.78, 0.22, 0);
-    this.world.addBox(x, z, ry ? 0.3 : 0.95, ry ? 0.95 : 0.3, 0, 0.6);
-  }
+  bench(x, z, ry) { this.knock.add('bench', x, z, ry, null, TOP); }
   flowerBed(x, z, w, d) {
     const g = this.group; B(g, w, 0.35, d, lam('#8a8378'), x, TOP + 0.17, z); B(g, w - 0.3, 0.06, d - 0.3, lam('#6d4b33'), x, TOP + 0.36, z);
     const cols = ['#e8453c', '#f2c33a', '#f27aaa', '#ffffff', '#8a55d0'];
@@ -447,7 +430,7 @@ export class Town {
 }
 
 // ---------- otthon: garázs, kocsibeálló, postaláda ----------
-export function buildHome(scene, world, atlas, GARAGE) {
+export function buildHome(scene, world, atlas, GARAGE, knock) {
   const g = new THREE.Group(); scene.add(g);
   const { x, z, w, d } = GARAGE, H = 4.6, wall = lam('#d9cbb0'), wood = lam('#7a5236'), roofC = lam('#5f6b78');
   const back = z - d / 2, front = z + d / 2;
@@ -469,9 +452,7 @@ export function buildHome(scene, world, atlas, GARAGE) {
   for (const s of [-1, 1]) world.addBox(x + s * (w / 2 - 0.65), front, 0.65, 0.2, 0, 99);
   world.addBox(x - w / 2 + 1.6, back + 0.6, 1.3, 0.35, 0, 0.9);
   // kocsibeálló kavicsos sáv és postaláda
-  const mb = new THREE.Group(); mb.position.set(x + 4.6, 0, front + 13); g.add(mb);
-  B(mb, 0.1, 1.1, 0.1, wood, 0, 0.55, 0); B(mb, 0.45, 0.35, 0.6, lam('#d0402e'), 0, 1.25, 0);
-  world.addCircle(x + 4.6, front + 13, 0.2, 1.3);
+  knock.add('mailbox', x + 4.6, front + 13, 0, null, world.groundAt(x + 4.6, front + 13));
   mergeStatic(g);
   return g;
 }

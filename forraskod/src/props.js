@@ -9,8 +9,8 @@ const C = (g, rt, rb, h, seg, m, x, y, z) => { const o = new THREE.Mesh(new THRE
 
 // Kellékek: pályakapuk, lelátó, gumifalak, kilátó, strand, útjelző táblák, aranycsillagok.
 export class Props {
-  constructor(scene, world, atlas) {
-    this.world = world; this.atlas = atlas;
+  constructor(scene, world, atlas, knock) {
+    this.world = world; this.atlas = atlas; this.knock = knock;
     const g = this.group = new THREE.Group(); scene.add(g);
     this.rnd = mulberry32(5150);
     this.buildTrack();
@@ -59,8 +59,6 @@ export class Props {
       }
     });
     // gumifalak a kanyarok külső ívén
-    const tire = new THREE.TorusGeometry(0.42, 0.2, 5, 9); tire.rotateX(Math.PI / 2);
-    const tm = lam('#2a2a2e'), tmW = lam('#e8e4da'), tmR = lam('#e8453c');
     for (let s = 6; s < T.len; s += 9) {
       const t0 = T.tangentAt(s), t1 = T.tangentAt(s + 8), turn = t0.x * t1.z - t0.z * t1.x;
       if (Math.abs(turn) < 0.06) continue;
@@ -68,8 +66,7 @@ export class Props {
       for (let q = 0; q < 2; q++) {
         const x = p.x + nx3 * (11.5 + q * 0.95) + t0.x * q * 0.6, z = p.z + nz3 * (11.5 + q * 0.95) + t0.z * q * 0.6, y = W.heightAt(x, z);
         if (W.onRamp(x, z) || W.trackDist(x, z) < 9.5) continue;
-        for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(tire, k === 1 ? (q ? tmR : tmW) : tm); m.position.set(x, y + 0.2 + k * 0.4, z); m.castShadow = true; g.add(m); }
-        W.addCircle(x, z, 0.6, 1.3);
+        this.knock.add(q ? 'tireR' : 'tireW', x, z, 0, null, y);
       }
     }
     // lelátó a rajt mellett
@@ -99,8 +96,7 @@ export class Props {
     bunting(g, pts(poles[0], poles[2]), { sag: 1.2, step: 1.4, size: 0.6 }); bunting(g, pts(poles[2], poles[4]), { sag: 1.2, step: 1.4, size: 0.6, seed: 5 });
     bunting(g, pts(poles[1], poles[3]), { sag: 1.2, step: 1.4, size: 0.6, seed: 7 }); bunting(g, pts(poles[3], poles[5]), { sag: 1.2, step: 1.4, size: 0.6, seed: 9 });
     // szalmabálák a szélén
-    const hay = lam('#e0be62');
-    for (let k = 0; k < 10; k++) { const x = P.x0 + 6 + k * 9, z = P.z1 + 2.5; if (Math.abs(x - ex) < 9) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.4, 10), hay); m.rotation.z = Math.PI / 2; m.position.set(x, W.heightAt(x, z) + 0.7, z); m.castShadow = true; g.add(m); W.addCircle(x, z, 0.8, 1.2); }
+    for (let k = 0; k < 10; k++) { const x = P.x0 + 6 + k * 9, z = P.z1 + 2.5; if (Math.abs(x - ex) < 9) continue; this.knock.add('hay', x, z, 0, null, W.heightAt(x, z)); }
   }
 
   // ---------- kilátó a dombtetőn ----------
@@ -121,10 +117,8 @@ export class Props {
     const W = this.world, g = this.group, b0 = REG.beach;
     const cols = ['#e8453c', '#2f8fd6', '#f2c33a', '#43a85a'];
     for (let k = 0; k < 4; k++) {
-      const x = b0.x - 18 + k * 12, z = b0.z + 6 + (k % 2) * 3, y = W.heightAt(x, z);
-      C(g, 0.05, 0.05, 2.6, 5, lam('#eeeeee'), x, y + 1.3, z);
-      const u = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.7, 8), lam(cols[k])); u.position.set(x, y + 2.6, z); u.castShadow = true; g.add(u);
-      W.addCircle(x, z, 0.1, 99);
+      const x = b0.x - 18 + k * 12, z = b0.z - 6 + (k % 2) * 3, y = W.heightAt(x, z); // a homokon, nem a vízben
+      this.knock.add('umbrella', x, z, 0, cols[k], y);
       B(g, 1.8, 0.08, 0.8, lam(cols[(k + 2) % 4]), x + 1.6, y + 0.06, z + 0.6);
     }
     // vízimentő-torony

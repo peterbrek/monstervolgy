@@ -8,6 +8,7 @@ import { Driver, SUITS } from './rider.js';
 import { Car, KINDS, MONSTER_COLORS } from './cars.js';
 import { Peds } from './peds.js';
 import { Props } from './props.js';
+import { Knockables } from './knock.js';
 import { Sound } from './audio.js';
 import { canvasTexture } from './geom.js';
 import { lowpolyfy } from './lowpoly.js';
@@ -39,7 +40,7 @@ function save() { if (!S) return; if (cars.length) for (const c of cars) S.cars[
 const R = { mode: 'loading', x: SPAWN.monster.x + 3, z: SPAWN.monster.z, yaw: 0, v: 0, vy: 0, air: 0, car: null, pose: null, turbo: 100, msgCool: {}, course: { active: false, next: 1, t0: 0 }, stuck: 0, inter: null, lastStep: 0 };
 const input = { jx: 0, jy: 0, m: 0, a: false, b: false, c: false, keys: {}, tapB: false, tapA: false, tapC: false };
 const cam = { yaw: Math.PI, pitch: 0.3, dist: 9, target: new THREE.Vector3(SPAWN.monster.x, 2, SPAWN.monster.z), user: 9, shake: 0, zoom: 1 };
-let post, renderer, scene, camera, world, town, props, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
+let post, renderer, scene, camera, world, town, props, knock, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
 const cars = []; let monster = null;
 let parts = {}, time = 0, hudT = 0, saveT = 0, autoQ = { t: 0, n: 0, acc: 0 }, pixelRatio = 1;
 const tmpV = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
@@ -104,9 +105,11 @@ function init() {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.camera.layers.enable(1);
   scene.add(sun); scene.add(sun.target);
   atlas = new SignAtlas(1024, 40);
-  town = new Town(scene, world, atlas);
-  buildHome(scene, world, atlas, GARAGE);
-  props = new Props(scene, world, atlas);
+  knock = new Knockables(scene, world);
+  town = new Town(scene, world, atlas, knock);
+  buildHome(scene, world, atlas, GARAGE, knock);
+  props = new Props(scene, world, atlas, knock);
+  knock.build();
   house = new House(scene, world, HOUSE);
   world.plantTrees(town.treeSpots);
   grass = new Grass(world, scene, 'high'); grass.setQuality(q);
@@ -121,7 +124,7 @@ function init() {
   sound = new Sound();
   {
     const pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene();
-    env = new Env({ renderer, scene, world, sun, hemi, house, grass, snow: [DECO_VC, town.sideMat, town.grassMat], road: [world.asphaltMat], lamps: [town.lampMat], glass: [town.glassMat, town.glassDark] });
+    env = new Env({ renderer, scene, world, sun, hemi, house, grass, snow: [DECO_VC, knock.VC, town.sideMat, town.grassMat], road: [world.asphaltMat], lamps: [town.lampMat], glass: [town.glassMat, town.glassDark] });
     town.glassMat.userData.glow = 1.0; town.glassDark.userData.glow = 0.18;
     es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), world.sky.material.clone()));
     scene.environment = pm.fromScene(es, 0.04).texture; scene.environmentIntensity = 0.55; pm.dispose();
@@ -147,7 +150,7 @@ function init() {
   setupInput();
   setupUI();
   addEventListener('resize', onResize); onResize();
-  window.__mv = { R, S: () => S, applyQuality, cars, monster: () => monster, world, town, peds, props, house, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
+  window.__mv = { R, S: () => S, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
   update(0.016); post.render();
   $('loading').style.opacity = '0'; setTimeout(() => $('loading').classList.add('hide'), 500);
   showTitle();
@@ -262,7 +265,7 @@ function footUpdate(dt) {
   let nx = R.x + fx * R.v * dt, nz = R.z + fz * R.v * dt;
   const hC = groundY(R.x, R.z), hN = groundY(nx, nz);
   if (WATER - world.heightAt(nx, nz) > 0.6 || Math.abs(nx) > HALF - 14 || Math.abs(nz) > HALF - 14 || (hN - hC > 0.55 && R.air < hN - hC)) { nx = R.x; nz = R.z; if (WATER - world.heightAt(nx + fx, nz + fz) > 0.6) msgOnce('deep', 'Ott már túl mély a víz!'); }
-  const p = { x: nx, z: nz }; world.resolve(p, 0.3, R.air, 'foot'); nx = p.x; nz = p.z;
+  const p = { x: nx, z: nz }; world.resolve(p, 0.3, R.air, 'foot'); if (R.mode === 'foot') knock.resolveFoot(p, 0.3); nx = p.x; nz = p.z;
   R.x = nx; R.z = nz;
   // ugrás
   if (input.tapA && R.mode === 'foot' && R.air <= 0.001) { R.vy = 5.4; sound.whoosh(); }
@@ -368,7 +371,7 @@ function teleport(where) {
   else sp = SPOTS[where];
   leaveHouse();
   const car = R.mode === 'drive' ? R.car : monster;
-  car.reset(sp.x, sp.z, sp.yaw);
+  car.reset(sp.x, sp.z, sp.yaw); knock.resetAll();
   if (R.mode !== 'drive') enterCar(car);
   cam.yaw = sp.yaw; cam.user = 9; fadeFlash(0.6);
 }
@@ -690,6 +693,8 @@ function frame(now) {
 }
 
 const IDLE = { thr: 0, steer: 0 };
+// a vezetett jármű feldönti az útjába eső lámpákat, padokat, gumifalakat…
+const knockHit = (p, r, car) => knock.hit(p, r, car.clearance(), car);
 function update(dt) {
   time += dt;
   if (S && S.todAuto) S.tod = (S.tod + dt / 60) % 24;
@@ -703,7 +708,7 @@ function update(dt) {
     const far = !mine && c.speed < 0.05 && Math.abs(c.vy) < 0.05 && c.air === 0 && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) > 120;
     if (far) continue;
     const x0 = c.x, z0 = c.z;
-    c.update(dt, mine ? smoothCtrl(driveCtrl(c), dt) : IDLE);
+    c.update(dt, mine ? smoothCtrl(driveCtrl(c), dt) : IDLE, mine ? knockHit : null);
     if (mine) carEvents(c, x0, z0, dt);
   }
   for (const c of cars) { c.setNight(env.night); c.updateLights(time); }
@@ -732,7 +737,7 @@ function update(dt) {
   world.updateChunks(camera.position); world.updateShadowProxies(focus.x, focus.z);
   world.waterUniforms.uTime.value = time; world.treeUniforms.uTime.value = time;
   world.sky.position.copy(camera.position);
-  house.update(time); town.update(time, env.night); props.updateStars(time);
+  house.update(time); town.update(time, env.night); props.updateStars(time); knock.update(dt, camera.position);
   // járókelők
   const pev = peds.update(dt, time, cars, onFoot ? { x: R.x, z: R.z } : null, camera.position, sound.ctx ? sound : null);
   if (pev && driving) msgOnce('peds', 'Hoppá! A járókelők félreugranak. 😄', 60);
@@ -761,8 +766,9 @@ let miniT = 0;
 function drawMiniMaybe(dt) { miniT += dt; if (miniT > 0.066) { miniT = 0; drawMini(); } }
 
 // a vezetett jármű eseményei: landolás, ütközés, por, csillagok, pálya, lámpák
+let knT = 0;
 function carEvents(car, x0, z0, dt) {
-  const D = car.D;
+  const D = car.D; knT -= dt;
   for (const e of car.events) {
     if (e.type === 'land') {
       const v = e.v; sound.land(v); cam.shake = Math.min(0.5, 0.08 + v * 0.03);
@@ -778,6 +784,7 @@ function carEvents(car, x0, z0, dt) {
     if (e.type === 'deep') msgOnce('deep', 'Ott túl mély a víz!');
     if (e.type === 'edge') msgOnce('edge', 'Itt a völgy széle, fordulj vissza!');
     if (e.type === 'hop') sound.whoosh();
+    if (e.type === 'knock') { if (knT <= 0) { sound.knock(e.sound, e.v); knT = 0.08; } cam.shake = Math.max(cam.shake || 0, Math.min(0.25, 0.04 + e.v * 0.01)); if (!S.knocked) { S.knocked = 1; toast('Bumm! Ami feldőlt, később visszakerül a helyére.'); } }
   }
   // elakadás
   R.stuck = Math.abs(car.thr) > 0.4 && car.speed < 0.6 && car.air === 0 ? R.stuck + dt : Math.max(0, R.stuck - dt * 2);
