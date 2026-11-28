@@ -59,7 +59,11 @@ A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a leg
 
 ## Frissítés
 
-Új változatnál a `sw.js` elején a verzió átíródik (most `monstervolgy-v8`), így a telefon biztosan az újat tölti le. Ehhez egyszer internettel kell megnyitni az appot, bezárni teljesen (az alkalmazásváltóban felhúzva), majd újraindítani.
+Az app magától frissül:
+- **Induláskor:** ha van internet, a játék mindig a legújabb változattal indul (a hálózatról tölti le, és közben elteszi offline használatra). Internet nélkül a legutóbb letöltött változat indul.
+- **Háttérből visszatérve:** ha az app legalább egy percig a háttérben volt, és közben új változat került fel, elmenti a játékot, és újratölt a legújabbal (a címlapon a **Folytatás** gombbal lehet visszamenni). A címlapon ilyenkor ez áll: „Frissítve a legújabb változatra!”.
+
+Ehhez a `version.json` fájl tartalmazza a legutóbbi kiadás azonosítóját; a build minden alkalommal újat ír bele.
 
 ## Fájlok
 
@@ -67,11 +71,12 @@ A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a leg
 | --- | --- |
 | `index.html` | Maga a játék (minden kód, a 3D-motor is, egyben) |
 | `manifest.webmanifest` | Név, ikon és teljes képernyős indítás |
-| `sw.js` | Offline működés (új változatnál a `sw.js` elején a verziót (pl. `monstervolgy-v2` → `v3`) át kell írni) |
+| `sw.js` | Offline működés és automatikus frissítés (a játék hálózatról jön, ha van internet) |
+| `version.json` | A legutóbbi kiadás azonosítója (ebből tudja az app, hogy van-e újabb) |
 | `icon-180.png`, `icon-192.png`, `icon-512.png` | App ikonok |
 | `LICENSE-three.txt` | A Three.js 3D-motor licence (MIT) |
 
-A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.html` ebből készül: `cd forraskod && npm install && node build.mjs --pwa`, az eredmény a `dist/pwa/index.html`, ami a repó gyökerébe kerül. Módosításnál Claude közvetlenül ezt a repót frissíti.
+A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.html` ebből készül: `cd forraskod && npm install && node build.mjs --pwa`, az eredmény a `dist/pwa/index.html` és a `dist/pwa/version.json`, ezek kerülnek a repó gyökerébe. Módosításnál Claude közvetlenül ezt a repót frissíti.
 
 | Modul | Tartalom |
 | --- | --- |

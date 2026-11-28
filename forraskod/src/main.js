@@ -857,5 +857,25 @@ function updateCamera(dt) {
   else if (camera.view && camera.view.enabled) camera.clearViewOffset();
 }
 
-setTimeout(init, 40);
+// ---------- frissítés: ha a háttérből visszatérve újabb kiadás van fent, újratölt ----------
+function setupUpdates() {
+  if (!window.__BUILD || location.protocol !== 'https:') return;
+  let hiddenAt = 0;
+  const check = async (force) => {
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+      const j = await r.json(); if (!j.v || j.v === window.__BUILD) return;
+      let tried = null; try { tried = sessionStorage.getItem('mvUpdTo'); } catch (e) { }
+      if (tried === j.v) return; // már próbáltuk: ne töltsön újra körbe-körbe
+      if (!force && R.mode !== 'title') return;
+      save(); try { sessionStorage.setItem('mvUpdTo', j.v); } catch (e) { }
+      location.reload();
+    } catch (e) { }
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 60000) check(true); });
+  setTimeout(() => check(false), 2500);
+  try { if (sessionStorage.getItem('mvUpdTo') === window.__BUILD) { sessionStorage.removeItem('mvUpdTo'); const p = document.querySelector('#titleBox p'); if (p) p.insertAdjacentHTML('afterend', '<p style="color:#2e8a4e">✨ Frissítve a legújabb változatra!</p>'); } } catch (e) { }
+}
+
+setTimeout(() => { init(); setupUpdates(); }, 40);
 void XL; void ZL;
