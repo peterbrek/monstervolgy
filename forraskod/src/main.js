@@ -249,11 +249,11 @@ const groundY = (x, z) => (house && house.onFloor(x, z)) ? house.floorY() : worl
 function footUpdate(dt) {
   if (R.pose) { R.v = 0; R.pose.t += dt; return; }
   const k = readKeys();
-  let jx = input.jx, jy = input.jy, m = input.m, run = input.b;
+  let jx = input.sx, jy = input.sy, m = input.sm, run = input.b;
   if (k) { const d = Math.hypot(k.x, k.y); jx = k.x / d * 0.75; jy = k.y / d * 0.75; m = 0.75; run = run || k.shift; }
   let vt = 0;
   if (m > 0.12) {
-    R.yaw = dampAngle(R.yaw, camRel(jx, jy), 11, dt);
+    R.yaw = dampAngle(R.yaw, camRel(jx, jy), 7, dt);
     vt = run || m > 0.9 ? 4.6 : lerp(0.9, 1.9, clamp((m - 0.12) / 0.6, 0, 1));
     if (R.mode === 'house') vt = Math.min(vt, 2.0);
   }
@@ -288,18 +288,25 @@ function driveCtrl(car) {
   if (window.__auto) return window.__auto(car);
   const k = readKeys(), ctrl = { thr: 0, steer: 0, turbo: false, hop: false };
   if (k) { ctrl.thr = k.y; ctrl.steer = -k.x; ctrl.turbo = k.shift; }
-  else if (input.m > 0.12) {
-    const desired = camRel(input.jx, input.jy), e = wrapAngle(desired - car.yaw), mm = clamp((input.m - 0.12) / 0.78, 0, 1);
-    if (car.air > 0.05) { ctrl.thr = Math.abs(e) < 2.0 ? 0.6 : -0.6; ctrl.steer = clamp(e * 1.2, -1, 1); }
-    else if (Math.abs(e) < 2.0) { ctrl.thr = lerp(0.3, 1, mm) * (1 - 0.35 * clamp(Math.abs(e) / 1.6, 0, 1)); ctrl.steer = clamp(e * 1.6, -1, 1); }
-    else if (car.vf > 1.5) ctrl.thr = -1;
-    else { const eb = wrapAngle(desired - car.yaw - Math.PI); ctrl.thr = -lerp(0.4, 1, mm); ctrl.steer = clamp(-eb * 1.4, -1, 1); }
+  else if (input.sm > 0.14) {
+    // lágy irányítás: kis kitérés = finom gáz, a kormány csak nagy szögeltérésnél fordul teljesen
+    const desired = camRel(input.sx, input.sy), e = wrapAngle(desired - car.yaw), mm = Math.pow(clamp((input.sm - 0.14) / 0.76, 0, 1), 1.6);
+    if (car.air > 0.05) { ctrl.thr = Math.abs(e) < 2.0 ? 0.5 : -0.5; ctrl.steer = clamp(e * 0.8, -1, 1); }
+    else if (Math.abs(e) < 2.0) { ctrl.thr = lerp(0.18, 1, mm) * (1 - 0.4 * clamp(Math.abs(e) / 1.4, 0, 1)); ctrl.steer = clamp(e * 0.85, -1, 1) * lerp(0.6, 1, mm); }
+    else if (car.vf > 1.5) ctrl.thr = -0.8;
+    else { const eb = wrapAngle(desired - car.yaw - Math.PI); ctrl.thr = -lerp(0.3, 0.9, mm); ctrl.steer = clamp(-eb * 0.8, -1, 1); }
   }
   if (car.kind === 'monster') {
     ctrl.turbo = (ctrl.turbo || input.a) && R.turbo > 1;
     ctrl.hop = input.tapB;
   }
   return ctrl;
+}
+// a gáz fokozatosan nő, elengedéskor gyorsabban csökken
+function smoothCtrl(ctrl, dt) {
+  const t = R.thrS || 0, up = Math.abs(ctrl.thr) > Math.abs(t) && Math.sign(ctrl.thr || 1) === Math.sign(t || ctrl.thr || 1);
+  R.thrS = damp(t, ctrl.thr, up ? 2.6 : 7, dt);
+  return { ...ctrl, thr: R.thrS };
 }
 function driveUpdate(dt) {
   const car = R.car, D = car.D;
@@ -317,7 +324,7 @@ function carStuck(car) { return Math.abs(car.pitch) > 0.85 || Math.abs(car.roll)
 function enterCar(car) {
   if (R.mode === 'drive') return;
   leaveHouse();
-  R.mode = 'drive'; R.car = car; R.pose = null; R.v = 0;
+  R.mode = 'drive'; R.car = car; R.pose = null; R.v = 0; R.thrS = 0;
   driver.attach(car.seat); driver.root.visible = true;
   cam.yaw = car.yaw; cam.pitch = 0.32; cam.user = 9; cam.zoom = 1;
   $('hud').className = 'drive'; setButtons();
@@ -687,6 +694,7 @@ function update(dt) {
   time += dt;
   if (S && S.todAuto) S.tod = (S.tod + dt / 60) % 24;
   const onFoot = R.mode === 'foot' || R.mode === 'house', driving = R.mode === 'drive';
+  { const rel = input.m < 0.05, k = rel ? 12 : 7; input.sx = damp(input.sx || 0, input.jx, k, dt); input.sy = damp(input.sy || 0, input.jy, k, dt); input.sm = Math.min(1, Math.hypot(input.sx, input.sy)); }
   if (onFoot && dt > 0) footUpdate(dt);
   if (driving && dt > 0) driveUpdate(dt);
   // járművek
@@ -695,7 +703,7 @@ function update(dt) {
     const far = !mine && c.speed < 0.05 && Math.abs(c.vy) < 0.05 && c.air === 0 && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) > 120;
     if (far) continue;
     const x0 = c.x, z0 = c.z;
-    c.update(dt, mine ? driveCtrl(c) : IDLE);
+    c.update(dt, mine ? smoothCtrl(driveCtrl(c), dt) : IDLE);
     if (mine) carEvents(c, x0, z0, dt);
   }
   for (const c of cars) { c.setNight(env.night); c.updateLights(time); }

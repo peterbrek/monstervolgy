@@ -23,7 +23,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 
 | Mit | Hogyan |
 | --- | --- |
-| Irány és tempó | A képernyő **jobb oldalán** húzd az ujjad arra, amerre menni szeretnél. Minél jobban húzod, annál gyorsabb. **Lefelé** húzva tolat. |
+| Irány és tempó | A képernyő **jobb oldalán** húzd az ujjad arra, amerre menni szeretnél. Minél jobban húzod, annál gyorsabb; a gáz és a kormány fokozatosan, lágyan reagál. **Lefelé** húzva tolat. |
 | Körbenézés | A kép többi részén húzd az ujjad. Két ujjal nagyítás. |
 | Monster | **Turbó** (nyomva tartva), **Ugrás**, **Duda**. A levegőben a gáz az orrát emeli. |
 | Városi autók | **Sziréna** (be/ki), **Duda**. |
@@ -59,7 +59,7 @@ A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a leg
 
 ## Frissítés
 
-Új változatnál a `sw.js` elején a verzió átíródik (most `monstervolgy-v4`), így a telefon biztosan az újat tölti le. Ehhez egyszer internettel kell megnyitni az appot, bezárni teljesen (az alkalmazásváltóban felhúzva), majd újraindítani.
+Új változatnál a `sw.js` elején a verzió átíródik (most `monstervolgy-v5`), így a telefon biztosan az újat tölti le. Ehhez egyszer internettel kell megnyitni az appot, bezárni teljesen (az alkalmazásváltóban felhúzva), majd újraindítani.
 
 ## Fájlok
 

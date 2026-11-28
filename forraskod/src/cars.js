@@ -11,9 +11,9 @@ import { keep } from './util.js';
 export const GRAV = 13;
 
 export const KINDS = {
-  monster: { name: 'Monster', wb: 3.3, track: 2.62, wr: 0.98, ww: 0.86, L0: 1.25, travel: 0.78, k: 12, c: 1.7, gvMax: 40, squat: 0.22, lean: 0.3, power: 13, vmax: 27, vrev: 8, brake: 16, grip: 7.5, steerMax: 0.5, rearSteer: 0.55,
+  monster: { name: 'Monster', wb: 3.3, track: 2.62, wr: 0.98, ww: 0.86, L0: 1.25, travel: 0.78, k: 12, c: 1.7, gvMax: 40, steerRate: 3.5, squat: 0.22, lean: 0.3, power: 13, vmax: 27, vrev: 8, brake: 16, grip: 7.5, steerMax: 0.5, rearSteer: 0.55,
     drag: 0.0022, Ip: 2.6, Ir: 1.6, len: 4.9, wid: 3.0, top: 3.9, deep: 1.5, step: 0.45, seat: [0.42, 1.15, -0.05], camDist: 13.5, camH: 2.6 },
-  police: { name: 'Rendőrautó', wb: 2.75, track: 1.58, wr: 0.36, ww: 0.24, L0: 0.42, travel: 0.28, k: 34, c: 4.8, gvMax: 2.5, squat: 0.06, lean: 0.1, power: 12.5, vmax: 33, vrev: 8, brake: 18, grip: 10, steerMax: 0.55, rearSteer: 0,
+  police: { name: 'Rendőrautó', wb: 2.75, track: 1.58, wr: 0.36, ww: 0.24, L0: 0.42, travel: 0.28, k: 34, c: 4.8, gvMax: 2.5, steerRate: 4.5, squat: 0.06, lean: 0.1, power: 12.5, vmax: 33, vrev: 8, brake: 18, grip: 10, steerMax: 0.55, rearSteer: 0,
     drag: 0.0025, Ip: 2.0, Ir: 0.9, len: 4.7, wid: 1.9, top: 1.75, deep: 0.55, step: 0.12, seat: [0.38, 0.24, -0.15], camDist: 9.5, camH: 1.6, siren: 'police' },
   fire: { name: 'Tűzoltóautó', wb: 4.7, track: 2.0, wr: 0.54, ww: 0.34, L0: 0.55, travel: 0.3, k: 30, c: 5.4, gvMax: 2.5, squat: 0.05, lean: 0.08, power: 6.5, vmax: 22, vrev: 6, brake: 14, grip: 9, steerMax: 0.5, rearSteer: 0,
     drag: 0.004, Ip: 6.5, Ir: 1.2, len: 8.4, wid: 2.5, top: 3.4, deep: 0.9, step: 0.2, seat: [0.5, 0.95, 2.75], camDist: 14, camH: 2.6, siren: 'fire' },
@@ -133,7 +133,7 @@ export class Car {
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const vs = this.speed;
     const stMax = D.steerMax * lerp(1, 0.42, clamp(vs / D.vmax, 0, 1));
-    this.steer = damp(this.steer, clamp(ctrl.steer, -1, 1) * stMax, 7, h);
+    this.steer = damp(this.steer, clamp(ctrl.steer, -1, 1) * stMax, D.steerRate || 4, h);
     // --- rugók
     const sp = Math.sin(this.pitch), sr = Math.sin(this.roll), cpp = Math.cos(this.pitch), crr = Math.cos(this.roll);
     let sumF = 0, tP = 0, tR = 0, nC = 0;
