@@ -93,6 +93,34 @@ label.l{display:block;text-align:left;font-weight:800;font-size:13px;color:#555;
 #hud.foot #turbo,#hud.house #turbo{display:none}
 #hud.house #btnA,#hud.house #btnC{display:none}
 #hud.foot #btnC{display:none}
+#ctx{pointer-events:none}#ctx>*{pointer-events:auto}
+/* irányítás: mutatós (ujjal mutatás) és gombos (nyilak + pedálok) */
+body.ctl-point #joyzone,body.ctl-btn #joyzone,body.ctl-btn #gaitlbl{display:none}
+#arrows,#pedals{display:none;position:absolute;bottom:calc(16px + var(--sab));gap:14px;align-items:flex-end;z-index:3}
+body.ctl-btn #arrows,body.ctl-btn #pedals{display:flex}
+#arrows{left:calc(14px + var(--sal))}
+#pedals{right:calc(16px + var(--sar))}
+#arrows button,#pedals button{touch-action:none;color:#fff;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.25);-webkit-user-select:none;user-select:none}
+#arrows button{width:88px;height:88px;border-radius:26px;font-size:40px;background:radial-gradient(circle at 35% 30%,#97a3b6,#4a5468)}
+#btnGas{width:94px;height:126px;border-radius:24px;font-size:19px;background:linear-gradient(#64d874,#2a963b)}
+#btnBack{width:78px;height:86px;border-radius:22px;font-size:15px;background:linear-gradient(#f2826f,#c43f2d)}
+#arrows button.on,#pedals button.on{transform:translateY(3px) scale(.96);filter:brightness(1.15)}
+body.ctl-btn #rbtns{bottom:calc(122px + var(--sab));grid-template-columns:auto auto auto;grid-template-rows:auto;gap:10px}
+body.ctl-btn #btnA{width:70px;height:70px;font-size:14px;grid-column:1;grid-row:1}
+body.ctl-btn #btnB{width:58px;height:58px;font-size:12px;grid-column:2;grid-row:1}
+body.ctl-btn #btnC{width:50px;height:50px;font-size:11px;grid-column:3;grid-row:1}
+@media (orientation:portrait){
+  #arrows button{width:74px;height:78px;font-size:34px}#arrows{gap:10px}#pedals{gap:10px}
+  #btnGas{width:80px;height:112px;font-size:17px}#btnBack{width:66px;height:76px;font-size:13px}
+  body.ctl-btn #rbtns{bottom:calc(110px + var(--sab))}
+  body.ctl-btn #ctx{bottom:calc(200px + var(--sab))}
+}
+/* választó: irányítás */
+.ctlopt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;margin:8px 0;border-radius:16px;border:3px solid transparent;background:rgba(0,0,0,.05);font:inherit;color:inherit}
+.ctlopt.on{border-color:#e2611d;background:rgba(226,97,29,.1)}
+.ctlopt .ic{font-size:30px;line-height:1}
+.ctlopt b{display:block;font-size:17px;margin-bottom:2px}
+.ctlopt small{display:block;font-size:13.5px;opacity:.8;line-height:1.3}
 </style>
 </head>
 <body>
@@ -112,6 +140,8 @@ label.l{display:block;text-align:left;font-weight:800;font-size:13px;color:#555;
   <div id="ctx"></div>
   <div id="joyzone" class="idle"><div id="joybase"><div id="joyknob"></div></div></div>
   <div id="gaitlbl"></div>
+  <div id="arrows"><button id="btnL" aria-label="Balra">◀</button><button id="btnR" aria-label="Jobbra">▶</button></div>
+  <div id="pedals"><button id="btnBack">Hátra</button><button id="btnGas">Gáz</button></div>
   <div id="rbtns">
     <button id="btnC">Duda</button>
     <button id="btnB">Ugrás</button>

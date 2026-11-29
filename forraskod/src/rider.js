@@ -131,12 +131,12 @@ export class Driver {
   // gyalog: séta, futás, ülés, fekvés, fürdés
   updateFoot(dt, st) {
     this.time += dt;
-    const TAU = Math.PI * 2, v = st.v || 0, pose = st.pose || 'stand';
+    const TAU = Math.PI * 2, vs = st.v || 0, v = Math.abs(vs), pose = st.pose || 'stand'; // vs < 0: hátrafelé lépked
     this.wph = this.wph || 0;
     const run = v > 2.6, duty = run ? 0.38 : 0.6;
     const S = run ? clamp(0.55 + v * 0.14, 0.8, 1.25) : clamp(0.22 + v * 0.34, 0.3, 0.78);
     const amp = pose === 'stand' ? smoothstep(0.04, 0.45, v) : 0;
-    if (amp > 0) this.wph = (this.wph + dt * v * duty / S) % 1;
+    if (amp > 0) this.wph = ((this.wph + dt * vs * duty / S) % 1 + 1) % 1;
     const lift = run ? 0.2 : 0.09, hipY = -0.03;
     const feetZ = [0, 0];
     this.pelvis.rotation.set(0, 0, 0); this.torso.rotation.set(0, 0, 0); this.head.rotation.set(0, 0, 0);

@@ -22,10 +22,16 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 
 ## Irányítás
 
+A menüben az **Irányítás** pontban háromféle irányítás közül lehet választani:
+
+- **Mutatós** (kisebbeknek ez a legkönnyebb): tedd az ujjad oda, ahová menni szeretnél. Amíg ott tartod, arra megy; ha elengeded, megáll. Közelre mutatva lassan megy, messzire mutatva gyorsan. Egy rövid bökésre odamegy magától, és ott megáll. Egy járműre bökve a versenyző odasétál és beül. Ha a jármű mögé mutatsz, tolat. Egy sárga karika mutatja a célt. A kamera magától követ; két ujjal oldalra húzva körbe lehet nézni, csippentve nagyítani.
+- **Gombos:** bal oldalt ◀ ▶ nyilak a kanyarodáshoz, jobb oldalt **Gáz** (gyalog: **Előre**) és **Hátra** pedál. Gáz nélkül a jármű lassan megáll. Gyalog az Előre gombot hosszan nyomva futni kezd. A kamera a versenyző mögé fordul.
+- **Joystick:** a képernyő jobb oldalán húzd az ujjad arra, amerre menni szeretnél.
+
 | Mit | Hogyan |
 | --- | --- |
-| Irány és tempó | A képernyő **jobb oldalán** húzd az ujjad arra, amerre menni szeretnél. Minél jobban húzod, annál gyorsabb; a gáz és a kormány fokozatosan, lágyan reagál. **Lefelé** húzva tolat. |
-| Körbenézés | A kép többi részén húzd az ujjad. Két ujjal nagyítás. |
+| Irány és tempó (joystick) | A képernyő **jobb oldalán** húzd az ujjad arra, amerre menni szeretnél. Minél jobban húzod, annál gyorsabb; a gáz és a kormány fokozatosan, lágyan reagál. **Lefelé** húzva tolat. |
+| Körbenézés | Joystick és gombos módban a kép többi részén húzd az ujjad, mutatós módban két ujjal. Két ujjal nagyítás. |
 | Monster | **Turbó** (nyomva tartva), **Ugrás**, **Duda**. A levegőben a gáz az orrát emeli. |
 | Városi autók | **Sziréna** (be/ki), **Duda**. |
 | Gyalog | **Ugrás**, **Futás** (nyomva tartva). |
@@ -56,7 +62,7 @@ A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefo
 
 ## Mentés
 
-A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a legjobb köridő, a legnagyobb ugrás, a járművek helye, a napszak és az évszak automatikusan mentődik a telefonra. A mentés ahhoz a címhez tartozik, ahol a játék fut (**a Safari és a kezdőképernyős ikon külön tárol**). A címlapon az **Új játék** törli a mentést.
+A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a legjobb köridő, a legnagyobb ugrás, a járművek helye, a napszak, az évszak és a választott irányítás automatikusan mentődik a telefonra. A mentés ahhoz a címhez tartozik, ahol a játék fut (**a Safari és a kezdőképernyős ikon külön tárol**). A címlapon az **Új játék** törli a mentést (a hang, a grafika és az irányítás beállítása megmarad).
 
 ## Frissítés
 
