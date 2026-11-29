@@ -31,7 +31,7 @@ export class Driver {
     const skin = flat('#f4cfae', { roughness: 0.8, emissive: '#7a3b22', emissiveIntensity: 0.16 });
     this.m = {
       skin, jacket: flat('#d8342a', 0.6), breeches: flat('#d8342a', { roughness: 0.6 }), boots: flat('#1b1713', { roughness: 0.45 }),
-      helmet: flat('#ffffff', { roughness: 0.3 }), hair: flat('#5b3a22', { roughness: 0.7 }), glove: flat('#1d1d22', { roughness: 0.7 }), stripe: flat('#ffffff', 0.6), visor: flat('#1c2a3a', { roughness: 0.15, metalness: 0.4 }),
+      helmet: flat('#ffffff', { roughness: 0.3 }), hair: flat('#5b3a22', { roughness: 0.7 }), glove: flat('#1d1d22', { roughness: 0.7 }), stripe: flat('#ffffff', 0.6), visor: new THREE.MeshStandardMaterial({ color: '#22324a', roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.74, depthWrite: false, flatShading: true }),
       dark: flat('#1a1210', { roughness: 0.4 }), white: flat('#f7f5f0', { roughness: 0.7 }), lip: flat('#d0706a', { roughness: 0.6 }), blush: flat('#f0a093', { roughness: 0.8 }),
     };
     const M = this.m;
@@ -64,13 +64,29 @@ export class Driver {
     }
     ball(0.01, M.skin, HG, [0, 0.058, 0.094], [0.8, 1.0, 1]);
     { const mo = mesh(new THREE.BoxGeometry(0.022, 0.005, 0.006), M.lip, HG, false); mo.position.set(0, 0.037, 0.086); }
-    // bukósisak plexivel
+    // zárt bukósisak: héj, áll-rész, széles sötétített plexi (a szem halványan látszik), oldalt plexi-forgópont, középen csík
     { const hl = new THREE.Group(); hl.position.y = 0.0; HG.add(hl); this.helmetG = hl;
-      const hg = new THREE.IcosahedronGeometry(0.135, 1); hg.scale(0.95, 1.0, 1.05); const h = mesh(hg, M.helmet, hl); h.position.set(0, 0.075, -0.005);
-      const vg = new THREE.SphereGeometry(0.128, 10, 4, -Math.PI * 0.32, Math.PI * 0.64, Math.PI * 0.36, Math.PI * 0.24); const v = mesh(vg, M.visor, hl, false); v.position.set(0, 0.07, 0.012); v.rotation.y = 0;
-      v.scale.set(0.98, 1, 1.07);
-      const st = mesh(new THREE.BoxGeometry(0.03, 0.03, 0.27), M.stripe, hl, false); st.position.set(0, 0.205, -0.01);
-      const st2 = mesh(new THREE.BoxGeometry(0.03, 0.2, 0.03), M.jacket, hl, false); st2.position.set(0, 0.13, -0.135); st2.rotation.x = -0.3; }
+      const C = [0, 0.08, -0.006], RX = 0.119, RY = 0.129, RZ = 0.137, P = Math.PI, SEG = P / 9;
+      const part = (ph0, phL, th0, thL, m, k = 1, shadow = true) => {
+        const g = new THREE.SphereGeometry(1, Math.max(1, Math.round(phL / SEG)), Math.max(1, Math.round(thL / (P / 12))), ph0, phL, th0, thL);
+        g.scale(RX * k, RY * k, RZ * k); const x = mesh(g, m, hl, shadow); x.position.set(...C); return x; };
+      const v0 = P / 2 - 3 * SEG, v1 = P / 2 + 3 * SEG, t0 = 0.405 * P, t1 = 0.565 * P, tEnd = 0.78 * P;
+      part(v0, 2 * P, 0, t0, M.helmet);                       // fejtető
+      part(v1, 2 * P - (v1 - v0), t0, t1 - t0, M.helmet);     // a szem magasságában, a plexi kivételével
+      part(v0, 2 * P, t1, tEnd - t1, M.helmet);               // alsó rész az áll-résszel
+      { const v = part(v0, v1 - v0, t0, t1 - t0, M.visor, 1.012, false); v.renderOrder = 3; }
+      // sötét belső bélés: a plexin át nem látszik át a sisak
+      part(v0, 2 * P, 0, tEnd, new THREE.MeshStandardMaterial({ color: '#16181c', roughness: 0.9, side: THREE.BackSide, flatShading: true }), 0.985, false);
+      // a nyak körüli szegély
+      { const g = new THREE.TorusGeometry(1, 0.16, 4, 18); g.rotateX(Math.PI / 2); g.scale(RX * Math.sin(tEnd), 0.075, RZ * Math.sin(tEnd)); const r = mesh(g, M.dark, hl, false); r.position.set(C[0], C[1] + RY * Math.cos(tEnd), C[2]); }
+      // plexi-forgópontok, áll-szellőző
+      for (const sx of [-1, 1]) { const d = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 8), M.dark, hl, false); d.rotation.z = Math.PI / 2; d.position.set(sx * (RX + 0.002), C[1] + 0.012, 0.02); }
+      // kiugró áll-rész (ettől lesz igazi zárt motoros sisak), rajta szellőző
+      { const g = new THREE.IcosahedronGeometry(1, 1); g.scale(0.082, 0.042, 0.05); const ch = mesh(g, M.helmet, hl); ch.position.set(0, 0.024, 0.098); }
+      for (const dx of [-0.018, 0, 0.018]) { const g = mesh(new THREE.BoxGeometry(0.01, 0.022, 0.012), M.dark, hl, false); g.position.set(dx, 0.026, 0.146); g.rotation.x = 0.25; }
+      // csík a sisak közepén, hátulról a plexi fölé (az overál színében)
+      { const g = new THREE.TorusGeometry(1, 0.07, 3, 26, 0.9 * P); g.rotateZ(-0.25 * P); g.rotateY(Math.PI / 2); g.scale(0.22, RY * 1.006, RZ * 1.006); const st = mesh(g, M.jacket, hl, false); st.position.set(...C); }
+    }
     // haj a fej tetején (sisak nélkül látszik)
     { const tg = new THREE.SphereGeometry(0.098, 9, 4, 0, Math.PI * 2, 0, Math.PI * 0.5); tg.scale(0.93, 1.0, 1.04); const t = mesh(tg, M.hair, HG); t.position.set(0, 0.086, -0.01); t.rotation.x = -0.25; t.visible = false; this.hairTop = t;
       const fr = new THREE.SphereGeometry(0.095, 7, 2, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.3, Math.PI * 0.12); const f = mesh(fr, M.hair, HG); f.position.set(0, 0.088, 0.0); f.rotation.y = Math.PI; f.visible = false; this.hairFringe = f; }
