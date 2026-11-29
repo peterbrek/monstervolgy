@@ -764,8 +764,12 @@ function update(dt) {
   else arrow.visible = false;
   // hang
   if (sound.ctx) {
-    sound.wind(driving ? R.v * 0.7 : R.mode === 'house' ? -1 : 0);
-    sound.engine(driving ? 1 : 0, driving ? R.car.speed : 0, driving ? Math.max(Math.abs(R.car.thr), R.car.digT >= 0 ? 0.8 : 0) : 0, driving ? R.car.kind : 'police');
+    sound.wind(R.mode === 'foot' ? 1 : 0);
+    if (driving) {
+      // terhelés: gáz a menetirányba (tolatáskor a hátramenet), a markolónál a kotrás is
+      const c = R.car, load = c.digT >= 0 ? 0.8 : c.vf >= -0.3 ? Math.max(c.thr, 0) : Math.max(-c.thr, 0);
+      sound.engine(1, c.speed, load, c.kind, c.air > 0.15);
+    } else sound.engine(0);
     for (const c of cars) if (c.D.siren) {
       if (!c.voice && c.siren) c.voice = sound.siren(c.D.siren);
       if (c.voice && !c.siren) { c.voice.stop(); c.voice = null; }
