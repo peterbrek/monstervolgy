@@ -1,6 +1,6 @@
 # Monstervölgy
 
-3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, és a kisvárosban a rendőr-, a tűzoltó- és a mentőautót is vezetheti. Napszak és évszak is váltható.
+3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban pedig a rendőr-, a tűzoltó- és a mentőautót is vezetheti. Napszak és évszak is váltható.
 
 Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telepítésre. A kezdőképernyőre téve az első betöltés után internet nélkül is működik.
 
@@ -8,7 +8,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 
 - **Monster truck** óriáskerekekkel, rugózással és négykerék-kormányzással. Ugratókon elrugaszkodik, a levegőben repül, landoláskor nagyot huppan. Ha gyorsan megy, a két kipufogójából **tűz csap ki**. A színe (zöld, narancs, kék, piros, lila, sárga) és a neve (az oldalán lángok között) választható.
 - **Autóversenyző** overálban és bukósisakban. Megállva kiszáll, és gyalog sétál. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
-- **Markoló** a ház mellett: lánctalpas, sárga, fülkével. Helyben is meg tud fordulni, a **Markolás** gombra leengedi a kanalat, merít egy adag földet, felemeli és kiönti. Lassú (kb. 16 km/h), de mindenen átmegy, ami az útjába kerül.
+- **Markoló** a ház mellett: lánctalpas, sárga, fülkével. Helyben is meg tud fordulni, a **Markolás** gombra leengedi a kanalat, merít egy adag földet, felemeli és kiönti. Lassú, kb. 16 km/h-val megy.
 - **Ház:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
 - **Ugratópark** a ház mellett nyugatra: kis, közepes és óriás ugrató, asztalugrató, szakadékugrás (felhajtó és leérkező rámpa), nagy földkupac és buckák, zászlófüzérekkel.
 - **Tereppálya** északnyugaton: kb. 570 méteres földút ugratókkal, asztalugratókkal, szakadékugrással, hullámos „whoops” szakasszal, sáros pocsolyával, gumifalakkal és lelátóval. A START kapun áthajtva indul az idő; az 1–5. zászlós kapun sorban kell átmenni, aztán újra a célon. A legjobb köridőt megjegyzi a játék.
