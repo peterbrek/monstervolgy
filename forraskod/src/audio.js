@@ -107,6 +107,10 @@ export class Sound {
     else if (kind === 'rubber') { this.tone({ f: 150, f2: 90, dur: 0.2, vol: 0.22 }); this.burst({ f: 400, q: 0.7, type: 'lowpass', dur: 0.18, vol: 0.22 }); }
     else { this.burst({ f: 700, q: 0.6, dur: 0.22, vol: 0.18 }); this.tone({ f: 110, f2: 70, dur: 0.15, vol: 0.12 }); }
   }
+  // markoló: hidraulika-zúgás, kaparás, kiöntött föld
+  hydraulic() { if (!this.ctx) return; this.tone({ f: 210, f2: 260, dur: 0.9, vol: 0.05, type: 'triangle' }); this.burst({ f: 900, q: 2.5, dur: 0.5, vol: 0.05 }); }
+  scrape() { if (!this.ctx) return; this.burst({ f: 500, q: 0.8, dur: 0.45, vol: 0.2 }); this.burst({ f: 1500, q: 1.2, dur: 0.25, vol: 0.06, at: 0.05 }); this.tone({ f: 90, f2: 70, dur: 0.3, vol: 0.1 }); }
+  dump() { if (!this.ctx) return; this.burst({ f: 350, q: 0.6, type: 'lowpass', dur: 0.6, vol: 0.28 }); this.burst({ f: 1100, q: 0.9, dur: 0.4, vol: 0.06, at: 0.08 }); }
   brush() { this.burst({ f: 3500, q: 0.7, dur: 0.12, vol: 0.06 }); }
   munch() { for (let i = 0; i < 3; i++) this.burst({ f: 2000, q: 1, dur: 0.05, vol: 0.12, at: i * 0.16 }); }
   splash() { this.burst({ f: 1200, q: 0.5, dur: 0.35, vol: 0.2 }); }
@@ -137,7 +141,7 @@ export class Sound {
       this.engO = o; this.engO2 = o2; this.engF = f; this.engG = g; this.engL = lfo;
     }
     // alapfrekvencia 45 Hz fölött: a kis hangszóró sem torzít
-    const P = { monster: [46, 2.6, 0.06, 0.04, 210], fire: [48, 3.0, 0.05, 0.03, 230], ambulance: [54, 3.6, 0.042, 0.028, 250], police: [58, 4.2, 0.042, 0.028, 260] }[kind] || [58, 4.2, 0.042, 0.028, 260];
+    const P = { digger: [45, 5.5, 0.06, 0.045, 190], monster: [46, 2.6, 0.06, 0.04, 210], fire: [48, 3.0, 0.05, 0.03, 230], ambulance: [54, 3.6, 0.042, 0.028, 250], police: [58, 4.2, 0.042, 0.028, 260] }[kind] || [58, 4.2, 0.042, 0.028, 260];
     const rpm = P[0] + Math.min(speed, 35) * P[1] + thr * 10;
     this.set(this.engO.frequency, rpm, 0.12); this.set(this.engO2.frequency, rpm * 1.012, 0.12); this.set(this.engL.frequency, rpm * 0.25, 0.12);
     this.set(this.engF.frequency, P[4] + Math.min(speed, 35) * 22 + thr * 110, 0.18);

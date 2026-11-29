@@ -5,7 +5,7 @@ import { clamp, damp, wrapAngle, lerp } from './noise.js';
 import { WATER, HALF } from './world.js';
 import { keep } from './util.js';
 
-// Járművek: monster truck, rendőrautó, tűzoltóautó, mentőautó.
+// Járművek: monster truck, rendőrautó, tűzoltóautó, mentőautó, lánctalpas markoló.
 // Fizika: függőleges rugózás (emelkedés, bólintás, dőlés) négy kerékkel, ütközőrugó,
 // vízszintesen tapadó "bicikli-modell" oldalcsúszással; a levegőben ballisztikus repülés.
 export const GRAV = 13;
@@ -19,6 +19,9 @@ export const KINDS = {
     drag: 0.004, Ip: 6.5, Ir: 1.2, len: 8.4, wid: 2.5, top: 3.4, deep: 0.9, step: 0.2, seat: [0.5, 0.95, 2.75], camDist: 14, camH: 2.6, siren: 'fire' },
   ambulance: { name: 'Mentőautó', wb: 3.5, track: 1.8, wr: 0.4, ww: 0.26, L0: 0.48, travel: 0.28, k: 30, c: 5.0, gvMax: 2.5, squat: 0.06, lean: 0.1, power: 8.5, vmax: 27, vrev: 7, brake: 16, grip: 9.5, steerMax: 0.53, rearSteer: 0,
     drag: 0.003, Ip: 3.2, Ir: 1.0, len: 6.0, wid: 2.2, top: 2.85, deep: 0.65, step: 0.14, seat: [0.45, 0.55, 1.55], camDist: 11, camH: 2.0, siren: 'amb' },
+  // lánctalpas markoló: helyben is fordul (tank), lassú, merev; az ütköző a gém miatt előre tolva (cz)
+  digger: { name: 'Markoló', wb: 2.6, track: 2.0, wr: 0.4, ww: 0.56, L0: 0.35, travel: 0.12, k: 40, c: 7, gvMax: 2.5, steerRate: 3, squat: 0.02, lean: 0.02, power: 3.2, vmax: 4.6, vrev: 3.4, brake: 9, grip: 14, steerMax: 0.6, rearSteer: 0,
+    drag: 0.01, Ip: 5, Ir: 3, len: 6.4, cz: 1.3, wid: 2.7, top: 3.4, deep: 1.1, step: 0.35, seat: [0.66, 1.5, 0.62], camDist: 13, camH: 2.6, camPitch: 0.5, camYaw: 0.38, tank: true, turnRate: 0.95 },
 };
 export const MONSTER_COLORS = { zold: ['Zöld', '#5ccf3a'], narancs: ['Narancs', '#ff8a1f'], kek: ['Kék', '#2f7fe0'], piros: ['Piros', '#e23a2e'], lila: ['Lila', '#8a4fd6'], sarga: ['Sárga', '#f5c712'] };
 
@@ -91,7 +94,7 @@ export class Car {
     // kerekek (a fizika négy sarka: bal első, jobb első, bal hátsó, jobb hátsó)
     const hw = D.track / 2, hz = D.wb / 2;
     this.corners = [[hw, hz], [-hw, hz], [hw, -hz], [-hw, -hz]].map(([lx, lz]) => ({ lx, lz, comp: this.sag, g: 0, gp: null, f: 0 }));
-    ({ monster: () => this.buildMonster(), police: () => this.buildPolice(), fire: () => this.buildFire(), ambulance: () => this.buildAmbulance() })[kind]();
+    ({ monster: () => this.buildMonster(), police: () => this.buildPolice(), fire: () => this.buildFire(), ambulance: () => this.buildAmbulance(), digger: () => this.buildDigger() })[kind]();
     // ülés (ide kerül a sofőr)
     this.seat = new THREE.Group(); this.seat.position.set(...D.seat); this.root.add(this.seat);
     // ütköző a világban (a többi járműnek és a gyalogosnak)
@@ -115,7 +118,8 @@ export class Car {
   fwd() { return { x: Math.sin(this.yaw), z: Math.cos(this.yaw) }; }
   // a sofőroldali ajtó előtti pont (bal oldal, +x helyi)
   doorXZ() { const D = this.D, lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw), f = this.fwd(), o = D.wid / 2 + 0.85; return { x: this.x + lx * o + f.x * D.seat[2], z: this.z + lz * o + f.z * D.seat[2] }; }
-  localXZ(px, pz) { const dx = px - this.x, dz = pz - this.z; return { l: dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw), f: dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw) }; }
+  // helyi koordináták az ütközőtest közepéhez képest (a markolónál ez a gém miatt előrébb van)
+  localXZ(px, pz) { const dx = px - this.x, dz = pz - this.z; return { l: dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw), f: dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw) - (this.D.cz || 0) }; }
   clearance() { // a legalsó kerék alja a talaj fölött
     let m = 99; for (const c of this.corners) m = Math.min(m, -c.compRaw); return Math.max(0, m);
   }
@@ -175,8 +179,8 @@ export class Car {
       if (!hold) { vf -= GRAV * clamp(sF, -1, 1) * 0.85 * (nC / 4) * h; }
       else vf *= Math.exp(-8 * h);
       vl -= GRAV * clamp(sL, -1, 1) * 0.5 * (nC / 4) * h;
-      // kormányzás (a monsternél a hátsó kerék is fordul)
-      const yr = vf * (Math.tan(this.steer) + Math.tan(this.steer * D.rearSteer)) / D.wb;
+      // kormányzás (a monsternél a hátsó kerék is fordul; a lánctalpas helyben is fordul, tolatva a kormány fordítva hat, mint az autónál)
+      const yr = D.tank ? (this.steer / D.steerMax) * D.turnRate * (vf < -0.3 ? -1 : 1) : vf * (Math.tan(this.steer) + Math.tan(this.steer * D.rearSteer)) / D.wb;
       this.yaw = wrapAngle(this.yaw + yr * trac * h);
       this.yawRate = yr;
       // terhelésátadás: gyorsításkor hátra, kanyarban kifelé dől
@@ -225,7 +229,7 @@ export class Car {
     const ox = this.x, oz = this.z;
     this.x += this.vx * h; this.z += this.vz * h;
     // mély víz, a világ széle
-    const probeD = vf >= 0 ? D.len / 2 : -D.len / 2, px = this.x + nfx * probeD, pz = this.z + nfz * probeD;
+    const probeD = (D.cz || 0) + (vf >= 0 ? D.len / 2 : -D.len / 2), px = this.x + nfx * probeD, pz = this.z + nfz * probeD;
     if (WATER - W.heightAt(px, pz) > D.deep || Math.abs(px) > HALF - 12 || Math.abs(pz) > HALF - 12) {
       this.x = ox; this.z = oz; this.vx *= -0.1; this.vz *= -0.1;
       this.events.push({ type: WATER - W.heightAt(px, pz) > D.deep ? 'deep' : 'edge' });
@@ -233,7 +237,7 @@ export class Car {
     const lift = this.clearance(), R = D.wid / 2, nCirc = Math.max(2, Math.ceil(D.len / D.wid) + 1);
     let pushX = 0, pushZ = 0; const p = this._p || (this._p = { x: 0, z: 0 });
     for (let k = 0; k < nCirc; k++) {
-      const lzk = -D.len / 2 + R + (D.len - 2 * R) * k / (nCirc - 1);
+      const lzk = (D.cz || 0) - D.len / 2 + R + (D.len - 2 * R) * k / (nCirc - 1);
       p.x = this.x + nfx * lzk; p.z = this.z + nfz * lzk; const qx = p.x, qz = p.z;
       W.resolve(p, R, lift + D.step, 'car', this.box);
       if (block) block(p, R, this);
@@ -268,13 +272,16 @@ export class Car {
       const sh = this.shocks[i]; if (sh) { const top = sh.top, bot = wy + 0.25, len = Math.max(0.1, top - bot); sh.m.position.set(c.lx * 0.78, (top + bot) / 2, c.lz); sh.m.scale.set(1, len, 1); }
     }
     if (this.axles) for (const a of this.axles) { const L = this.wheels[a.i].g.position.y, Rr = this.wheels[a.i + 1].g.position.y; a.m.position.y = (L + Rr) / 2; a.m.rotation.z = Math.atan2(L - Rr, D.track); }
-    this.box.x = this.x; this.box.z = this.z; this.box.yaw = this.yaw; this.box.c = Math.cos(this.yaw); this.box.s = Math.sin(this.yaw);
+    if (this.rollers) for (const r of this.rollers) r.rotation.x = this.spin * D.wr / r.userData.r;
+    if (this.arm) this.poseArm(dt);
+    this.box.x = this.x + Math.sin(this.yaw) * (D.cz || 0); this.box.z = this.z + Math.cos(this.yaw) * (D.cz || 0); this.box.yaw = this.yaw; this.box.c = Math.cos(this.yaw); this.box.s = Math.sin(this.yaw);
     this.box.h = Math.max(0.3, D.top + (this.y - this.world.groundAt(this.x, this.z)) - (D.wr + D.L0 - this.sag));
     this.root.updateMatrixWorld(true);
   }
   setNight(n) { this.head.emissiveIntensity = 0.06 + n * 2.8; this.tail.emissiveIntensity = 0.25 + n * 1.4; }
   setColor(c) { this.paint.color.set(c); }
   updateLights(time) {
+    if (this.beacon) { const on = this.speed > 0.2 || this.digT >= 0; this.beacon.emissiveIntensity = on && (time * 2.5) % 1 < 0.45 ? 3.5 : 0.15; }
     if (!this.D.siren) return;
     if (!this.siren) { this.sirA.emissiveIntensity = this.sirB.emissiveIntensity = 0.1; return; }
     const [a, b] = SIREN_PAT[this.D.siren](time);
@@ -480,4 +487,105 @@ export class Car {
     this.root.add(planes(tex, [[2.6, 1.3, 1.112, 1.35, zc - 2.3, Math.PI / 2], [2.6, 1.3, -1.112, 1.35, zc - 2.3, -Math.PI / 2]]));
     this.addWheels(wheelGeo(D.wr, D.ww, '#d9dce0', false), this.VC);
   }
+
+  // ---------- markoló ----------
+  buildDigger() {
+    const D = this.D, k = new Kit(), gl = new Kit(), hl = new Kit(), tl = new Kit();
+    const yl = '#f2b705', yd = '#c98f00', dk = '#2a2b2f', gr = '#4a4d54', ch = '#b9bdc4', bk = '#1c1d20';
+    const G = -(D.wr + D.L0 - this.sag); // a talaj szintje helyi koordinátában
+    this.beacon = new THREE.MeshStandardMaterial({ color: '#ff9a2a', emissive: '#ff7a00', emissiveIntensity: 0.15, flatShading: true });
+    // lánctalpak: stadion alakú lánc, oldalt keret, rajta bordák; a hajtó- és a feszítőkerék forog
+    const z0 = -1.5, z1 = 1.5, yb = G, yt = G + 0.8, yc = (yb + yt) / 2, rr = (yt - yb) / 2;
+    const stad = (r, a, b) => { const p = []; for (let i = 0; i <= 6; i++) { const t = -Math.PI / 2 + i / 6 * Math.PI; p.push([b + Math.cos(t) * r, yc + Math.sin(t) * r]); } for (let i = 0; i <= 6; i++) { const t = Math.PI / 2 + i / 6 * Math.PI; p.push([a + Math.cos(t) * r, yc + Math.sin(t) * r]); } return p; };
+    this.rollers = [];
+    for (const s of [-1, 1]) {
+      const x = s * D.track / 2, out = x + s * D.ww / 2;
+      k.side(stad(rr, z0, z1), D.ww, dk, x + D.ww / 2);
+      k.side(stad(rr - 0.14, z0 + 0.15, z1 - 0.15), 0.05, gr, s > 0 ? out + 0.05 : out);
+      for (let i = 0; i <= 14; i++) { const z = z0 + (z1 - z0) * i / 14; k.box(D.ww + 0.03, 0.06, 0.09, bk, x, yt + 0.01, z); k.box(D.ww + 0.03, 0.06, 0.09, bk, x, yb + 0.03, z); }
+      for (const [z, r] of [[z0, rr - 0.08], [z1, rr - 0.12]]) {
+        const rk = new Kit(); rk.cyl(r, r, 0.08, 10, gr, 0, 0, 0, 0, 0, Math.PI / 2);
+        for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; rk.box(0.09, r * 1.6, 0.1, ch, 0, 0, 0, a); }
+        rk.cyl(0.08, 0.08, 0.1, 6, ch, 0, 0, 0, 0, 0, Math.PI / 2);
+        const m = rk.mesh(this.VC); m.position.set(out + s * 0.07, yc, z); m.userData.r = r; this.root.add(m); this.rollers.push(m);
+      }
+    }
+    k.box(1.5, 0.35, 2.4, gr, 0, G + 0.45, 0);
+    k.cyl(0.95, 0.95, 0.2, 14, dk, 0, G + 0.85, 0);
+    // forgó felépítmény
+    const hb = G + 0.95;
+    k.box(2.5, 0.85, 3.0, yl, 0, hb + 0.425, -0.2);
+    k.box(2.5, 0.8, 0.5, yd, 0, hb + 0.45, -1.95); k.cyl(0.4, 0.4, 2.5, 8, yd, 0, hb + 0.45, -2.1, 0, 0, Math.PI / 2);
+    k.box(1.35, 0.45, 1.75, yl, -0.55, hb + 1.07, -0.8);
+    for (let i = 0; i < 4; i++) k.box(0.03, 0.06, 1.2, dk, -1.235, hb + 0.25 + i * 0.13, -0.6);
+    k.box(0.03, 0.06, 1.2, dk, -1.236, hb + 0.77, -0.6);
+    k.cyl(0.07, 0.07, 0.7, 6, dk, -0.9, hb + 1.55, -0.45); k.cyl(0.09, 0.07, 0.08, 6, dk, -0.9, hb + 1.92, -0.45);
+    for (const z of [-1.55, -0.05]) k.box(0.05, 0.35, 0.05, ch, -1.15, hb + 1.45, z);
+    k.box(0.05, 0.05, 1.55, ch, -1.15, hb + 1.62, -0.8);
+    // fülke (bal elöl)
+    const cx0 = 0.18, cx1 = 1.18, cz0 = 0.0, cz1 = 1.3, cy0 = hb + 0.85, cy1 = hb + 2.5, cxm = (cx0 + cx1) / 2, czm = (cz0 + cz1) / 2;
+    k.box(cx1 - cx0, 0.32, cz1 - cz0, yl, cxm, cy0 + 0.16, czm);
+    for (const [x, z] of [[cx0, cz0], [cx1, cz0], [cx0, cz1], [cx1, cz1]]) k.box(0.08, cy1 - cy0, 0.08, yl, x, (cy0 + cy1) / 2, z);
+    k.box(cx1 - cx0 + 0.12, 0.1, cz1 - cz0 + 0.22, yl, cxm, cy1, czm + 0.05);
+    k.box(cx1 - cx0, 0.5, 0.06, yl, cxm, cy1 - 0.25, cz0);
+    gl.box(cx1 - cx0 - 0.06, cy1 - cy0 - 0.4, 0.03, '#ffffff', cxm, (cy0 + 0.32 + cy1) / 2, cz1);
+    for (const x of [cx0, cx1]) gl.box(0.03, cy1 - cy0 - 0.4, cz1 - cz0 - 0.06, '#ffffff', x, (cy0 + 0.32 + cy1) / 2, czm);
+    gl.box(cx1 - cx0 - 0.06, cy1 - cy0 - 0.9, 0.03, '#ffffff', cxm, cy0 + 0.32 + (cy1 - cy0 - 0.9) / 2, cz0);
+    // ülés, botkormányok
+    k.box(0.5, 0.18, 0.5, '#3b3a40', cxm, cy0 + 0.42, czm - 0.05); k.box(0.5, 0.6, 0.12, '#3b3a40', cxm, cy0 + 0.75, czm - 0.33);
+    for (const s of [-1, 1]) { k.box(0.12, 0.3, 0.3, dk, cxm + s * 0.33, cy0 + 0.45, czm + 0.15); k.cyl(0.025, 0.025, 0.25, 5, dk, cxm + s * 0.33, cy0 + 0.72, czm + 0.2); }
+    // villogó a tetőn, munkalámpák
+    { const B = new Kit(); B.cyl(0.09, 0.12, 0.18, 8, '#ffffff', cx0 + 0.25, cy1 + 0.14, cz0 + 0.2); this.root.add(B.mesh(this.beacon)); }
+    hl.box(0.22, 0.14, 0.05, '#ffffff', cx1 - 0.2, cy1 - 0.12, cz1 + 0.06); hl.box(0.22, 0.14, 0.05, '#ffffff', -0.9, hb + 0.6, 1.31);
+    for (const s of [-1, 1]) tl.box(0.18, 0.12, 0.05, '#ffffff', s * 0.95, hb + 0.6, -2.21);
+    this.root.add(k.mesh(this.VC));
+    const gm = gl.mesh(this.glass); gm.castShadow = false; gm.renderOrder = 2; this.root.add(gm);
+    this.root.add(hl.mesh(this.head)); this.root.add(tl.mesh(this.tail));
+    // gém → kar → kanál: egymásba ágyazott csoportok
+    const boom = new THREE.Group(); boom.position.set(-0.3, hb + 0.55, 1.3); this.root.add(boom);
+    const b = new Kit();
+    b.slab(yl, 0, -0.15, 0, 2.0, 1.0, 0.42, 0.5); b.slab(yl, 0, 1.9, 1.02, 3.4, 0.55, 0.42, 0.45);
+    b.cyl(0.13, 0.13, 0.56, 8, ch, 0, 0, 0, 0, 0, Math.PI / 2); b.cyl(0.12, 0.12, 0.5, 8, ch, 0, 0.55, 3.4, 0, 0, Math.PI / 2);
+    b.slab(ch, 0, 0.15, -0.42, 1.45, 0.42, 0.15, 0.15); b.slab(dk, 0, 0.15, -0.42, 0.8, 0.0, 0.2, 0.2);
+    b.slab(ch, 0, 1.8, 1.32, 3.05, 1.08, 0.13, 0.13); b.slab(dk, 0, 1.8, 1.32, 2.4, 1.24, 0.18, 0.18);
+    hl.box(0.2, 0.14, 0.05, '#ffffff', 0, 1.25, 1.85); { const h2 = new Kit(); h2.box(0.2, 0.14, 0.05, '#ffffff', 0, 1.28, 1.9); boom.add(h2.mesh(this.head)); }
+    boom.add(b.mesh(this.VC));
+    const stick = new THREE.Group(); stick.position.set(0, 0.55, 3.4); boom.add(stick);
+    const sk = new Kit();
+    sk.slab(yl, 0, -0.1, 0.4, 0.15, -1.75, 0.34, 0.38);
+    sk.slab(ch, 0, 0.25, 0.3, 0.3, -1.3, 0.11, 0.11); sk.slab(dk, 0, 0.25, 0.3, 0.27, -0.35, 0.16, 0.16);
+    sk.cyl(0.1, 0.1, 0.42, 8, ch, 0, -1.75, 0.15, 0, 0, Math.PI / 2);
+    stick.add(sk.mesh(this.VC));
+    const bucket = new THREE.Group(); bucket.position.set(0, -1.75, 0.15); stick.add(bucket);
+    const bu = new Kit();
+    bu.side([[0.1, 0.12], [0.32, -0.25], [0.24, -0.66], [-0.05, -0.86], [-0.46, -0.8], [-0.2, -0.45], [-0.08, -0.06]], 0.86, dk, 0.43);
+    for (let i = 0; i < 4; i++) bu.box(0.09, 0.07, 0.2, ch, -0.3 + i * 0.2, -0.8, -0.52, 0, 0, 0);
+    bucket.add(bu.mesh(this.VC));
+    const dirt = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 0), new THREE.MeshStandardMaterial({ color: '#7a5a3a', flatShading: true, roughness: 1 }));
+    dirt.scale.set(1.2, 0.75, 1); dirt.position.set(0, -0.42, -0.12); dirt.visible = false; dirt.castShadow = true; bucket.add(dirt);
+    this.arm = { boom, stick, bucket, dirt, tip: new THREE.Vector3() };
+    this.armA = [...DIG_REST]; this.digT = -1;
+  }
+  // kotrás: egy teljes mozdulatsor (le, merít, emel, ürít, vissza)
+  dig() { if (this.digT < 0) { this.digT = 0; this.events.push({ type: 'digStart' }); } }
+  poseArm(dt) {
+    const A = this.arm, a = this.armA;
+    let tgt = DIG_REST;
+    if (this.digT >= 0) {
+      const t0 = this.digT; this.digT += dt;
+      const t = this.digT; let i = 0; while (i < DIG_KEYS.length - 1 && DIG_KEYS[i + 1][0] <= t) i++;
+      if (i >= DIG_KEYS.length - 1) { this.digT = -1; tgt = DIG_REST; }
+      else { const [ta, ...ka] = DIG_KEYS[i], [tb, ...kb] = DIG_KEYS[i + 1], u = (t - ta) / (tb - ta), e = u * u * (3 - 2 * u); tgt = ka.map((v, j) => v + (kb[j] - v) * e); }
+      const cross = (x) => t0 < x && t >= x;
+      if (cross(1.25)) { A.dirt.visible = true; this.events.push({ type: 'dig', at: 'scoop' }); }
+      if (cross(3.05)) { A.dirt.visible = false; this.events.push({ type: 'dig', at: 'dump' }); }
+      if (this.digT < 0) A.dirt.visible = false;
+    }
+    for (let j = 0; j < 3; j++) a[j] = dt > 0 ? damp(a[j], tgt[j], 14, dt) : tgt[j];
+    A.boom.rotation.x = a[0]; A.stick.rotation.x = a[1]; A.bucket.rotation.x = a[2];
+  }
+  bucketTip(out) { this.arm.bucket.updateMatrixWorld(true); return this.arm.bucket.localToWorld(out.set(-0.2, -0.75, -0.3)); }
 }
+// a kar szögei: gém, kar (a gémhez képest), kanál (a karhoz képest)
+const DIG_REST = [-0.25, 0.45, 0.55];
+const DIG_KEYS = [[0, ...DIG_REST], [0.85, 0.06, -0.35, -0.7], [1.75, 0.12, 0.5, 0.95], [2.6, -0.62, 0.55, 0.95], [3.3, -0.55, 0.05, -0.95], [4.2, ...DIG_REST]];

@@ -8,7 +8,8 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 
 - **Monster truck** óriáskerekekkel, rugózással és négykerék-kormányzással. Ugratókon elrugaszkodik, a levegőben repül, landoláskor nagyot huppan. Ha gyorsan megy, a két kipufogójából **tűz csap ki**. A színe (zöld, narancs, kék, piros, lila, sárga) és a neve (az oldalán lángok között) választható.
 - **Autóversenyző** overálban és bukósisakban. Megállva kiszáll, és gyalog sétál. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
-- **Ház a garázs mellett:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
+- **Markoló** a ház mellett: lánctalpas, sárga, fülkével. Helyben is meg tud fordulni, a **Markolás** gombra leengedi a kanalat, merít egy adag földet, felemeli és kiönti. Lassú (kb. 16 km/h), de mindenen átmegy, ami az útjába kerül.
+- **Ház:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
 - **Ugratópark** a ház mellett nyugatra: kis, közepes és óriás ugrató, asztalugrató, szakadékugrás (felhajtó és leérkező rámpa), nagy földkupac és buckák, zászlófüzérekkel.
 - **Tereppálya** északnyugaton: kb. 570 méteres földút ugratókkal, asztalugratókkal, szakadékugrással, hullámos „whoops” szakasszal, sáros pocsolyával, gumifalakkal és lelátóval. A START kapun áthajtva indul az idő; az 1–5. zászlós kapun sorban kell átmenni, aztán újra a célon. A legjobb köridőt megjegyzi a játék.
 - **Kerékfalva**, a kisváros, az országút végén: utcák felezővonallal, járdák, **zebrák**, **közlekedési lámpák** (autós és gyalogos is, váltakozva), utcai lámpák, városháza óratoronnyal és szökőkúttal, templom, iskola sportpályával, panelházak játszótérrel, üzletsor (pékség, fagyizó, virágbolt, újságos), családi házak.
@@ -22,7 +23,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 
 ## Irányítás
 
-Az irányítás egyszerű, kisebb gyerekeknek is: gyalog csak séta van (nincs futás és ugrás), a járművekben csak kormány és gáz. Egyetlen külön gomb maradt: a rendőr-, a tűzoltó- és a mentőautóban a **Sziréna**.
+Az irányítás egyszerű, kisebb gyerekeknek is: gyalog csak séta van (nincs futás és ugrás), a járművekben csak kormány és gáz. Egyetlen külön gomb van: a rendőr-, a tűzoltó- és a mentőautóban a **Sziréna**, a markolóban a **Markolás**.
 
 A menüben az **Irányítás** pontban kétféle irányítás közül lehet választani:
 
@@ -35,10 +36,11 @@ A menüben az **Irányítás** pontban kétféle irányítás közül lehet vál
 | Körbenézés | A kép többi részén húzd az ujjad. Két ujjal nagyítás. |
 | Monster | Gyors menetnél tűz csap ki a kipufogóból. A levegőben a gáz az orrát emeli. |
 | Városi autók | **Sziréna** (be/ki). |
+| Markoló | **Markolás**: a kanál merít és kiönt. A lánctalpakkal helyben is fordul. |
 | Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |
-| Gyors utazás | Menü (☰): Haza, Tereppálya, Ugratópark, Kerékfalva. Itt lehet a monstert és a városi autókat is visszaküldeni a helyükre. |
+| Gyors utazás | Menü (☰): Haza, Tereppálya, Ugratópark, Kerékfalva. Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
 | Napszak, évszak | Menü (☰): a 🌗 és az évszak gomb váltogat. |
 | Gépen | W A S D vagy a nyilak, E: sziréna, F: a középső gomb. |
 
@@ -88,8 +90,8 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | Modul | Tartalom |
 | --- | --- |
 | `world.js` | Terep, országút, tereppálya, rámpák, tó, fák, ütközők, térkép |
-| `town.js` | Kerékfalva: utcák, zebrák, lámpák, épületek, gyalogos-útvonalak; garázs |
-| `cars.js` | Járműfizika (rugózás, repülés, landolás) és a négy jármű modellje |
+| `town.js` | Kerékfalva: utcák, zebrák, lámpák, épületek, gyalogos-útvonalak; postaláda |
+| `cars.js` | Járműfizika (rugózás, repülés, landolás, lánctalpas fordulás) és az öt jármű modellje, a markoló karjának mozgása |
 | `peds.js` | Járókelők (séta, zebrán átkelés, félreugrás) |
 | `rider.js` | Az autóversenyző (séta, futás, ugrás, ülés, vezetés, fekvés) |
 | `props.js` | Pályakapuk, lelátó, kilátó, strand, táblák, aranycsillagok |

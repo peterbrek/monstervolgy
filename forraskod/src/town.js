@@ -429,30 +429,9 @@ export class Town {
   }
 }
 
-// ---------- otthon: garázs, kocsibeálló, postaláda ----------
+// ---------- otthon: kocsibeálló (itt parkol a markoló), postaláda ----------
 export function buildHome(scene, world, atlas, GARAGE, knock) {
-  const g = new THREE.Group(); scene.add(g);
-  const { x, z, w, d } = GARAGE, H = 4.6, wall = lam('#d9cbb0'), wood = lam('#7a5236'), roofC = lam('#5f6b78');
-  const back = z - d / 2, front = z + d / 2;
-  // falak (elöl nagy kapu)
-  B(g, w, H, 0.25, wall, x, H / 2, back); B(g, 0.25, H, d, wall, x - w / 2, H / 2, z); B(g, 0.25, H, d, wall, x + w / 2, H / 2, z);
-  for (const s of [-1, 1]) B(g, 1.3, H, 0.25, wall, x + s * (w / 2 - 0.65), H / 2, front);
-  B(g, w, H - 3.9, 0.25, wall, x, 3.9 + (H - 3.9) / 2, front);
-  // nyitott kapu: felhúzott szárny
-  B(g, w - 2.6, 0.12, 2.4, lam('#e0d8c8'), x, 3.8, front - 1.3);
-  B(g, w + 0.8, 0.25, d + 1.2, roofC, x, H + 0.12, z); B(g, w + 0.9, 0.35, 0.3, wood, x, H - 0.05, front + 0.6);
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, d - 0.3), lam('#8d8a84')); fl.rotation.x = -Math.PI / 2; fl.position.set(x, 0.03, z); g.add(fl);
-  // munkapad, gumik
-  B(g, 2.6, 0.9, 0.7, wood, x - w / 2 + 1.6, 0.45, back + 0.6); for (let k = 0; k < 3; k++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.22, 6, 10), lam('#2a2a2e')); t.rotation.x = Math.PI / 2; t.position.set(x + w / 2 - 1.1, 0.25 + k * 0.42, back + 1.0); g.add(t); }
-  // felirat
-  const slot = atlas.add('MONSTER GARÁZS', { bg: '#2a2d33', fg: '#ffd23a', border: '#ffd23a', font: '900 42px system-ui' }), pl = atlas.plane(slot, 0.8);
-  pl.position.set(x, 4.25, front + 0.14); g.add(pl);
-  // ütközők: hátfal, oldalfalak, kapu két oldala
-  world.addBox(x, back, w / 2, 0.2, 0, 99); world.addBox(x - w / 2, z, 0.2, d / 2, 0, 99); world.addBox(x + w / 2, z, 0.2, d / 2, 0, 99);
-  for (const s of [-1, 1]) world.addBox(x + s * (w / 2 - 0.65), front, 0.65, 0.2, 0, 99);
-  world.addBox(x - w / 2 + 1.6, back + 0.6, 1.3, 0.35, 0, 0.9);
-  // kocsibeálló kavicsos sáv és postaláda
+  const { x, z, d } = GARAGE, front = z + d / 2;
   knock.add('mailbox', x + 4.6, front + 13, 0, null, world.groundAt(x + 4.6, front + 13));
-  mergeStatic(g);
-  return g;
+  void scene; void atlas;
 }

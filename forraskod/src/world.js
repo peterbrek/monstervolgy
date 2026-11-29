@@ -9,7 +9,7 @@ export const WATER = -1.1;
 export const SUN_DIR = new THREE.Vector3(0.55, 0.64, 0.42).normalize();
 export const HOME = { x: -60, z: 62, r: 44 };
 export const HOUSE = { x: -74, z: 52 };
-export const GARAGE = { x: -51, z: 52, w: 11, d: 11 };
+export const GARAGE = { x: -51, z: 52, w: 11, d: 11 }; // a régi garázs helye: itt parkol a markoló
 export const TOWN = { x0: 20, x1: 300, z0: -190, z1: -20, y: 1.0 };
 export const XL = [40, 100, 160, 220, 280], ZL = [-170, -110, -50];
 export const RW = 5, SW = 3.5, CURB = 0.14;
@@ -26,6 +26,7 @@ export const SPAWN = {
   police: { x: 192, z: -66, yaw: 0 },
   fire: { x: 250, z: -67, yaw: 0 },
   ambulance: { x: 130, z: -126, yaw: 0 },
+  digger: { x: -51, z: 50, yaw: 0 },
 };
 export const WORLD_VERSION = 1;
 const ROAD_A = [[-51, 74], [-50, 86], [-22, 90], [6, 78], [24, 46], [34, 10], [40, -20]];
@@ -279,7 +280,7 @@ export class World {
     out.lerp(COL.rock, smoothstep(24, 32, h));
     out.lerp(COL.snow, smoothstep(44, 52, h + n2 * 6));
     if (inRect(x, z, TOWN, 2)) out.lerp(COL.town, 0.9);
-    if (dist(x, z, HOME) < 30 && Math.abs(x - GARAGE.x) < 9 && z > GARAGE.z && z < GARAGE.z + 26) out.lerp(COL.yard, 0.7);
+    if (dist(x, z, HOME) < 34 && Math.abs(x - GARAGE.x) < 9 && z > GARAGE.z - 8 && z < GARAGE.z + 26) out.lerp(COL.yard, 0.7);
     const pk = rectMask(x, z, JUMPPARK, 4); if (pk > 0) out.lerp(n1 > 0.5 ? COL.dirt : COL.dirtL, pk * 0.75);
     const td = this.trackDist(x, z);
     if (td < TRACK_HW + 4) out.lerp(n1 > 0.45 ? COL.dirt : COL.dirt2, 1 - smoothstep(TRACK_HW - 0.5, TRACK_HW + 3.5, td));
@@ -309,7 +310,7 @@ export class World {
       d *= smoothstep(2.5, 4, this.trailDist(x, z));
       if (inRect(x, z, TOWN, 1) || inRect(x, z, JUMPPARK, 1)) d = 0;
       if (Math.abs(x - HOUSE.x) < 9 && Math.abs(z - HOUSE.z) < 9) d = 0;
-      if (Math.abs(x - GARAGE.x) < 9 && z > GARAGE.z - 7 && z < GARAGE.z + 26) d = 0;
+      if (Math.abs(x - GARAGE.x) < 9 && z > GARAGE.z - 10 && z < GARAGE.z + 26) d = 0;
       this.gd[k] = d;
     }
   }
