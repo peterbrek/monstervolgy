@@ -459,8 +459,9 @@ export class Car {
     k.box(2.24, 0.08, 4.44, '#e9ecef', 0, 2.33, zc - 2.2);
     for (const s of [-1, 1]) {
       // csíkok: piros sáv és sárga-kék kockák
-      k.box(0.03, 0.28, 4.4, rd, s * 1.105, 0.5, zc - 2.2); k.box(0.03, 0.28, zf - zc, rd, s * 1.005, 0.5, (zf + zc) / 2);
-      for (let i = 0; i < 9; i++) k.box(0.031, 0.22, 0.48, i % 2 ? yl : '#2a6fd6', s * 1.106, 0.15, zc - 4.2 + i * 0.49);
+      // a fülkén a csík követi az orr ívét, nem lóg túl rajta
+      k.box(0.03, 0.28, 4.4, rd, s * 1.105, 0.5, zc - 2.2); k.side([[zc, 0.36], [zf + 0.015, 0.36], [zf + 0.03, 0.42], [zf - 0.49, 0.64], [zc, 0.64]], 0.03, rd, s > 0 ? 1.03 : -1.0);
+      for (let i = 0; i < 9; i++) k.box(0.031, 0.22, 4.4 / 9 - 0.01, i % 2 ? yl : '#2a6fd6', s * 1.106, 0.15, zc - 4.4 + 4.4 / 18 + i * 4.4 / 9);
       for (const z of [D.wb / 2, -D.wb / 2]) k.add(new THREE.TorusGeometry(0.46, 0.06, 4, 8, Math.PI), dk, s * (z > 0 ? 1.0 : 1.1), -0.26, z, 0, Math.PI / 2);
       k.box(0.07, 0.12, 0.2, dk, s * 1.07, 1.05, zc + 0.35);
     }

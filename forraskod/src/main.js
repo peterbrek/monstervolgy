@@ -282,7 +282,10 @@ function footUpdate(dt) {
   if (R.vy !== 0 || R.air > 0) { R.vy -= 13 * dt; R.air += R.vy * dt; if (R.air <= 0) { R.air = 0; R.vy = 0; sound.step(world.surfaceAt(R.x, R.z), 1.2); } }
   setIndoors(house.contains(R.x, R.z));
   const ph = driver.wph || 0, st = Math.floor(ph * 2);
-  if (R.v > 0.4 && R.air === 0 && st !== R.lastStep) { R.lastStep = st; if (sound.ctx) sound.step(R.mode === 'house' ? 'pave' : world.surfaceAt(R.x, R.z), 0.7); }
+  if (Math.abs(R.v) > 0.4 && R.air === 0 && st !== R.lastStep) {
+    R.lastStep = st;
+    if (sound.ctx) { let sf = R.mode === 'house' ? 'wood' : world.surfaceAt(R.x, R.z); if (S.season === 'tel' && (sf === 'grass' || sf === 'dirt' || sf === 'pave')) sf = 'snow'; sound.step(sf, 0.8); }
+  }
   const got = props.collect(R.x, groundY(R.x, R.z) + R.air + 0.9, R.z, 1.5, 2.0); for (const s of got) gotStar(s);
 }
 // ha a sofőr kiszáll egy szirénás autóból, a sziréna lekapcsol

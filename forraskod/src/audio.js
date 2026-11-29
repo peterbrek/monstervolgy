@@ -1,13 +1,15 @@
 // Szintetizált hangok: motor, sziréna, duda, landolás, lépések, szél, víz, madarak, járókelők.
 
 // motorprofilok: alapjárat/max fordulat, hengerszám, váltó (fordulat per m/s fokozatonként), fel-/visszaváltás,
-// alhang (V8 döcögés), lüktetés mélysége, zaj (dízel: kattogás frekvenciája), hangerő terhelés nélkül/teljes gázon
+// égési hang erőssége (fir), lüktetés mélysége, szűrő alsó határa, zaj (dízel: kattogás), hangerő alapjáraton/teljes gázon.
+// Mély hang: az alaphang a főtengely-fordulat × hengerszám/4 (fél égési frekvencia), sok felharmonikussal,
+// így a kis telefonhangszórón is hallatszik, de nem lesz magas. A váltó korán vált, a fordulat lassan nő.
 const ENGINES = {
-  monster: { idle: 750, max: 5800, cyl: 8, gears: [560, 360, 260, 196], up: 4800, down: 2300, sub: 0.55, am: 0.3, lope: true, lp0: 140, nz: 0.9, v0: 0.05, v1: 0.06, pops: true },
-  police: { idle: 820, max: 6500, cyl: 6, gears: [600, 400, 280, 205, 152], up: 5200, down: 2400, sub: 0.12, am: 0.18, lp0: 220, nz: 0.6, v0: 0.035, v1: 0.05 },
-  ambulance: { idle: 700, max: 5000, cyl: 8, gears: [480, 300, 210, 165], up: 4200, down: 2000, sub: 0.28, am: 0.22, lp0: 180, nz: 0.6, v0: 0.04, v1: 0.05 },
-  fire: { idle: 600, max: 2600, cyl: 6, gears: [330, 210, 150, 112, 95], up: 2200, down: 1150, sub: 0.3, am: 0.35, diesel: true, clat: 1500, lp0: 170, nz: 1.3, v0: 0.05, v1: 0.055 },
-  digger: { idle: 850, max: 2100, work: 1900, cyl: 6, sub: 0.25, am: 0.35, diesel: true, clat: 1300, lp0: 160, nz: 1.2, v0: 0.045, v1: 0.045, track: true },
+  monster: { idle: 650, max: 3800, cyl: 8, gears: [300, 190, 135, 100], up: 2900, down: 1300, fir: 0.45, am: 0.32, lp0: 520, nz: 0.8, v0: 0.075, v1: 0.045, pops: true },
+  police: { idle: 750, max: 4500, cyl: 6, gears: [330, 215, 155, 118, 95], up: 3100, down: 1400, fir: 0.5, am: 0.2, lp0: 600, nz: 0.55, v0: 0.06, v1: 0.04 },
+  ambulance: { idle: 650, max: 4000, cyl: 8, gears: [300, 190, 135, 105], up: 2900, down: 1300, fir: 0.45, am: 0.25, lp0: 560, nz: 0.55, v0: 0.065, v1: 0.04 },
+  fire: { idle: 550, max: 2300, cyl: 6, gears: [240, 150, 105, 80, 68], up: 1900, down: 950, fir: 0.5, am: 0.38, diesel: true, clat: 1100, lp0: 480, nz: 1.1, v0: 0.075, v1: 0.045 },
+  digger: { idle: 750, max: 1800, work: 1500, cyl: 6, fir: 0.5, am: 0.38, diesel: true, clat: 1000, lp0: 470, nz: 1.0, v0: 0.07, v1: 0.04, track: true },
 };
 export class Sound {
   constructor() { this.ctx = null; this.on = true; }
@@ -140,16 +142,16 @@ export class Sound {
     if (!E.gears) tgt = E.idle + (E.work - E.idle) * Math.min(1, Math.max(load, vs / 2));
     else {
       const G = E.gears; let g = V.gear;
-      if (vs * G[g] > E.up && g < G.length - 1) { g++; V.shift = 0.22; }
+      if (vs * G[g] > E.up && g < G.length - 1) { g++; V.shift = 0.25; }
       else if (g > 0 && vs * G[g] < E.down) g--;
       V.gear = g;
       // álló helyzetben / csúszó kuplunggal a gáz felpörgeti; a levegőben szabadon pörög
-      const free = E.idle + load * (air ? 0.92 : g === 0 ? 0.42 : 0.12) * (E.max - E.idle);
+      const free = E.idle + load * (air ? 0.6 : g === 0 ? 0.22 : 0.08) * (E.max - E.idle);
       tgt = Math.max(E.idle, vs * G[g], free);
     }
     if (V.flare > 0) { tgt = Math.max(tgt, E.idle * (1 + 0.7 * V.flare)); V.flare = Math.max(0, V.flare - dt * 1.4); }
     tgt = Math.min(tgt, E.max);
-    V.rpm += (tgt - V.rpm) * (1 - Math.exp(-dt * (tgt > V.rpm ? 7 : 5)));
+    V.rpm += (tgt - V.rpm) * (1 - Math.exp(-dt * (tgt > V.rpm ? 3.2 : 3.5)));
     if (V.shift > 0) V.shift -= dt;
     const ld = V.shift > 0 ? 0.05 : load;
     V.load += (ld - V.load) * (1 - Math.exp(-dt * 9));
@@ -161,25 +163,26 @@ export class Sound {
     V.lastLoad = load;
     // markoló: a lánctalp csörög a sebesség ütemére
     if (E.track && vs > 0.25) { V.ph = (V.ph || 0) + dt * vs * 2.4; if (V.ph > 1) { V.ph -= 1; this.burst({ f: 1900 + Math.random() * 700, q: 3, dur: 0.035, vol: 0.035 }); this.burst({ f: 420, q: 1.2, dur: 0.05, vol: 0.04 }); } }
-    const f = V.rpm / 60 * E.cyl / 2, L = V.load, r = V.rpm / E.max;
-    this.set(V.o.frequency, f, 0.04, 0.012); this.set(V.sub.frequency, f / 2, 0.04, 0.012);
-    this.set(V.pulse.frequency, E.lope && r < 0.45 ? f / 2 : f, 0.04, 0.012);
-    this.set(V.lp.frequency, Math.min(5000, E.lp0 + f * (2.2 + 4.5 * L)), 0.05, 0.03);
-    if (!E.diesel) this.set(V.bp.frequency, Math.min(2600, Math.max(260, f * 4)), 0.06, 0.03);
-    this.set(V.nG.gain, E.nz * (0.25 + 0.75 * L), 0.06, 0.04);
-    this.set(V.g.gain, level * (E.v0 + E.v1 * L) * (0.75 + 0.35 * r), 0.06, 0.03);
+    const b = V.rpm / 60 * E.cyl / 4, L = V.load, r = V.rpm / E.max;
+    this.set(V.o.frequency, b, 0.05, 0.01); this.set(V.sub.frequency, b * 2, 0.05, 0.01); this.set(V.pulse.frequency, b, 0.05, 0.01);
+    this.set(V.lp.frequency, Math.min(1600, E.lp0 + b * (3 + 4 * L)), 0.06, 0.03);
+    if (!E.diesel) this.set(V.bp.frequency, Math.min(1600, Math.max(250, b * 9)), 0.06, 0.03);
+    this.set(V.nG.gain, E.nz * (0.3 + 0.7 * L), 0.06, 0.04);
+    this.set(V.g.gain, level * (E.v0 + E.v1 * L) * (0.8 + 0.3 * r), 0.06, 0.03);
   }
   engineVoice(kind, E) {
     const c = this.ctx;
-    if (!this.engWave) {
-      const amp = [0, 0.55, 1, 0.8, 0.6, 0.42, 0.28, 0.18, 0.1, 0.06], N = amp.length, re = new Float32Array(N), im = new Float32Array(N);
-      for (let k = 1; k < N; k++) { const ph = Math.PI * k * k / (N - 1); re[k] = amp[k] * Math.cos(ph); im[k] = amp[k] * Math.sin(ph); }
-      this.engWave = c.createPeriodicWave(re, im, { disableNormalization: false });
+    if (!this.engWave2) {
+      // mély alaphang sok, lassan halkuló felharmonikussal (kipufogó-rezonancia a 4–9. körül)
+      const N = 30, re = new Float32Array(N), im = new Float32Array(N);
+      for (let k = 1; k < N; k++) { const a = (k === 1 ? 0.8 : 1 / Math.pow(k, 0.62)) * (k >= 4 && k <= 9 ? 1.35 : 1), ph = Math.PI * k * k / (N - 1); re[k] = a * Math.cos(ph); im[k] = a * Math.sin(ph); }
+      this.engWave2 = c.createPeriodicWave(re, im, { disableNormalization: false }); this.engWave = this.engWave2;
     }
     const osc = (type, fr) => { const o = c.createOscillator(); if (type === 'wave') o.setPeriodicWave(this.engWave); else o.type = type; o.frequency.value = fr; return o; };
     const gain = (v) => { const g = c.createGain(); g.gain.value = v; return g; };
-    const f0 = E.idle / 60 * E.cyl / 2;
-    const o = osc('wave', f0), sub = osc('wave', f0 / 2), subG = gain(E.sub);
+    const f0 = E.idle / 60 * E.cyl / 4;
+    // o: mély alaphang, sub: az égési frekvencia (kétszerese), a kettő keveréke adja a motor „hangját”
+    const o = osc('wave', f0), sub = osc('wave', f0 * 2), subG = gain(E.fir);
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; lp.Q.value = 0.7;
     // a hengerek ütemére lüktető hangerő (tónus és zaj)
     const pulse = osc('sine', f0), amT = gain(1 - E.am), pdT = gain(E.am), amN = gain(0), pdN = gain(E.diesel ? 0.95 : 0.6);
@@ -187,7 +190,7 @@ export class Sound {
     // apró fordulat-ingadozás, hogy ne legyen gépies
     const jit = osc('sine', 5.3), jg = gain(9); jit.connect(jg); jg.connect(o.detune); jg.connect(sub.detune);
     const ns = c.createBufferSource(); ns.buffer = this.noise; ns.loop = true; ns.playbackRate.value = 0.9;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = E.diesel ? E.clat : 600; bp.Q.value = E.diesel ? 1.4 : 0.8;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = E.diesel ? E.clat : 400; bp.Q.value = E.diesel ? 1.3 : 0.8;
     const nG = gain(0), g = gain(0);
     o.connect(lp); sub.connect(subG); subG.connect(lp); lp.connect(amT); amT.connect(g);
     ns.connect(bp); bp.connect(amN); amN.connect(nG); nG.connect(g);
@@ -239,7 +242,17 @@ export class Sound {
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + d);
       o.connect(fl); fl.connect(g); g.connect(this.master); o.start(t); o.stop(t + d + 0.03);
     } }
-  step(surface, vol = 1) { if (surface === 'water') this.burst({ f: 1400, q: 0.6, dur: 0.12, vol: 0.15 * vol }); else this.burst({ f: surface === 'grass' ? 500 : 900, q: 1.2, type: surface === 'grass' ? 'lowpass' : 'bandpass', dur: 0.05, vol: 0.16 * vol }); }
+  // emberi lépés: talajonként más (fű: puha suhogás, föld/homok: ropogás, hó: csikorgás, aszfalt/járda: sarok-orr koppanás, padló: fa)
+  step(surface, vol = 1) {
+    if (!this.ctx) return;
+    const v = vol * (0.85 + Math.random() * 0.3), R = Math.random;
+    if (surface === 'water') { this.burst({ f: 1300 + R() * 400, q: 0.7, dur: 0.14, vol: 0.1 * v }); this.burst({ f: 450, q: 1, dur: 0.1, vol: 0.06 * v, at: 0.02 }); }
+    else if (surface === 'grass') { this.burst({ f: 2400 + R() * 900, q: 0.6, dur: 0.08, vol: 0.03 * v }); this.burst({ f: 240, q: 0.7, type: 'lowpass', dur: 0.06, vol: 0.08 * v }); }
+    else if (surface === 'snow') { for (let i = 0; i < 4; i++) this.burst({ f: 900 + R() * 700, q: 1.5, dur: 0.03, vol: 0.05 * v, at: i * 0.018 + R() * 0.01 }); this.burst({ f: 220, q: 0.7, type: 'lowpass', dur: 0.07, vol: 0.06 * v }); }
+    else if (surface === 'dirt' || surface === 'sand') { for (let i = 0; i < 3; i++) this.burst({ f: 1700 + R() * 1600, q: 2, dur: 0.02, vol: 0.035 * v, at: i * 0.013 + R() * 0.01 }); this.burst({ f: 230, q: 0.7, type: 'lowpass', dur: 0.06, vol: 0.08 * v }); }
+    else if (surface === 'wood') { this.burst({ f: 700 + R() * 150, q: 2.2, dur: 0.045, vol: 0.09 * v }); this.burst({ f: 180, q: 0.8, type: 'lowpass', dur: 0.06, vol: 0.08 * v }); }
+    else { this.burst({ f: 1500 + R() * 400, q: 3, dur: 0.025, vol: 0.07 * v }); this.burst({ f: 300, q: 1, type: 'lowpass', dur: 0.05, vol: 0.07 * v }); this.burst({ f: 2300 + R() * 300, q: 3, dur: 0.02, vol: 0.03 * v, at: 0.05 }); }
+  }
   beep(hi) { this.tone({ f: hi ? 1175 : 880, dur: 0.16, vol: 0.16, type: 'triangle' }); }
   door() { this.burst({ f: 220, q: 0.8, type: 'lowpass', dur: 0.16, vol: 0.45 }); this.tone({ f: 95, f2: 50, dur: 0.12, vol: 0.25 }); }
   ramp() { this.tone({ f: 130, f2: 60, dur: 0.28, vol: 0.28 }); this.burst({ f: 420, q: 0.8, dur: 0.2, vol: 0.28, at: 0.04 }); }
