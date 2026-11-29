@@ -39,6 +39,8 @@ export class Kit {
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); this.list.push(g); return g;
   }
   box(w, h, d, color, x, y, z, rx = 0, ry = 0, rz = 0) { return this.add(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz); }
+  // ferde üveglap: a karosszéria felülete fölé tolva (különben a kettő „összevillog”, élsimításnál szürkévé keveredik)
+  pane(z0, y0, z1, y1, w, off = 0.035) { const L = Math.hypot(z1 - z0, y1 - y0), nz = (y1 - y0) / L * off, ny = -(z1 - z0) / L * off; return this.slab('#ffffff', 0, z0 + nz, y0 + ny, z1 + nz, y1 + ny, w, 0.03); }
   slab(color, x, z0, y0, z1, y1, w, th) { const len = Math.hypot(z1 - z0, y1 - y0); return this.box(w, th, len, color, x, (y0 + y1) / 2, (z0 + z1) / 2, -Math.atan2(y1 - y0, z1 - z0)); }
   cyl(rt, rb, h, seg, color, x, y, z, rx = 0, ry = 0, rz = 0) { return this.add(new THREE.CylinderGeometry(rt, rb, h, seg), color, x, y, z, rx, ry, rz); }
   side(pts, w, color, x0) { return this.add(sideGeo(pts, w), color, x0); }
@@ -52,6 +54,14 @@ function sideGeo(pts, th) {
   const g = new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: false, curveSegments: 2 });
   g.rotateY(-Math.PI / 2);
   return g;
+}
+// egységes sötét üveg: a fénytől független (a ferde szélvédőt különben kifehérítené a napfény), éjjel sötétebb
+const GLASS = new THREE.Color('#1a2731'), GLASS_N = new THREE.Color('#0b1116');
+// kerékív-kivágás a karosszéria oldalprofiljának alsó élén (hátulról előre haladó pontok)
+function archPts(zc, yc, r, yb, n = 9) {
+  const a0 = Math.asin(Math.max(-1, Math.min(1, (yb - yc) / r))), pts = [];
+  for (let i = 0; i <= n; i++) { const a = Math.PI - a0 - (Math.PI - 2 * a0) * i / n; pts.push([zc + r * Math.cos(a), yc + r * Math.sin(a)]); }
+  return pts;
 }
 // oldalsó díszcsík (vagy kockasor), ami a kerékíveknél megszakad, és a vége követi az ív vonalát.
 // cells: [[z-tól, z-ig, szín], ...]; arch: { z: [kerékközepek], y, r }
@@ -99,7 +109,11 @@ export class Car {
     this.sag = GRAV / (4 * D.k);
     this.VC = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.65, metalness: 0.05 });
     this.paint = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.45, metalness: 0.15, color: opts.color || '#ffffff' });
-    this.glass = new THREE.MeshStandardMaterial({ color: '#cfe9f4', transparent: true, opacity: 0.35, roughness: 0.15, depthWrite: false, flatShading: true });
+    // egységes, sötétített üveg minden járművön (a házak ablakaival azonos szín); kicsit áttetsző, a vezető halványan látszik
+    // a szélvédő a karosszéria ferde felületén fekszik: polygonOffset-tel mindig a karosszéria előtt rajzolódik
+    // nem átlátszó: a fehér karosszéria a lebegőpontos képpufferben a 7%-os átlátszóságon át is kifehérítené
+    this.glass = new THREE.MeshBasicMaterial({ color: GLASS.clone(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
+    this.glassSolid = new THREE.MeshBasicMaterial({ color: GLASS.clone(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
     this.head = new THREE.MeshStandardMaterial({ color: '#fff8e2', emissive: '#ffefbf', emissiveIntensity: 0.06, flatShading: true });
     this.tail = new THREE.MeshStandardMaterial({ color: '#e0453a', emissive: '#c01e14', emissiveIntensity: 0.3, flatShading: true });
     if (D.siren) { this.sirA = new THREE.MeshStandardMaterial({ color: '#3a6cff', emissive: '#2a5cff', emissiveIntensity: 0.1, flatShading: true }); this.sirB = this.sirA.clone(); }
@@ -293,7 +307,10 @@ export class Car {
     this.box.h = Math.max(0.3, D.top + (this.y - this.world.groundAt(this.x, this.z)) - (D.wr + D.L0 - this.sag));
     this.root.updateMatrixWorld(true);
   }
-  setNight(n) { this.head.emissiveIntensity = 0.06 + n * 2.8; this.tail.emissiveIntensity = 0.25 + n * 1.4; }
+  setNight(n) {
+    this.head.emissiveIntensity = 0.06 + n * 2.8; this.tail.emissiveIntensity = 0.25 + n * 1.4;
+    for (const m of [this.glass, this.glassSolid]) m.color.copy(GLASS).lerp(GLASS_N, Math.min(1, n));
+  }
   setColor(c) { this.paint.color.set(c); }
   updateLights(time) {
     if (this.beacon) { const on = this.speed > 0.2 || this.digT >= 0; this.beacon.emissiveIntensity = on && (time * 2.5) % 1 < 0.45 ? 3.5 : 0.15; }
@@ -392,8 +409,10 @@ export class Car {
   buildPolice() {
     const D = this.D, k = new Kit(), p = new Kit(), gl = new Kit(), hl = new Kit(), tl = new Kit();
     const dk = '#25272c', wh = '#e6eaef', bl = '#1f4fb0', yl = '#f5c712';
-    const prof = [[2.35, -0.22], [2.4, 0.2], [2.25, 0.42], [1.05, 0.5], [0.5, 1.1], [-0.85, 1.12], [-1.6, 0.55], [-2.3, 0.5], [-2.36, -0.22]];
+    const prof = [[2.35, -0.22], [2.4, 0.2], [2.25, 0.42], [1.05, 0.5], [0.5, 1.1], [-0.85, 1.12], [-1.6, 0.55], [-2.3, 0.5], [-2.36, -0.22],
+      ...archPts(-D.wb / 2, -0.3, 0.47, -0.22), ...archPts(D.wb / 2, -0.3, 0.47, -0.22)];
     k.side(prof, 1.84, wh, 0.92);
+    for (const z of [D.wb / 2, -D.wb / 2]) k.box(1.8, 0.39, 0.94, dk, 0, -0.025, z);
     // kerékívek, küszöb, csíkok
     for (const s of [-1, 1]) {
       for (const z of [D.wb / 2, -D.wb / 2]) k.add(new THREE.TorusGeometry(0.42, 0.06, 4, 8, Math.PI), dk, s * 0.93, -0.3, z, 0, Math.PI / 2);
@@ -404,7 +423,7 @@ export class Car {
       k.box(0.07, 0.1, 0.18, dk, s * 1.0, 0.5, 0.95);
     }
     // üvegek
-    gl.slab(wh, 0, 1.05, 0.5, 0.5, 1.08, 1.66, 0.03); gl.slab(wh, 0, -0.85, 1.1, -1.55, 0.56, 1.66, 0.03);
+    gl.pane(1.07, 0.5, 0.52, 1.1, 1.66); gl.pane(-0.85, 1.12, -1.57, 0.55, 1.66);
     for (const s of [-1, 1]) gl.add(sideGeo([[1.0, 0.52], [0.5, 1.06], [-0.82, 1.07], [-1.5, 0.56]], 0.03), wh, s * 0.9 + (s > 0 ? 0.03 : 0));
     // belső
     k.box(1.6, 0.18, 0.3, '#3b3a40', 0, 0.45, 0.85); k.box(1.6, 0.18, 0.5, '#3d4a63', 0, 0.12, -0.1); k.slab('#3d4a63', 0, -0.4, 0.15, -0.5, 0.75, 1.6, 0.12);
@@ -437,7 +456,7 @@ export class Car {
     { const W = new Kit(), fz = (y) => zf + 0.05 - 0.25 * (y - 1.2) / 1.3;
       W.slab('#ffffff', 0, fz(1.36) + 0.025, 1.36, fz(2.36) + 0.025, 2.36, 2.1, 0.03);
       for (const s of [-1, 1]) W.box(0.03, 0.7, 1.2, '#ffffff', s * 1.245, 1.95, zc + 1.1);
-      this.root.add(W.mesh(new THREE.MeshStandardMaterial({ color: '#2d4052', roughness: 0.12, metalness: 0.35, flatShading: true }))); }
+      this.root.add(W.mesh(this.glassSolid)); }
     // belső
     k.box(2.2, 0.3, 0.3, '#3b3a40', 0, 1.2, zf - 0.45); k.box(2.2, 0.2, 0.6, '#3a3a40', 0, 0.85, zc + 0.55); k.slab('#3a3a40', 0, zc + 0.25, 0.9, zc + 0.15, 1.6, 2.2, 0.12);
     k.add(new THREE.TorusGeometry(0.2, 0.03, 4, 12), dk, 0.5, 1.35, zf - 0.75, 0.9); k.cyl(0.03, 0.03, 0.5, 5, dk, 0.5, 1.2, zf - 0.6, 2.4);
@@ -472,8 +491,10 @@ export class Car {
     const wh = '#e9ecef', rd = '#e0281e', yl = '#f5d10f', dk = '#25272c';
     const zf = 3.0, zc = 1.45;
     // fülke (alacsonyabb orr) és doboz-felépítmény
-    k.side([[zf, -0.2], [zf + 0.05, 0.42], [zf - 0.6, 0.72], [zc + 0.35, 1.55], [zc, 1.6], [zc, -0.2]], 2.0, wh, 1.0);
-    k.box(2.2, 2.5, 4.4, wh, 0, 1.05, zc - 2.2);
+    const AY = -0.26, AR = 0.5, aF = archPts(D.wb / 2, AY, AR, -0.2), aR = archPts(-D.wb / 2, AY, AR, -0.2), yAt = AY + Math.sqrt(AR * AR - (zc - D.wb / 2) ** 2);
+    k.side([[zf, -0.2], [zf + 0.05, 0.42], [zf - 0.6, 0.72], [zc + 0.35, 1.55], [zc, 1.6], [zc, yAt], ...aF.filter(([z]) => z > zc)], 2.0, wh, 1.0);
+    k.side([[zc, yAt], [zc, 2.3], [zc - 4.4, 2.3], [zc - 4.4, -0.2], ...aR, ...aF.filter(([z]) => z < zc)], 2.2, wh, 1.1);
+    k.box(1.96, 0.44, 1.0, dk, 0, 0.02, D.wb / 2); k.box(2.0, 0.44, 1.0, dk, 0, 0.02, -D.wb / 2);
     k.box(2.24, 0.08, 4.44, '#e9ecef', 0, 2.33, zc - 2.2);
     for (const s of [-1, 1]) {
       // csíkok: piros sáv és sárga-kék kockák
@@ -484,13 +505,12 @@ export class Car {
       for (const z of [D.wb / 2, -D.wb / 2]) k.add(new THREE.TorusGeometry(0.46, 0.06, 4, 8, Math.PI), dk, s * (z > 0 ? 1.0 : 1.1), -0.26, z, 0, Math.PI / 2);
       k.box(0.07, 0.12, 0.2, dk, s * 1.07, 1.05, zc + 0.35);
     }
-    gl.slab(wh, 0, zf - 0.6, 0.74, zc + 0.36, 1.53, 1.8, 0.03);
+    gl.pane(zf - 0.6, 0.72, zc + 0.35, 1.55, 1.8);
     for (const s of [-1, 1]) gl.add(sideGeo([[zf - 0.65, 0.76], [zc + 0.33, 1.5], [zc + 0.05, 1.5], [zc + 0.05, 0.76]], 0.03), wh, s * 1.0 + (s > 0 ? 0.03 : 0));
-    for (const s of [-1, 1]) gl.box(0.03, 0.45, 0.9, wh, s * 1.11, 1.55, zc - 1.6);
     // belső
     k.box(1.8, 0.2, 0.3, '#3b3a40', 0, 0.6, zf - 0.75); k.box(1.8, 0.2, 0.5, '#4a5560', 0, 0.35, zc + 0.5); k.slab('#4a5560', 0, zc + 0.2, 0.4, zc + 0.1, 1.05, 1.8, 0.12);
     k.add(new THREE.TorusGeometry(0.16, 0.025, 4, 12), dk, 0.45, 0.85, zf - 1.0, 0.8); k.cyl(0.025, 0.025, 0.4, 5, dk, 0.45, 0.75, zf - 0.85, 2.3);
-    k.box(2.1, 0.18, 0.12, dk, 0, -0.1, zf + 0.04); k.box(2.2, 0.18, 0.12, dk, 0, -0.1, zc - 4.42);
+    k.box(2.1, 0.18, 0.12, dk, 0, -0.1, zf + 0.04); k.box(2.26, 0.18, 0.12, dk, 0, -0.1, zc - 4.42);
     for (const s of [-1, 1]) { hl.box(0.34, 0.14, 0.05, wh, s * 0.68, 0.3, zf + 0.05); tl.box(0.2, 0.3, 0.05, wh, s * 0.95, 0.6, zc - 4.43); }
     // hátsó ajtó vonala
     k.box(0.03, 2.2, 0.03, '#c9ccd1', 0, 1.0, zc - 4.42);

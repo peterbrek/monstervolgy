@@ -32,7 +32,7 @@ export class Post {
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: q === 'szep' ? 4 : 2 });
     const c = new EffectComposer(this.r, rt);
     c.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), q === 'szep' ? 0.32 : 0.25, 0.55, 0.92);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), q === 'szep' ? 0.32 : 0.25, 0.55, 1.2); // küszöb: csak a fények (lámpa, sziréna, láng) ragyognak, a napsütötte fehér autó nem
     c.addPass(this.bloom);
     c.addPass(new ShaderPass(Grade));
     c.addPass(new OutputPass());
