@@ -7,7 +7,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 ## Mi van benne
 
 - **Monster truck** óriáskerekekkel, rugózással és négykerék-kormányzással. Ugratókon elrugaszkodik, a levegőben repül, landoláskor nagyot huppan. Ha gyorsan megy, a két kipufogójából **tűz csap ki**. A színe (zöld, narancs, kék, piros, lila, sárga) és a neve (az oldalán lángok között) választható.
-- **Autóversenyző** overálban és zárt, motoros bukósisakban (sötétített plexi, áll-rész, csík a közepén). Megállva kiszáll, és gyalog sétál. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
+- **Autóversenyző** overálban és zárt, motoros bukósisakban (sötét plexi, áll-rész, csík a közepén). Megállva kiszáll, és gyalog sétál. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
 - **Markoló** a ház mellett: lánctalpas, sárga, fülkével. Helyben is meg tud fordulni, a **Markolás** gombra leengedi a kanalat, merít egy adag földet, felemeli és kiönti. Lassú, kb. 16 km/h-val megy.
 - **Ház:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
 - **Ugratópark** a ház mellett nyugatra: kis, közepes és óriás ugrató, asztalugrató, szakadékugrás (felhajtó és leérkező rámpa), nagy földkupac és buckák, zászlófüzérekkel.
