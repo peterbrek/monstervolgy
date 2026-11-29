@@ -53,6 +53,21 @@ function sideGeo(pts, th) {
   g.rotateY(-Math.PI / 2);
   return g;
 }
+// oldalsó díszcsík (vagy kockasor), ami a kerékíveknél megszakad, és a vége követi az ív vonalát.
+// cells: [[z-tól, z-ig, szín], ...]; arch: { z: [kerékközepek], y, r }
+function sideBand(k, x0, th, y0, y1, arch, cells) {
+  const aw = (y) => Math.sqrt(Math.max(0, arch.r * arch.r - (y - arch.y) * (y - arch.y)));
+  const A = [...arch.z].sort((a, b) => a - b), ys = [0, 1, 2, 3, 4, 5, 6].map((j) => y0 + (y1 - y0) * j / 6);
+  for (let i = 0; i <= A.length; i++) {
+    const left = (y) => i === 0 ? -1e9 : A[i - 1] + aw(y), right = (y) => i === A.length ? 1e9 : A[i] - aw(y);
+    for (const [za, zb, color] of cells) {
+      const l = (y) => Math.max(za, left(y)), r = (y) => Math.min(zb, right(y));
+      if (ys.every((y) => r(y) - l(y) < 0.01)) continue;
+      const R = (y) => Math.max(l(y) + 0.001, r(y));
+      k.side([...ys.map((y) => [R(y), y]), ...ys.slice().reverse().map((y) => [l(y), y])], th, color, x0);
+    }
+  }
+}
 function wheelGeo(r, w, rim, chunky) {
   const k = new Kit();
   k.cyl(r, r, w, chunky ? 14 : 12, '#26272b', 0, 0, 0, 0, 0, Math.PI / 2);
@@ -382,8 +397,9 @@ export class Car {
     // kerékívek, küszöb, csíkok
     for (const s of [-1, 1]) {
       for (const z of [D.wb / 2, -D.wb / 2]) k.add(new THREE.TorusGeometry(0.42, 0.06, 4, 8, Math.PI), dk, s * 0.93, -0.3, z, 0, Math.PI / 2);
-      k.box(0.03, 0.22, 4.4, bl, s * 0.925, 0.05, 0); k.box(0.031, 0.05, 4.4, yl, s * 0.926, 0.19, 0);
-      k.box(0.03, 0.1, 4.6, dk, s * 0.925, -0.2, 0);
+      const ar = { z: [D.wb / 2, -D.wb / 2], y: -0.3, r: 0.5 }, xo = s > 0 ? 0.94 : -0.91;
+      sideBand(k, xo, 0.03, -0.06, 0.16, ar, [[-2.2, 2.2, bl]]); sideBand(k, xo + (s > 0 ? 0.001 : 0), 0.031, 0.165, 0.215, ar, [[-2.2, 2.2, yl]]);
+      sideBand(k, xo, 0.03, -0.25, -0.15, ar, [[-2.3, 2.3, dk]]);
       k.box(0.05, 0.05, 0.16, '#c9ccd1', s * 0.95, 0.35, 0.25); k.box(0.05, 0.05, 0.16, '#c9ccd1', s * 0.95, 0.35, -0.85);
       k.box(0.07, 0.1, 0.18, dk, s * 1.0, 0.5, 0.95);
     }
@@ -408,7 +424,7 @@ export class Car {
   }
 
   buildFire() {
-    const D = this.D, k = new Kit(), gl = new Kit(), hl = new Kit(), tl = new Kit();
+    const D = this.D, k = new Kit(), hl = new Kit(), tl = new Kit();
     const rd = '#d32a1f', dk = '#25272c', ch = '#c9ccd1', wh = '#f4f1ea';
     const zf = 4.1, zc = 2.2; // a fülke eleje és hátulja
     // fülke
@@ -417,8 +433,11 @@ export class Car {
     for (const y of [0.5, 0.62, 0.74]) k.box(1.9, 0.04, 0.03, dk, 0, y, zf + 0.1);
     k.box(2.6, 0.24, 0.22, ch, 0, -0.08, zf + 0.1);
     for (const s of [-1, 1]) { hl.box(0.36, 0.2, 0.05, '#ffffff', s * 0.85, 0.4, zf + 0.08); k.box(0.06, 0.4, 0.22, dk, s * 1.3, 1.9, zf - 0.3); }
-    gl.slab('#ffffff', 0, zf - 0.02, 1.3, zf - 0.2, 2.35, 2.2, 0.03);
-    for (const s of [-1, 1]) gl.box(0.03, 0.8, 1.3, '#ffffff', s * 1.245, 1.8, zc + 1.0);
+    // ablakok: sötétített üveg a fülke felületén (a szélvédő a ferde homlokfalon, kicsit előtte)
+    { const W = new Kit(), fz = (y) => zf + 0.05 - 0.25 * (y - 1.2) / 1.3;
+      W.slab('#ffffff', 0, fz(1.36) + 0.025, 1.36, fz(2.36) + 0.025, 2.36, 2.1, 0.03);
+      for (const s of [-1, 1]) W.box(0.03, 0.7, 1.2, '#ffffff', s * 1.245, 1.95, zc + 1.1);
+      this.root.add(W.mesh(new THREE.MeshStandardMaterial({ color: '#2d4052', roughness: 0.12, metalness: 0.35, flatShading: true }))); }
     // belső
     k.box(2.2, 0.3, 0.3, '#3b3a40', 0, 1.2, zf - 0.45); k.box(2.2, 0.2, 0.6, '#3a3a40', 0, 0.85, zc + 0.55); k.slab('#3a3a40', 0, zc + 0.25, 0.9, zc + 0.15, 1.6, 2.2, 0.12);
     k.add(new THREE.TorusGeometry(0.2, 0.03, 4, 12), dk, 0.5, 1.35, zf - 0.75, 0.9); k.cyl(0.03, 0.03, 0.5, 5, dk, 0.5, 1.2, zf - 0.6, 2.4);
@@ -427,7 +446,7 @@ export class Car {
     k.box(2.46, 2.1, zb1 - zb0, rd, 0, 0.85, (zb0 + zb1) / 2);
     for (const s of [-1, 1]) {
       for (let i = 0; i < 4; i++) { const z = zb0 + 0.5 + i * 1.5; k.box(0.04, 1.5, 1.3, ch, s * 1.245, 0.95, z); for (let r = 0; r < 6; r++) k.box(0.05, 0.03, 1.26, '#a8acb2', s * 1.25, 0.32 + r * 0.25, z); }
-      k.box(0.05, 0.12, zf - zb0, wh, s * 1.25, 1.95, (zf + zb0) / 2 - 0.1);
+      k.box(0.05, 0.12, zb1 - zb0, wh, s * 1.25, 1.95, (zb1 + zb0) / 2);
     }
     k.box(2.5, 0.08, zb1 - zb0 + 0.1, '#9a2019', 0, 1.94, (zb0 + zb1) / 2);
     // létra
@@ -441,10 +460,9 @@ export class Car {
     this.sirenBar(k, 0, 2.65, zc + 0.45, 1.7, 4);
     for (const s of [-1, 1]) { const A = new Kit(); A.box(0.16, 0.2, 0.16, '#ffffff', s * 1.05, 2.2, zb0 + 0.05); this.root.add(A.mesh(s < 0 ? this.sirA : this.sirB)); }
     this.root.add(k.mesh(this.VC));
-    const gm = gl.mesh(this.glass); gm.castShadow = false; gm.renderOrder = 2; this.root.add(gm);
     this.root.add(hl.mesh(this.head)); this.root.add(tl.mesh(this.tail));
     const tex = decal(512, 128, (c, W, H) => { c.font = '900 60px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#ffffff'; c.strokeText('TŰZOLTÓSÁG', W / 2, H / 2 + 4); c.fillStyle = '#c0281e'; c.fillText('TŰZOLTÓSÁG', W / 2, H / 2 + 4); });
-    this.root.add(planes(tex, [[2.0, 0.5, 1.26, 1.3, zc + 1.0, Math.PI / 2], [2.0, 0.5, -1.26, 1.3, zc + 1.0, -Math.PI / 2]]));
+    this.root.add(planes(tex, [[2.0, 0.5, 1.26, 1.2, zc + 1.0, Math.PI / 2], [2.0, 0.5, -1.26, 1.2, zc + 1.0, -Math.PI / 2]]));
     this.corners[2].lz = this.corners[3].lz = -D.wb / 2 - 0.55;
     this.addWheels(wheelGeo(D.wr, D.ww, ch, false), this.VC, { rear: [-D.wb / 2, -D.wb / 2 - 1.12] });
   }
@@ -461,7 +479,8 @@ export class Car {
       // csíkok: piros sáv és sárga-kék kockák
       // a fülkén a csík követi az orr ívét, nem lóg túl rajta
       k.box(0.03, 0.28, 4.4, rd, s * 1.105, 0.5, zc - 2.2); k.side([[zc, 0.36], [zf + 0.015, 0.36], [zf + 0.03, 0.42], [zf - 0.49, 0.64], [zc, 0.64]], 0.03, rd, s > 0 ? 1.03 : -1.0);
-      for (let i = 0; i < 9; i++) k.box(0.031, 0.22, 4.4 / 9 - 0.01, i % 2 ? yl : '#2a6fd6', s * 1.106, 0.15, zc - 4.4 + 4.4 / 18 + i * 4.4 / 9);
+      sideBand(k, s > 0 ? 1.1215 : -1.0905, 0.031, 0.04, 0.26, { z: [D.wb / 2, -D.wb / 2], y: -0.26, r: 0.54 },
+        Array.from({ length: 9 }, (_, i) => [zc - 4.4 + i * 4.4 / 9 + 0.005, zc - 4.4 + (i + 1) * 4.4 / 9 - 0.005, i % 2 ? yl : '#2a6fd6']));
       for (const z of [D.wb / 2, -D.wb / 2]) k.add(new THREE.TorusGeometry(0.46, 0.06, 4, 8, Math.PI), dk, s * (z > 0 ? 1.0 : 1.1), -0.26, z, 0, Math.PI / 2);
       k.box(0.07, 0.12, 0.2, dk, s * 1.07, 1.05, zc + 0.35);
     }
