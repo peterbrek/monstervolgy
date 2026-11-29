@@ -27,22 +27,19 @@ const KEY = 'monstervolgy.v1';
 const DEFAULT = () => ({
   name: 'Dübörgő', color: 'zold', suit: 'piros', helmet: '#ffffff', hair: 'barna',
   stars: [], best: null, bestJump: { dist: 0, air: 0 }, sound: true, quality: isTouch ? 'normal' : 'szep',
-  tod: 10, todAuto: false, season: 'nyar', day: 1, cars: {}, worldV: WORLD_VERSION, tut: {}, ctl: 'joy',
+  tod: 10, todAuto: false, season: 'nyar', day: 1, cars: {}, worldV: WORLD_VERSION, tut: {}, ctl: 'btn', ctlV: 2,
 });
 let S = null;
 function load() {
-  try { const s = localStorage.getItem(KEY); if (!s) return null; const d = DEFAULT(), o = JSON.parse(s); const r = { ...d, ...o, tut: { ...d.tut, ...(o.tut || {}) }, bestJump: { ...d.bestJump, ...(o.bestJump || {}) } }; if (r.worldV !== WORLD_VERSION) { r.stars = []; r.cars = {}; r.worldV = WORLD_VERSION; } return r; }
+  try { const s = localStorage.getItem(KEY); if (!s) return null; const d = DEFAULT(), o = JSON.parse(s); const r = { ...d, ...o, tut: { ...d.tut, ...(o.tut || {}) }, bestJump: { ...d.bestJump, ...(o.bestJump || {}) } }; if (r.worldV !== WORLD_VERSION) { r.stars = []; r.cars = {}; r.worldV = WORLD_VERSION; } if (o.ctlV !== 2 || (r.ctl !== 'joy' && r.ctl !== 'btn')) { r.ctl = 'btn'; r.ctlV = 2; } /* egyszer mindenki a gombos irányításra áll át */ return r; }
   catch (e) { console.error(e); return null; }
 }
 function save() { if (!S) return; if (cars.length) for (const c of cars) S.cars[c.kind] = c.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 
 // ---------- állapot ----------
-const R = { mode: 'loading', x: SPAWN.monster.x + 3, z: SPAWN.monster.z, yaw: 0, v: 0, vy: 0, air: 0, car: null, pose: null, turbo: 100, msgCool: {}, course: { active: false, next: 1, t0: 0 }, stuck: 0, inter: null, lastStep: 0 };
-const input = { jx: 0, jy: 0, m: 0, a: false, b: false, c: false, keys: {}, tapB: false, tapA: false, tapC: false, left: false, right: false, gas: false, back: false, gasT: 0 };
-// mutatós irányítás: az ujj helye a képernyőn (PT), a cél a terepen (R.goal)
-const PT = { id: null, x: 0, y: 0, t0: 0, moved: 0 };
-const ctlMode = () => (S && S.ctl) || 'joy';
-const playing = () => (R.mode === 'foot' || R.mode === 'house' || R.mode === 'drive') && !R.paused;
+const R = { mode: 'loading', x: SPAWN.monster.x + 3, z: SPAWN.monster.z, yaw: 0, v: 0, vy: 0, air: 0, car: null, pose: null, msgCool: {}, course: { active: false, next: 1, t0: 0 }, stuck: 0, inter: null, lastStep: 0 };
+const input = { jx: 0, jy: 0, m: 0, keys: {}, tapA: false, left: false, right: false, gas: false, back: false };
+const ctlMode = () => (S && S.ctl) || 'btn';
 const cam = { yaw: Math.PI, pitch: 0.3, dist: 9, target: new THREE.Vector3(SPAWN.monster.x, 2, SPAWN.monster.z), user: 9, shake: 0, zoom: 1 };
 let post, renderer, scene, camera, world, town, props, knock, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
 const cars = []; let monster = null;
@@ -154,7 +151,7 @@ function init() {
   setupInput();
   setupUI();
   addEventListener('resize', onResize); onResize();
-  window.__mv = { R, PT, S: () => S, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
+  window.__mv = { R, S: () => S, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
   update(0.016); post.render();
   $('loading').style.opacity = '0'; setTimeout(() => $('loading').classList.add('hide'), 500);
   showTitle();
@@ -190,8 +187,8 @@ function applySave() {
 }
 function applyCtl() {
   const c = ctlMode();
-  document.body.classList.toggle('ctl-point', c === 'point'); document.body.classList.toggle('ctl-btn', c === 'btn');
-  R.goal = null; PT.id = null; input.left = input.right = input.gas = input.back = false; input.jx = input.jy = input.m = 0;
+  document.body.classList.toggle('ctl-btn', c === 'btn');
+  input.left = input.right = input.gas = input.back = false; input.jx = input.jy = input.m = 0;
   if (R.mode === 'foot' || R.mode === 'house' || R.mode === 'drive') setButtons();
 }
 
@@ -222,95 +219,37 @@ function setupInput() {
     const u = () => { el.classList.remove('on'); input[key] = false; };
     el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u); el.addEventListener('lostpointercapture', u);
   };
-  hold($('btnA'), 'a'); hold($('btnB'), 'b'); hold($('btnC'), 'c');
+  hold($('btnA'), 'a');
   hold($('btnL'), 'left'); hold($('btnR'), 'right'); hold($('btnGas'), 'gas'); hold($('btnBack'), 'back');
   // kamera húzás, csípés: nagyítás
   const cv = renderer.domElement; const ptrs = new Map();
-  const point = () => ctlMode() === 'point' && playing();
-  cv.addEventListener('pointerdown', (e) => {
-    sound.init(); if (e.pointerType === 'mouse') ptrs.clear();
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId);
-    // mutatós mód: egy ujj = cél; a második ujjra a cél törlődik (nagyítás, forgatás)
-    if (point() && ptrs.size === 1) { PT.id = e.pointerId; PT.x = e.clientX; PT.y = e.clientY; PT.t0 = performance.now(); PT.moved = 0; }
-    else if (PT.id !== null) { PT.id = null; if (R.goal && R.goal.hold) R.goal = null; }
-  });
+  cv.addEventListener('pointerdown', (e) => { sound.init(); if (e.pointerType === 'mouse') ptrs.clear(); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', (e) => {
     const p = ptrs.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (e.pointerId === PT.id) { PT.x = e.clientX; PT.y = e.clientY; PT.moved += Math.hypot(dx, dy); return; }
-    if (ptrs.size === 2) {
-      const arr = [...ptrs.values()]; const d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y); if (p.pd) cam.zoom = clamp(cam.zoom * (p.pd / d), 0.55, 1.7); p.pd = d;
-      if (ctlMode() === 'point') { cam.yaw -= dx * 0.004; cam.user = 0; }
-      return;
-    }
-    if (ctlMode() === 'point' && playing()) return;
+    if (ptrs.size === 2) { const arr = [...ptrs.values()]; const d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y); if (p.pd) cam.zoom = clamp(cam.zoom * (p.pd / d), 0.55, 1.7); p.pd = d; return; }
     cam.yaw -= dx * 0.0065; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.05, 1.15); cam.user = 0;
   });
-  const end = (e) => {
-    if (e.pointerId === PT.id) {
-      PT.id = null;
-      // rövid bökés: odamegy magától; hosszú nyomás után elengedve megáll
-      if (performance.now() - PT.t0 < 320 && PT.moved < 18 && point()) goalFromScreen(e.clientX, e.clientY, false);
-      else if (R.goal && R.goal.hold) R.goal = null;
-    }
-    ptrs.delete(e.pointerId);
-  };
+  const end = (e) => { ptrs.delete(e.pointerId); };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
   cv.addEventListener('wheel', (e) => { cam.zoom = clamp(cam.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.55, 1.7); }, { passive: true });
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
     input.keys[e.code] = true;
-    if (e.code === 'Space') { input.tapB = true; input.b = true; e.preventDefault(); }
-    if (e.code === 'KeyH') { input.tapC = true; input.c = true; }
     if (e.code === 'KeyE') { input.tapA = true; }
     if (e.code === 'KeyF') { const b = $('ctx').querySelector('button'); if (b) b.click(); }
     sound.init();
   });
-  addEventListener('keyup', (e) => { input.keys[e.code] = false; if (e.code === 'Space') input.b = false; if (e.code === 'KeyH') input.c = false; });
+  addEventListener('keyup', (e) => { input.keys[e.code] = false; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   addEventListener('pagehide', save);
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('dblclick', (e) => e.preventDefault());
 }
-// a képernyő egy pontja alatti terephely (és jármű, ha arra bökött)
-const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
-function pickGround(sx, sy) {
-  const r = renderer.domElement.getBoundingClientRect();
-  _ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1);
-  _ray.setFromCamera(_ndc, camera);
-  const o = _ray.ray.origin, d = _ray.ray.direction;
-  let car = null, tc = 1e9;
-  if (R.mode === 'foot') for (const c of cars) {
-    const cy = c.y + 0.9, t = (c.x - o.x) * d.x + (cy - o.y) * d.y + (c.z - o.z) * d.z; if (t < 0) continue;
-    const q = Math.hypot(o.x + d.x * t - c.x, o.y + d.y * t - cy, o.z + d.z * t - c.z);
-    if (q < c.D.wid * 0.7 + 0.4 && t < tc) { tc = t; car = c; }
-  }
-  let t0 = 0, t = 0.5, hit = false;
-  for (let i = 0; i < 160 && t < 420; i++) { const x = o.x + d.x * t, z = o.z + d.z * t; if (o.y + d.y * t < groundY(x, z)) { hit = true; break; } t0 = t; t += 0.35 + t * 0.05; }
-  if (hit) {
-    for (let i = 0; i < 9; i++) { const tm = (t0 + t) / 2, x = o.x + d.x * tm, z = o.z + d.z * tm; if (o.y + d.y * tm < groundY(x, z)) t = tm; else t0 = tm; }
-    if (car && tc > t + 1.5) car = null;
-    return { x: o.x + d.x * t, z: o.z + d.z * t, car };
-  }
-  // az égre mutatott: messze előre abba az irányba
-  const h = Math.hypot(d.x, d.z) || 1;
-  return { x: R.x + d.x / h * 80, z: R.z + d.z / h * 80, car };
-}
-function goalFromScreen(sx, sy, hold) {
-  const h = pickGround(sx, sy); if (!h) return;
-  if (h.car && !hold) R.goal = { car: h.car, x: h.car.x, z: h.car.z, hold: false, t: 0, best: 1e9 };
-  else if (hold && R.goal && R.goal.hold) { R.goal.x = h.x; R.goal.z = h.z; }
-  else R.goal = { x: h.x, z: h.z, hold, t: 0, best: 1e9 };
-}
-// a cél haladásának figyelése: ha nem jut közelebb (fal, szikla), feladja
-function goalProgress(d, dt, lim) {
-  const G = R.goal; if (!G || G.hold) return;
-  G.t += dt; if (d < G.best - 0.3) { G.best = d; G.t = 0; } else if (G.t > lim) R.goal = null;
-}
 function readKeys() {
   const k = input.keys; let x = 0, y = 0;
   if (k.KeyW || k.ArrowUp) y += 1; if (k.KeyS || k.ArrowDown) y -= 1; if (k.KeyA || k.ArrowLeft) x -= 1; if (k.KeyD || k.ArrowRight) x += 1;
-  if (x || y) return { x, y, shift: !!(k.ShiftLeft || k.ShiftRight) };
+  if (x || y) return { x, y };
   return null;
 }
 const camRel = (jx, jy) => { const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw); return Math.atan2(fx * jy + rx * jx, fz * jy + rz * jx); };
@@ -318,31 +257,18 @@ const camRel = (jx, jy) => { const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw
 // ---------- gyalog ----------
 const groundY = (x, z) => (house && house.onFloor(x, z)) ? house.floorY() : world.groundAt(x, z);
 function footUpdate(dt) {
-  if (R.pose) { R.v = 0; R.pose.t += dt; R.goal = null; return; }
-  const k = readKeys(), ctl = ctlMode();
-  let jx = input.sx, jy = input.sy, m = input.sm, run = input.b;
-  if (k) { const d = Math.hypot(k.x, k.y); jx = k.x / d * 0.75; jy = k.y / d * 0.75; m = 0.75; run = run || k.shift; R.goal = null; }
+  if (R.pose) { R.v = 0; R.pose.t += dt; return; }
+  const k = readKeys(), WALK = 2.2;
+  let jx = input.sx, jy = input.sy, m = input.sm;
+  if (k) { const d = Math.hypot(k.x, k.y); jx = k.x / d * 0.75; jy = k.y / d * 0.75; m = 0.75; }
   let vt = 0;
-  if (!k && ctl === 'point' && R.goal) {
-    const G = R.goal, gp = G.car ? G.car.doorXZ() : G;
-    const dx = gp.x - R.x, dz = gp.z - R.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz);
-    if (G.car && d < 1.5 && R.mode === 'foot') { R.goal = null; R.v = 0; enterCar(G.car); return; }
-    if (!G.hold && d < 0.45) R.goal = null;
-    else if (d > (G.hold ? 0.9 : 0.3)) {
-      R.yaw = dampAngle(R.yaw, want, 8, dt);
-      vt = (run || d > 9) ? 4.6 : lerp(1.2, 1.9, clamp(d / 4, 0, 1));
-      vt *= clamp(Math.cos(wrapAngle(want - R.yaw)), 0.1, 1); // előbb odafordul, aztán megy
-      if (R.mode === 'house') vt = Math.min(vt, 2.0);
-      goalProgress(d, dt, 1.6);
-    }
-  } else if (!k && ctl === 'btn') {
+  if (!k && ctlMode() === 'btn') {
     R.yaw += ((input.left ? 1 : 0) - (input.right ? 1 : 0)) * 2.3 * dt;
-    if (input.gas) { input.gasT += dt; vt = (run || input.gasT > 1.4) ? 4.6 : 1.9; } // hosszan nyomva futni kezd
-    else { input.gasT = 0; if (input.back) vt = -1.1; }
+    vt = input.gas ? WALK : input.back ? -1.1 : 0;
     if (R.mode === 'house') vt = clamp(vt, -1.1, 2.0);
   } else if (m > 0.12) {
     R.yaw = dampAngle(R.yaw, camRel(jx, jy), 7, dt);
-    vt = run || m > 0.9 ? 4.6 : lerp(0.9, 1.9, clamp((m - 0.12) / 0.6, 0, 1));
+    vt = lerp(0.9, WALK, clamp((m - 0.12) / 0.6, 0, 1));
     if (R.mode === 'house') vt = Math.min(vt, 2.0);
   }
   R.v = damp(R.v, vt, Math.abs(vt) > Math.abs(R.v) ? 7 : 12, dt);
@@ -352,8 +278,6 @@ function footUpdate(dt) {
   if (WATER - world.heightAt(nx, nz) > 0.6 || Math.abs(nx) > HALF - 14 || Math.abs(nz) > HALF - 14 || (hN - hC > 0.55 && R.air < hN - hC)) { nx = R.x; nz = R.z; if (WATER - world.heightAt(nx + fx, nz + fz) > 0.6) msgOnce('deep', 'Ott már túl mély a víz!'); }
   const p = { x: nx, z: nz }; world.resolve(p, 0.3, R.air, 'foot'); if (R.mode === 'foot') knock.resolveFoot(p, 0.3); nx = p.x; nz = p.z;
   R.x = nx; R.z = nz;
-  // ugrás
-  if (input.tapA && R.mode === 'foot' && R.air <= 0.001) { R.vy = 5.4; sound.whoosh(); }
   if (R.vy !== 0 || R.air > 0) { R.vy -= 13 * dt; R.air += R.vy * dt; if (R.air <= 0) { R.air = 0; R.vy = 0; sound.step(world.surfaceAt(R.x, R.z), 1.2); } }
   setIndoors(house.contains(R.x, R.z));
   const ph = driver.wph || 0, st = Math.floor(ph * 2);
@@ -365,7 +289,7 @@ function sirenOff(car) { if (car && car.siren) { car.siren = false; toast('Szir�
 function goFoot(x, z, yaw) {
   sirenOff(R.car);
   driver.attach(walker); driver.root.visible = true;
-  R.mode = 'foot'; R.pose = null; R.car = null; R.x = x; R.z = z; R.yaw = yaw; R.v = 0; R.vy = 0; R.air = 0; R.goal = null;
+  R.mode = 'foot'; R.pose = null; R.car = null; R.x = x; R.z = z; R.yaw = yaw; R.v = 0; R.vy = 0; R.air = 0;
   const p = { x, z }; world.resolve(p, 0.32, 0, 'foot'); R.x = p.x; R.z = p.z;
   $('hud').className = 'foot'; $('title').classList.add('hide');
   setButtons(); cam.user = 9;
@@ -374,9 +298,8 @@ function goFoot(x, z, yaw) {
 // ---------- vezetés ----------
 function driveCtrl(car) {
   if (window.__auto) return window.__auto(car);
-  const k = readKeys(), ctrl = { thr: 0, steer: 0, turbo: false, hop: false };
-  if (k) { ctrl.thr = k.y; ctrl.steer = -k.x; ctrl.turbo = k.shift; R.goal = null; }
-  else if (ctlMode() === 'point') pointDrive(car, ctrl);
+  const k = readKeys(), ctrl = { thr: 0, steer: 0 };
+  if (k) { ctrl.thr = k.y; ctrl.steer = -k.x; }
   else if (ctlMode() === 'btn') {
     ctrl.thr = input.gas ? 1 : input.back ? -1 : 0; ctrl.steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
     if (!input.gas && !input.back && car.air <= 0.05 && car.vf > 0.6) ctrl.thr = -0.15; // gáz nélkül lassan megáll
@@ -389,27 +312,7 @@ function driveCtrl(car) {
     else if (car.vf > 1.5) ctrl.thr = -0.8;
     else { const eb = wrapAngle(desired - car.yaw - Math.PI); ctrl.thr = -lerp(0.3, 0.9, mm); ctrl.steer = clamp(-eb * 0.8, -1, 1); }
   }
-  if (car.kind === 'monster') {
-    ctrl.turbo = (ctrl.turbo || input.a) && R.turbo > 1;
-    ctrl.hop = input.tapB;
-  }
   return ctrl;
-}
-// mutatós vezetés: a jármű az ujj alatti pont felé kormányoz; közeli pont = lassú, távoli = gyors; mögé mutatva tolat
-function pointDrive(car, ctrl) {
-  const G = R.goal, stop = () => { if (car.air <= 0.05) { if (car.vf > 0.6) ctrl.thr = -0.5; else if (car.vf < -0.6) ctrl.thr = 0.5; } };
-  if (!G) return stop();
-  const dx = G.x - car.x, dz = G.z - car.z, d = Math.hypot(dx, dz), e = wrapAngle(Math.atan2(dx, dz) - car.yaw);
-  if (!G.hold && d < 4.5) { R.goal = null; return stop(); }
-  if (car.air > 0.05) { ctrl.steer = clamp(e * 0.8, -1, 1); return; }
-  if (d < 2.6) return stop();
-  const far = clamp((d - 4) / 30, 0, 1);
-  if (Math.abs(e) < 1.95) {
-    ctrl.steer = clamp(e * 1.1, -1, 1);
-    ctrl.thr = lerp(0.3, 1, far) * (1 - 0.45 * clamp(Math.abs(e) / 1.3, 0, 1));
-    if (!G.hold && car.vf > 3 + d * 0.7) ctrl.thr = -0.5; // a bökött cél előtt lelassít
-  } else if (car.vf > 1.5) ctrl.thr = -0.8;
-  else { const eb = wrapAngle(e - Math.PI); ctrl.thr = -lerp(0.35, 0.8, far); ctrl.steer = clamp(-eb * 0.9, -1, 1); }
 }
 // a gáz fokozatosan nő, elengedéskor gyorsabban csökken
 function smoothCtrl(ctrl, dt) {
@@ -418,23 +321,15 @@ function smoothCtrl(ctrl, dt) {
   return { ...ctrl, thr: R.thrS };
 }
 function driveUpdate(dt) {
-  const car = R.car, D = car.D;
-  if (R.goal && !R.goal.hold) goalProgress(Math.hypot(R.goal.x - car.x, R.goal.z - car.z), dt, 3);
-  if (car.kind === 'monster') {
-    if (input.a && R.turbo > 1 && !R.turboOn) { R.turboOn = true; sound.whoosh(); }
-    if (!input.a) R.turboOn = false;
-    R.turbo = clamp(R.turbo + (R.turboOn ? -26 : 11) * dt, 0, 100); if (R.turbo <= 0) R.turboOn = false;
-    if (input.tapC) sound.horn('monster');
-  } else {
-    if (input.tapA) { car.siren = !car.siren; toast(car.siren ? 'Sziréna bekapcsolva! 🚨' : 'Sziréna kikapcsolva.'); if (car.siren && !S.tut.siren) { S.tut.siren = true; setTimeout(() => toast('Szirénával a piros lámpánál is átmehetsz – de vigyázz a járókelőkre!', 'good'), 1500); } setButtons(); }
-    if (input.tapB) sound.horn(car.kind);
-  }
+  const car = R.car; void dt;
+  // a városi autókban csak a sziréna kapcsolható
+  if (car.D.siren && input.tapA) { car.siren = !car.siren; toast(car.siren ? 'Sziréna bekapcsolva! 🚨' : 'Sziréna kikapcsolva.'); if (car.siren && !S.tut.siren) { S.tut.siren = true; setTimeout(() => toast('Szirénával a piros lámpánál is átmehetsz – de vigyázz a járókelőkre!', 'good'), 1500); } setButtons(); }
 }
 function carStuck(car) { return Math.abs(car.pitch) > 0.85 || Math.abs(car.roll) > 0.65 || R.stuck > 2.5; }
 function enterCar(car) {
   if (R.mode === 'drive') return;
   leaveHouse();
-  R.mode = 'drive'; R.car = car; R.pose = null; R.v = 0; R.thrS = 0; R.goal = null;
+  R.mode = 'drive'; R.car = car; R.pose = null; R.v = 0; R.thrS = 0;
   driver.attach(car.seat); driver.root.visible = true;
   cam.yaw = car.yaw; cam.pitch = 0.32; cam.user = 9; cam.zoom = 1;
   $('hud').className = 'drive'; setButtons();
@@ -442,10 +337,9 @@ function enterCar(car) {
   const key = 'drive_' + car.kind;
   if (!S.tut[key]) {
     S.tut[key] = true;
-    const sir = car.D.siren ? '<li>A <b>Sziréna</b> gombbal kapcsolod be és ki a szirénát és a villogót.</li>' : '<li>A <b>Turbó</b> gombot nyomva tartva gyorsabb vagy (az energia magától visszatöltődik). Az <b>Ugrás</b> gombbal a monster felugrik.</li>';
+    const sir = car.D.siren ? '<li>A <b>Sziréna</b> gombbal kapcsolod be és ki a szirénát és a villogót.</li>' : '<li>Ha gyorsan mész, a kipufogóból tűz csap ki! 🔥 Az ugratókon a monster nagyokat repül.</li>';
     setTimeout(() => modal(`<h2>${car.kind === 'monster' ? '🛻' : car.kind === 'police' ? '🚓' : car.kind === 'fire' ? '🚒' : '🚑'} ${KINDS[car.kind].name}</h2><ul>
-      <li>Húzd az ujjad a képernyő jobb oldalán <b>arra, amerre menni szeretnél</b>. Minél jobban húzod, annál gyorsabb.</li>
-      <li><b>Lefelé</b> húzva <b>tolat</b>.</li>${sir}
+      ${ctlMode() === 'btn' ? '<li>A <b>◀ ▶</b> nyilakkal kanyarodsz, a zöld <b>Gáz</b> pedállal mész. A piros <b>Hátra</b> pedál fékez, megállva tolat.</li>' : '<li>Húzd az ujjad a képernyő jobb oldalán <b>arra, amerre menni szeretnél</b>. Minél jobban húzod, annál gyorsabb.</li><li><b>Lefelé</b> húzva <b>tolat</b>.</li>'}${sir}
       <li>Megállva a <b>Kiszállok</b> gombbal szállhatsz ki.</li></ul>
       <button class="big" data-close>Indulás!</button>`), 350);
   }
@@ -506,11 +400,11 @@ function standUp(silent) {
 }
 function fridge() {
   const snacks = ['egy szendvicset 🥪', 'egy almát 🍎', 'egy pohár kakaót 🥛', 'egy szelet pizzát 🍕', 'egy banánt 🍌'];
-  sound.munch(); R.turbo = 100; toast(`Ettél ${snacks[Math.floor(Math.random() * snacks.length)]}. A turbó tele! ⚡`, 'good');
+  sound.munch(); toast(`Ettél ${snacks[Math.floor(Math.random() * snacks.length)]}. Finom volt! 😋`, 'good');
 }
 function sleep() {
   fadeFlash(1.6);
-  setTimeout(() => { S.day++; setTod(7.5, S.todAuto); R.turbo = 100; toast('Jó reggelt! ☀️ Indulhat a dübörgés!', 'gold'); save(); }, 700);
+  setTimeout(() => { S.day++; setTod(7.5, S.todAuto); toast('Jó reggelt! ☀️ Indulhat a dübörgés!', 'gold'); save(); }, 700);
 }
 function fadeFlash(dur = 0.8) { const f = $('fade'); f.style.transition = 'none'; f.style.opacity = '1'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = `opacity ${dur}s`; f.style.opacity = '0'; })); }
 function setTod(h, auto) { S.tod = ((h % 24) + 24) % 24; if (auto !== undefined) S.todAuto = auto; }
@@ -570,12 +464,9 @@ function gotStar(s) {
 
 // ---------- UI ----------
 function setButtons() {
-  const A = $('btnA'), Bb = $('btnB'), Cc = $('btnC');
-  A.classList.remove('lit');
-  if (R.mode === 'drive') {
-    if (R.car.kind === 'monster') { A.textContent = 'Turbó'; Bb.textContent = 'Ugrás'; Cc.textContent = 'Duda'; Cc.classList.remove('hide'); }
-    else { A.innerHTML = 'Sziréna'; if (R.car.siren) A.classList.add('lit'); Bb.textContent = 'Duda'; Cc.classList.add('hide'); }
-  } else { A.textContent = 'Ugrás'; Bb.textContent = 'Futás'; Cc.classList.add('hide'); }
+  // egyetlen gomb maradt: a sziréna a rendőr-, tűzoltó- és mentőautóban
+  const A = $('btnA'), sir = R.mode === 'drive' && !!R.car.D.siren;
+  A.classList.toggle('lit', sir && R.car.siren); $('rbtns').classList.toggle('hide', !sir);
   $('btnGas').textContent = R.mode === 'drive' ? 'Gáz' : 'Előre';
 }
 function setupUI() {
@@ -586,7 +477,7 @@ function setupUI() {
   $('modal').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (e.target.id === 'modal') return closeModal();
     if (!b) return; if (b.dataset.close !== undefined) return closeModal();
-    if (b.dataset.ctl) { S.ctl = b.dataset.ctl; applyCtl(); save(); closeModal(); toast({ point: 'Tedd az ujjad oda, ahová menni szeretnél! 👆', btn: 'Nyilakkal kanyarodsz, a Gáz pedállal mész. ⬅️➡️', joy: 'Jobb oldalt húzd az ujjad arra, amerre menni szeretnél. 🕹️' }[S.ctl], 'good'); return; }
+    if (b.dataset.ctl) { S.ctl = b.dataset.ctl; applyCtl(); save(); closeModal(); toast({ btn: 'Nyilakkal kanyarodsz, a Gáz pedállal mész. ⬅️➡️', joy: 'Jobb oldalt húzd az ujjad arra, amerre menni szeretnél. 🕹️' }[S.ctl], 'good'); return; }
     const a = b.dataset.m;
     if (a === 'ctl') ctlModal();
     if (a === 'home') { closeModal(); if (R.mode === 'drive') { R.car.vx = R.car.vz = 0; } leaveHouse(); const p = house.toWorld(house.doorOut.x, house.doorOut.z + 1.2); goFoot(p.x, p.z, Math.PI); cam.yaw = Math.PI; fadeFlash(0.6); }
@@ -625,7 +516,6 @@ function openMenu() {
     <div class="row2"><button class="big ghost" data-m="help">❓ Súgó</button><button class="big ghost" data-m="title">🚪 Címlap</button></div>`);
 }
 const CTL_OPTS = [
-  ['point', '👆', 'Mutatós', 'Tedd az ujjad oda, ahová menni szeretnél: amíg ott tartod, arra megy, ha elengeded, megáll. Egy bökésre odamegy magától. Egy járműre bökve odasétál és beül. Kisebbeknek ez a legkönnyebb.'],
   ['btn', '⬅️', 'Gombos', 'Bal oldalt két nyíl a kanyarodáshoz, jobb oldalt Gáz és Hátra pedál. Elengedve a jármű lassan megáll.'],
   ['joy', '🕹️', 'Joystick', 'A képernyő jobb oldalán húzd az ujjad arra, amerre menni szeretnél.'],
 ];
@@ -658,18 +548,18 @@ function collectionModal() {
 }
 function helpModal() {
   modal(`<h2>Súgó</h2><ul>
-    <li><b>Mozgás:</b> ${{ joy: 'a képernyő jobb oldalán húzd az ujjad arra, amerre menni szeretnél. Lefelé húzva a jármű tolat.', point: 'tedd az ujjad oda, ahová menni szeretnél. Amíg ott tartod, arra megy; ha elengeded, megáll. Egy rövid bökésre odamegy magától. Egy járműre bökve odasétál és beül. Ha a jármű mögé mutatsz, tolat.', btn: 'bal oldalt a ◀ ▶ nyilakkal kanyarodsz, jobb oldalt a <b>Gáz</b> (gyalog: <b>Előre</b>) pedállal mész, a <b>Hátra</b> pedállal fékezel és tolatsz. Gyalog az Előre gombot hosszan nyomva futni kezd.' }[ctlMode()]} Az irányítás a menüben állítható.</li>
-    <li><b>Kamera:</b> ${ctlMode() === 'point' ? 'két ujjal oldalra húzva körbenézel, csippentve nagyítasz. Egyébként a kamera magától követ.' : 'a kép többi részén húzással körbenézel, két ujjal nagyítasz.'}</li>
-    <li><b>Monster:</b> a <b>Turbó</b> gombot tartsd nyomva a gyorsuláshoz, az <b>Ugrás</b> gombbal a monster felpattan. A levegőben a gáz az orrát emeli, a fék süllyeszti.</li>
+    <li><b>Mozgás:</b> ${{ joy: 'a képernyő jobb oldalán húzd az ujjad arra, amerre menni szeretnél. Lefelé húzva a jármű tolat.', btn: 'bal oldalt a ◀ ▶ nyilakkal kanyarodsz, jobb oldalt a <b>Gáz</b> (gyalog: <b>Előre</b>) pedállal mész, a <b>Hátra</b> pedállal fékezel és tolatsz.' }[ctlMode()]} Az irányítás a menüben állítható.</li>
+    <li><b>Kamera:</b> a kép többi részén húzással körbenézel, két ujjal nagyítasz.</li>
+    <li><b>Monster:</b> ha gyorsan mész, a kipufogóból tűz csap ki. Az ugratókon nagyot repül; a levegőben a gáz az orrát emeli, a fék süllyeszti.</li>
     <li><b>Ki- és beszállás:</b> megállva a <b>Kiszállok</b> gombbal szállsz ki. Egy jármű ajtaja mellé állva <b>Beülök</b>. Kerékfalván a rendőr-, a tűzoltó- és a mentőautót is vezetheted.</li>
     <li><b>Sziréna:</b> a városi autókban a <b>Sziréna</b> gomb kapcsolja a villogót és a szirénát.</li>
     <li><b>Kerékfalva:</b> vannak közlekedési lámpák és zebrák. A járókelők zöldnél kelnek át; ha jármű jön, félreugranak.</li>
     <li><b>Tereppálya:</b> a START kapun áthajtva indul az idő. Menj át sorban az 1–5. zászlós kapun, aztán újra a célon.</li>
     <li><b>Ugratópark:</b> a ház mellett, nyugatra. Kis, közepes és óriás ugratók, asztalugrató, szakadékugrás.</li>
     <li><b>Aranycsillagok:</b> ${props.stars.length} darab van elrejtve. Némelyik a levegőben lebeg egy ugrató fölött.</li>
-    <li><b>Ház:</b> gyalog besétálhatsz a garázs melletti ház ajtaján. Leülhetsz, fürödhetsz, alhatsz reggelig, a hűtőből pedig feltöltheted a turbót.</li>
+    <li><b>Ház:</b> gyalog besétálhatsz a garázs melletti ház ajtaján. Leülhetsz, fürödhetsz, alhatsz reggelig, és ehetsz a hűtőből.</li>
     <li><b>Napszak, évszak:</b> a menüben váltható.</li>
-    <li><b>Gépen:</b> W A S D vagy a nyilak, Shift: turbó/futás, Szóköz: ugrás, H: duda, E: sziréna, F: a középső gomb.</li></ul>
+    <li><b>Gépen:</b> W A S D vagy a nyilak, E: sziréna, F: a középső gomb.</li></ul>
     <button class="big" data-close>Értem</button>`);
 }
 function showTitle() {
@@ -701,7 +591,7 @@ function bindNew() {
 }
 function startNew(name, col) {
   const keep = S ? { ctl: S.ctl, sound: S.sound, quality: S.quality } : {};
-  S = { ...DEFAULT(), ...keep }; S.name = name; S.color = col; R.turbo = 100;
+  S = { ...DEFAULT(), ...keep }; S.name = name; S.color = col;
   props.stars.forEach((s) => (s.taken = false));
   for (const c of cars) { c.reset(SPAWN[c.kind].x, SPAWN[c.kind].z, SPAWN[c.kind].yaw); c.siren = false; }
   env.setSeason(S.season); applySave(); save(); startPlay(true);
@@ -762,11 +652,8 @@ function updateHud() {
   const drive = R.mode === 'drive', car = R.car;
   $('vname').textContent = drive ? (car === monster ? `🛻 ${S.name}` : { police: '🚓 Rendőrautó', fire: '🚒 Tűzoltóautó', ambulance: '🚑 Mentőautó' }[car.kind]) : R.mode === 'house' ? '🏡 Otthon' : '🚶 Gyalog';
   $('speed').innerHTML = `${Math.round(drive ? car.speed * 3.6 : Math.abs(R.v) * 3.6)}<small>km/h</small>`;
-  $('turbo').classList.toggle('hide', !(drive && car === monster));
-  $('turbo').querySelector('s').style.width = R.turbo.toFixed(0) + '%';
-  $('btnA').classList.toggle('dis', drive && car === monster && R.turbo < 2);
   $('starN').textContent = `${S.stars.length}/${props.stars.length}`;
-  $('gaitlbl').textContent = drive ? (car.air > 0.3 ? 'Repülés! 🚀' : car.vf < -0.5 ? 'Tolat' : '') : R.mode === 'house' ? '' : R.air > 0 ? 'Ugrás!' : R.v > 3 ? 'Futás' : R.v > 0.2 ? 'Séta' : '';
+  $('gaitlbl').textContent = drive ? (car.air > 0.3 ? 'Repülés! 🚀' : car.vf < -0.5 ? 'Tolat' : '') : R.mode === 'house' ? '' : R.v > 0.2 ? 'Séta' : R.v < -0.2 ? 'Hátrál' : '';
   // környezeti gombok
   const ctxEl = $('ctx'); let html = '';
   const Bt = (c, label, a = '', cls = '') => `<button class="cbtn ${cls}" data-c="${c}" data-a="${a}">${label}</button>`;
@@ -814,19 +701,6 @@ function frame(now) {
 }
 
 const IDLE = { thr: 0, steer: 0 };
-// célkarika a terepen (mutatós mód)
-let goalMark = null;
-function updateGoalMark(dt) {
-  if (!goalMark) {
-    goalMark = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.78, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.9, depthWrite: false }));
-    goalMark.renderOrder = 5; scene.add(goalMark);
-  }
-  const G = R.goal, show = !!G && playing() && ctlMode() === 'point';
-  goalMark.visible = show; if (!show) return;
-  const p = G.car ? G.car.doorXZ() : G, s = (G.car ? 1.5 : R.mode === 'drive' ? 2.2 : 1) * (1 + 0.12 * Math.sin(time * 7));
-  goalMark.position.set(p.x, groundY(p.x, p.z) + 0.08, p.z); goalMark.scale.setScalar(s);
-  goalMark.material.color.set(G.car ? '#5fd0c4' : '#ffd23f');
-}
 // a vezetett jármű feldönti az útjába eső lámpákat, padokat, gumifalakat…
 const knockHit = (p, r, car) => knock.hit(p, r, car.clearance(), car);
 function update(dt) {
@@ -834,8 +708,6 @@ function update(dt) {
   if (S && S.todAuto) S.tod = (S.tod + dt / 60) % 24;
   const onFoot = R.mode === 'foot' || R.mode === 'house', driving = R.mode === 'drive';
   { const rel = input.m < 0.05, k = rel ? 12 : 7; input.sx = damp(input.sx || 0, input.jx, k, dt); input.sy = damp(input.sy || 0, input.jy, k, dt); input.sm = Math.min(1, Math.hypot(input.sx, input.sy)); }
-  if (PT.id !== null && ctlMode() === 'point' && playing() && (performance.now() - PT.t0 > 110 || PT.moved > 18)) goalFromScreen(PT.x, PT.y, true);
-  updateGoalMark(dt);
   if (onFoot && dt > 0) footUpdate(dt);
   if (driving && dt > 0) driveUpdate(dt);
   // járművek
@@ -849,7 +721,7 @@ function update(dt) {
   }
   for (const c of cars) { c.setNight(env.night); c.updateLights(time); }
   if (driving) { const c = R.car; R.x = c.x; R.z = c.z; R.yaw = c.yaw; R.v = c.speed; }
-  input.tapA = input.tapB = input.tapC = false;
+  input.tapA = false;
   // sofőr
   if (driving || R.mode === 'title') { driver.root.position.set(0, 0, 0); driver.root.rotation.set(0, 0, 0); driver.updateFoot(dt, { v: 0, pose: 'drive' }); }
   else {
@@ -919,7 +791,6 @@ function carEvents(car, x0, z0, dt) {
     if (e.type === 'bump') { sound.thud(); cam.shake = Math.min(0.4, 0.06 + e.v * 0.02); }
     if (e.type === 'deep') msgOnce('deep', 'Ott túl mély a víz!');
     if (e.type === 'edge') msgOnce('edge', 'Itt a völgy széle, fordulj vissza!');
-    if (e.type === 'hop') sound.whoosh();
     if (e.type === 'knock') { if (knT <= 0) { sound.knock(e.sound, e.v); knT = 0.08; } cam.shake = Math.max(cam.shake || 0, Math.min(0.25, 0.04 + e.v * 0.01)); if (!S.knocked) { S.knocked = 1; toast('Bumm! Ami feldőlt, később visszakerül a helyére.'); } }
   }
   // elakadás
@@ -934,8 +805,10 @@ function carEvents(car, x0, z0, dt) {
       parts.dust.emit(tmpV.set(c.wx - f.x * D.wr * 0.8, c.g + 0.25, c.wz - f.z * D.wr * 0.8), -f.x * sp * 0.12 + (Math.random() - 0.5), 0.6 + Math.random() * (sf === 'water' ? 3 : 1), -f.z * sp * 0.12 + (Math.random() - 0.5), sf === 'water' ? 0.7 : 1.3, sf === 'water' ? 0.35 : 0.7 * (D.wr > 0.8 ? 1.4 : 1), col, sf === 'water' ? -9 : -0.3, sf === 'water' ? 0.6 : 2.4);
     }
   }
-  if (car === monster && Math.random() < dt * (R.turboOn ? 40 : car.thr > 0.5 ? 6 : 0)) {
-    for (const s of [-1, 1]) { car.root.localToWorld(tmpV.set(s * 0.82, 2.72, -0.9)); if (R.turboOn) parts.star.emit(tmpV, (Math.random() - 0.5) * 0.4, 1.5 + Math.random(), (Math.random() - 0.5) * 0.4, 0.35, 0.55, COL.fire, 0, 0.6); else parts.dust.emit(tmpV, (Math.random() - 0.5) * 0.3, 1.2, (Math.random() - 0.5) * 0.3, 1.0, 0.35, COL.smoke, 0.2, 2); }
+  // a monster kipufogójából gyors menetnél tűz csap ki (régen a turbó), gázadáskor füst
+  const fire = car === monster && car.speed > 13 && car.thr > 0.2 ? clamp((car.speed - 13) / 8, 0, 1) : -1;
+  if (car === monster && Math.random() < dt * (fire >= 0 ? 14 + fire * 30 : car.thr > 0.5 ? 6 : 0)) {
+    for (const s of [-1, 1]) { car.root.localToWorld(tmpV.set(s * 0.82, 2.72, -0.9)); if (fire >= 0) parts.star.emit(tmpV, (Math.random() - 0.5) * 0.4, 1.5 + Math.random(), (Math.random() - 0.5) * 0.4, 0.35, 0.55, COL.fire, 0, 0.6); else parts.dust.emit(tmpV, (Math.random() - 0.5) * 0.3, 1.2, (Math.random() - 0.5) * 0.3, 1.0, 0.35, COL.smoke, 0.2, 2); }
   }
   // csillagok
   const got = props.collect(car.x, car.y + 0.5, car.z, D.wid / 2 + 1.6, D.top * 0.6 + 0.8); for (const s of got) gotStar(s);

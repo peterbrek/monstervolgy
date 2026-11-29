@@ -6,9 +6,9 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 
 ## Mi van benne
 
-- **Monster truck** óriáskerekekkel, rugózással és négykerék-kormányzással. Ugratókon elrugaszkodik, a levegőben repül, landoláskor nagyot huppan. Van **Turbó** (nyomva tartva, magától visszatöltődik) és **Ugrás** gomb (a monster felpattan), meg **Duda**. A színe (zöld, narancs, kék, piros, lila, sárga) és a neve (az oldalán lángok között) választható.
-- **Autóversenyző** overálban és bukósisakban. Megállva kiszáll, gyalog jár, fut, ugrik. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
-- **Ház a garázs mellett:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**. A hűtőből egy falat után megtelik a turbó.
+- **Monster truck** óriáskerekekkel, rugózással és négykerék-kormányzással. Ugratókon elrugaszkodik, a levegőben repül, landoláskor nagyot huppan. Ha gyorsan megy, a két kipufogójából **tűz csap ki**. A színe (zöld, narancs, kék, piros, lila, sárga) és a neve (az oldalán lángok között) választható.
+- **Autóversenyző** overálban és bukósisakban. Megállva kiszáll, és gyalog sétál. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
+- **Ház a garázs mellett:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
 - **Ugratópark** a ház mellett nyugatra: kis, közepes és óriás ugrató, asztalugrató, szakadékugrás (felhajtó és leérkező rámpa), nagy földkupac és buckák, zászlófüzérekkel.
 - **Tereppálya** északnyugaton: kb. 570 méteres földút ugratókkal, asztalugratókkal, szakadékugrással, hullámos „whoops” szakasszal, sáros pocsolyával, gumifalakkal és lelátóval. A START kapun áthajtva indul az idő; az 1–5. zászlós kapun sorban kell átmenni, aztán újra a célon. A legjobb köridőt megjegyzi a játék.
 - **Kerékfalva**, a kisváros, az országút végén: utcák felezővonallal, járdák, **zebrák**, **közlekedési lámpák** (autós és gyalogos is, váltakozva), utcai lámpák, városháza óratoronnyal és szökőkúttal, templom, iskola sportpályával, panelházak játszótérrel, üzletsor (pékség, fagyizó, virágbolt, újságos), családi házak.
@@ -22,25 +22,25 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 
 ## Irányítás
 
-A menüben az **Irányítás** pontban háromféle irányítás közül lehet választani:
+Az irányítás egyszerű, kisebb gyerekeknek is: gyalog csak séta van (nincs futás és ugrás), a járművekben csak kormány és gáz. Egyetlen külön gomb maradt: a rendőr-, a tűzoltó- és a mentőautóban a **Sziréna**.
 
-- **Mutatós** (kisebbeknek ez a legkönnyebb): tedd az ujjad oda, ahová menni szeretnél. Amíg ott tartod, arra megy; ha elengeded, megáll. Közelre mutatva lassan megy, messzire mutatva gyorsan. Egy rövid bökésre odamegy magától, és ott megáll. Egy járműre bökve a versenyző odasétál és beül. Ha a jármű mögé mutatsz, tolat. Egy sárga karika mutatja a célt. A kamera magától követ; két ujjal oldalra húzva körbe lehet nézni, csippentve nagyítani.
-- **Gombos:** bal oldalt ◀ ▶ nyilak a kanyarodáshoz, jobb oldalt **Gáz** (gyalog: **Előre**) és **Hátra** pedál. Gáz nélkül a jármű lassan megáll. Gyalog az Előre gombot hosszan nyomva futni kezd. A kamera a versenyző mögé fordul.
+A menüben az **Irányítás** pontban kétféle irányítás közül lehet választani:
+
+- **Gombos** (ez az alapértelmezett): bal oldalt ◀ ▶ nyilak a kanyarodáshoz, jobb oldalt **Gáz** (gyalog: **Előre**) és **Hátra** pedál. Gáz nélkül a jármű lassan megáll. A Hátra pedál fékez, megállva tolat. A kamera a versenyző mögé fordul.
 - **Joystick:** a képernyő jobb oldalán húzd az ujjad arra, amerre menni szeretnél.
 
 | Mit | Hogyan |
 | --- | --- |
 | Irány és tempó (joystick) | A képernyő **jobb oldalán** húzd az ujjad arra, amerre menni szeretnél. Minél jobban húzod, annál gyorsabb; a gáz és a kormány fokozatosan, lágyan reagál. **Lefelé** húzva tolat. |
-| Körbenézés | Joystick és gombos módban a kép többi részén húzd az ujjad, mutatós módban két ujjal. Két ujjal nagyítás. |
-| Monster | **Turbó** (nyomva tartva), **Ugrás**, **Duda**. A levegőben a gáz az orrát emeli. |
-| Városi autók | **Sziréna** (be/ki), **Duda**. |
-| Gyalog | **Ugrás**, **Futás** (nyomva tartva). |
+| Körbenézés | A kép többi részén húzd az ujjad. Két ujjal nagyítás. |
+| Monster | Gyors menetnél tűz csap ki a kipufogóból. A levegőben a gáz az orrát emeli. |
+| Városi autók | **Sziréna** (be/ki). |
 | Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |
 | Gyors utazás | Menü (☰): Haza, Tereppálya, Ugratópark, Kerékfalva. Itt lehet a monstert és a városi autókat is visszaküldeni a helyükre. |
 | Napszak, évszak | Menü (☰): a 🌗 és az évszak gomb váltogat. |
-| Gépen | W A S D vagy a nyilak, Shift: turbó/futás, Szóköz: ugrás, H: duda, E: sziréna, F: a középső gomb. |
+| Gépen | W A S D vagy a nyilak, E: sziréna, F: a középső gomb. |
 
 ## Cím
 

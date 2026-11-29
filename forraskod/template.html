@@ -30,9 +30,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #vname{font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px}
 #speed{font-weight:900;font-size:26px;line-height:1.05}
 #speed small{font-size:12px;font-weight:800;color:#777;margin-left:3px}
-#turbo{margin-top:4px;font-size:11px;font-weight:800;color:#666}
-#turbo b{display:block;height:7px;border-radius:5px;background:rgba(0,0,0,.12);overflow:hidden;min-width:110px;margin-top:2px}
-#turbo s{display:block;height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,#ffb11a,#ff5a1f)}
 #starsP{position:absolute;left:calc(10px + var(--sal));top:calc(104px + var(--sat));padding:6px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}
 #tr{position:absolute;right:calc(10px + var(--sar));top:calc(10px + var(--sat));display:flex;gap:8px;align-items:flex-start}
 #mini{width:116px;height:116px;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.25);border:3px solid #fff;background:#7a9}
@@ -54,13 +51,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #joyknob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #joyzone.idle #joybase{opacity:.55}
 #gaitlbl{position:absolute;right:calc(26px + var(--sar));bottom:calc(14px + var(--sab));font-weight:900;font-size:17px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none}
-#rbtns{position:absolute;left:calc(14px + var(--sal));bottom:calc(16px + var(--sab));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:12px;align-items:end;justify-items:center;z-index:3}
+#rbtns{position:absolute;left:calc(14px + var(--sal));bottom:calc(16px + var(--sab));display:flex;z-index:3}
 #rbtns button{border-radius:50%;color:#fff;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.25);touch-action:none;line-height:1.05}
-#btnA{width:92px;height:92px;font-size:17px;background:radial-gradient(circle at 35% 30%,#ff9c55,#e2611d);grid-column:1;grid-row:1/3}
-#btnB{width:70px;height:70px;font-size:13px;background:radial-gradient(circle at 35% 30%,#6aa3e8,#2e5b8f);grid-column:2;grid-row:2}
-#btnC{width:56px;height:56px;font-size:12px;background:radial-gradient(circle at 35% 30%,#5fd0c4,#2f8a82);grid-column:2;grid-row:1}
+#btnA{width:92px;height:92px;font-size:16px;background:radial-gradient(circle at 35% 30%,#ff7a6a,#c8342a)}
 #rbtns button.on{transform:translateY(3px) scale(.96);filter:brightness(1.12)}
-#rbtns button.dis{filter:grayscale(1) brightness(.85)}
 #rbtns button.lit{background:radial-gradient(circle at 35% 30%,#7aa6ff,#2a4fd0);animation:sir .5s steps(2) infinite}
 @keyframes sir{50%{background:radial-gradient(circle at 35% 30%,#ff7a7a,#c0281e)}}
 /* címlap */
@@ -90,12 +84,9 @@ label.l{display:block;text-align:left;font-weight:800;font-size:13px;color:#555;
 #bigmap{position:fixed;inset:0;z-index:35;background:rgba(15,25,35,.75);display:flex;align-items:center;justify-content:center;padding:calc(14px + var(--sat)) 14px calc(14px + var(--sab))}
 #bigc{max-width:100%;max-height:100%;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#7a9}
 #fade{position:fixed;inset:0;background:#05070c;opacity:0;pointer-events:none;z-index:45}
-#hud.foot #turbo,#hud.house #turbo{display:none}
-#hud.house #btnA,#hud.house #btnC{display:none}
-#hud.foot #btnC{display:none}
 #ctx{pointer-events:none}#ctx>*{pointer-events:auto}
-/* irányítás: mutatós (ujjal mutatás) és gombos (nyilak + pedálok) */
-body.ctl-point #joyzone,body.ctl-btn #joyzone,body.ctl-btn #gaitlbl{display:none}
+/* irányítás: gombos (nyilak + pedálok) */
+body.ctl-btn #joyzone,body.ctl-btn #gaitlbl{display:none}
 #arrows,#pedals{display:none;position:absolute;bottom:calc(16px + var(--sab));gap:14px;align-items:flex-end;z-index:3}
 body.ctl-btn #arrows,body.ctl-btn #pedals{display:flex}
 #arrows{left:calc(14px + var(--sal))}
@@ -105,10 +96,8 @@ body.ctl-btn #arrows,body.ctl-btn #pedals{display:flex}
 #btnGas{width:94px;height:126px;border-radius:24px;font-size:19px;background:linear-gradient(#64d874,#2a963b)}
 #btnBack{width:78px;height:86px;border-radius:22px;font-size:15px;background:linear-gradient(#f2826f,#c43f2d)}
 #arrows button.on,#pedals button.on{transform:translateY(3px) scale(.96);filter:brightness(1.15)}
-body.ctl-btn #rbtns{bottom:calc(122px + var(--sab));grid-template-columns:auto auto auto;grid-template-rows:auto;gap:10px}
-body.ctl-btn #btnA{width:70px;height:70px;font-size:14px;grid-column:1;grid-row:1}
-body.ctl-btn #btnB{width:58px;height:58px;font-size:12px;grid-column:2;grid-row:1}
-body.ctl-btn #btnC{width:50px;height:50px;font-size:11px;grid-column:3;grid-row:1}
+body.ctl-btn #rbtns{bottom:calc(122px + var(--sab))}
+body.ctl-btn #btnA{width:78px;height:78px;font-size:14px}
 @media (orientation:portrait){
   #arrows button{width:74px;height:78px;font-size:34px}#arrows{gap:10px}#pedals{gap:10px}
   #btnGas{width:80px;height:112px;font-size:17px}#btnBack{width:66px;height:76px;font-size:13px}
@@ -131,7 +120,6 @@ body.ctl-btn #btnC{width:50px;height:50px;font-size:11px;grid-column:3;grid-row:
   <div id="tl" class="panel">
     <div id="vname">Monster</div>
     <div id="speed">0<small>km/h</small></div>
-    <div id="turbo">Turbó<b><s></s></b></div>
   </div>
   <div id="starsP" class="panel">⭐ <span id="starN">0/0</span></div>
   <div id="tr"><canvas id="mini" width="232" height="232"></canvas><button id="btnMenu" class="round" aria-label="Menü">☰</button></div>
@@ -143,9 +131,7 @@ body.ctl-btn #btnC{width:50px;height:50px;font-size:11px;grid-column:3;grid-row:
   <div id="arrows"><button id="btnL" aria-label="Balra">◀</button><button id="btnR" aria-label="Jobbra">▶</button></div>
   <div id="pedals"><button id="btnBack">Hátra</button><button id="btnGas">Gáz</button></div>
   <div id="rbtns">
-    <button id="btnC">Duda</button>
-    <button id="btnB">Ugrás</button>
-    <button id="btnA">Turbó</button>
+    <button id="btnA">Sziréna</button>
   </div>
 </div>
 <div id="fade"></div>
