@@ -6,6 +6,8 @@ import { makeTreeAssets } from './trees.js';
 // A völgy: dombok, erdők, tó, kisváros, országút, tereppálya, ugratópark.
 export const SIZE = 800, HALF = 400, SEG = 320, CELL = SIZE / SEG, G = SEG + 1;
 export const WATER = -1.1;
+// a pálya széle: innen kezdődnek a hegyek; a jármű és a gyalogos eddig mehet (a hegyre nem tud felmenni)
+export const EDGE = 336, MOUNT0 = 326;
 export const SUN_DIR = new THREE.Vector3(0.55, 0.64, 0.42).normalize();
 export const HOME = { x: -60, z: 62, r: 44 };
 export const HOUSE = { x: -74, z: 52 };
@@ -16,7 +18,7 @@ export const RW = 5, SW = 3.5, CURB = 0.14;
 export const JUMPPARK = { x0: -210, x1: -112, z0: 22, z1: 128 };
 export const LAKE = { x: 175, z: 152, r: 55 };
 export const REG = {
-  hill: { x: -35, z: -288, r: 98, h: 34 },
+  hill: { x: -35, z: -288, r: 100, h: 14 },
   rocks: { x: 312, z: 62, r: 62 },
   forW: { x: -305, z: 40, r: 95 }, forS: { x: 30, z: 262, r: 118 }, forNE: { x: 318, z: -300, r: 82 }, forC: { x: 62, z: 118, r: 42 },
   beach: { x: 176, z: 96 },
@@ -158,17 +160,17 @@ export class World {
   trailDist(x, z) { return this.trail.field.at(x, z); }
 
   baseHeight(x, z) {
-    const h0 = fbm(nA, x * 0.0042, z * 0.0042, 4) * 15;
+    const h0 = fbm(nA, x * 0.0042, z * 0.0042, 4) * 7; // lankás dombok
     let h = 1.2 + (h0 > 0 ? h0 : h0 * 0.15) + fbm(nB, x * 0.02, z * 0.02, 3) * 1.3;
     const de = Math.max(Math.abs(x), Math.abs(z));
-    const m = smoothstep(318, 392, de);
-    h += m * m * (46 + 24 * nC(x * 0.013, z * 0.013)) + m * 5 * nE(x * 0.05, z * 0.05);
+    const m = smoothstep(MOUNT0, 396, de);
+    h += m * (40 + 22 * nC(x * 0.013, z * 0.013)) + m * m * 18 + m * 5 * nE(x * 0.05, z * 0.05);
     // nagy domb (kilátóval)
     const dh = dist(x, z, REG.hill);
     if (dh < REG.hill.r) { const c = Math.cos(Math.PI / 2 * dh / REG.hill.r); h += REG.hill.h * c * c + 2.5 * nE(x * 0.04, z * 0.04) * c; }
     // sziklás dombság
     const dr = dist(x, z, REG.rocks);
-    if (dr < REG.rocks.r) h += (1 - smoothstep(REG.rocks.r * 0.3, REG.rocks.r, dr)) * (5 + 4 * nE(x * 0.035, z * 0.035) + 2.2 * nB(x * 0.1, z * 0.1));
+    if (dr < REG.rocks.r) h += (1 - smoothstep(REG.rocks.r * 0.3, REG.rocks.r, dr)) * (3 + 2.2 * nE(x * 0.035, z * 0.035) + 1.2 * nB(x * 0.1, z * 0.1));
     // tó
     const dl0 = dist(x, z, LAKE);
     h = lerp(Math.min(h, 1.0), h, smoothstep(LAKE.r + 22, LAKE.r + 80, dl0));
@@ -596,7 +598,7 @@ export class World {
     this.treeUniforms = { uTime: { value: 0 } };
     const TA = makeTreeAssets(this.treeUniforms.uTime); this.treeAssets = TA;
     const rockMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); this.rockMat = rockMat;
-    const TYPES = { con: [TA.con, TA.conMat], dec: [TA.dec, TA.decMat], birch: [TA.birch, TA.birchMat], rock: [rockGeo, rockMat] };
+    const TYPES = { con: [TA.con, TA.conMat], dec: [TA.dec, TA.decMat], birch: [TA.birch, TA.birchMat], bush: [TA.bush, TA.bushMat], rock: [rockGeo, rockMat] };
     const CH = 134, NC = Math.ceil(SIZE / CH);
     const chunks = [];
     for (let i = 0; i < NC * NC; i++) { const o = {}; for (const k in TYPES) o[k] = []; chunks.push(o); }
@@ -615,13 +617,15 @@ export class World {
       return false;
     };
     const addTree = (x, z, type, sc, y = null) => {
-      { const k = Math.floor(x / TG) * 4096 + Math.floor(z / TG); let a = tg.get(k); if (!a) tg.set(k, a = []); a.push({ x, z, sp: type === 'con' ? 4.6 : type === 'birch' ? 3.4 : 4.0 }); }
+      // kb. minden második fa helyett bokor: azon a járművek átmennek
+      if (type !== 'bush' && rnd() < 0.5) { type = 'bush'; sc = 0.75 + (sc - 0.6) * 0.5; }
+      { const k = Math.floor(x / TG) * 4096 + Math.floor(z / TG); let a = tg.get(k); if (!a) tg.set(k, a = []); a.push({ x, z, sp: type === 'con' ? 4.6 : type === 'birch' ? 3.4 : type === 'bush' ? 2.6 : 4.0 }); }
       const h = y ?? this.heightAt(x, z);
       p.set(x, h - 0.15, z); q.setFromAxisAngle(up, rnd() * Math.PI * 2); s.set(sc * (0.9 + rnd() * 0.2), sc, sc * (0.9 + rnd() * 0.2));
       m.compose(p, q, s);
       const tint = 0.85 + rnd() * 0.3;
       chunks[chunkOf(x, z)][type].push({ m: m.clone(), c: new THREE.Color(tint, tint * (0.95 + rnd() * 0.1), tint * 0.9) });
-      this.addCircle(x, z, (type === 'birch' ? 0.3 : 0.4) * sc, 50).tree = true;
+      if (type !== 'bush') this.addCircle(x, z, (type === 'birch' ? 0.3 : 0.4) * sc, 50).tree = true;
       this.treeSpots.push({ x, z, type });
     };
     const addRock = (x, z, sc) => {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { World, HOME, HOUSE, GARAGE, TOWN, XL, ZL, RW, JUMPPARK, SPAWN, SIZE, HALF, WATER, WORLD_VERSION } from './world.js';
+import { World, HOME, HOUSE, GARAGE, TOWN, XL, ZL, RW, JUMPPARK, SPAWN, SIZE, HALF, WATER, WORLD_VERSION, EDGE } from './world.js';
 import { Town, buildHome } from './town.js';
 import { House } from './house.js';
 import { Env, SEASONS, TOD_PRESETS } from './env.js';
@@ -275,7 +275,8 @@ function footUpdate(dt) {
   const fx = Math.sin(R.yaw), fz = Math.cos(R.yaw);
   let nx = R.x + fx * R.v * dt, nz = R.z + fz * R.v * dt;
   const hC = groundY(R.x, R.z), hN = groundY(nx, nz);
-  if (WATER - world.heightAt(nx, nz) > 0.6 || Math.abs(nx) > HALF - 14 || Math.abs(nz) > HALF - 14 || (hN - hC > 0.55 && R.air < hN - hC)) { nx = R.x; nz = R.z; if (WATER - world.heightAt(nx + fx, nz + fz) > 0.6) msgOnce('deep', 'Ott már túl mély a víz!'); }
+  const atEdge = Math.max(Math.abs(nx), Math.abs(nz)) > EDGE - 0.5;
+  if (WATER - world.heightAt(nx, nz) > 0.6 || atEdge || (hN - hC > 0.55 && R.air < hN - hC)) { nx = R.x; nz = R.z; if (atEdge) edgeMsg(); else if (WATER - world.heightAt(nx + fx, nz + fz) > 0.6) msgOnce('deep', 'Ott már túl mély a víz!'); }
   const p = { x: nx, z: nz }; world.resolve(p, 0.3, R.air, 'foot'); if (R.mode === 'foot') knock.resolveFoot(p, 0.3); nx = p.x; nz = p.z;
   R.x = nx; R.z = nz;
   if (R.vy !== 0 || R.air > 0) { R.vy -= 13 * dt; R.air += R.vy * dt; if (R.air <= 0) { R.air = 0; R.vy = 0; sound.step(world.surfaceAt(R.x, R.z), 1.2); } }
@@ -645,11 +646,13 @@ function drawMini() {
   ctx.fillStyle = '#e8402a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-9, 9); ctx.lineTo(-4, 0); ctx.lineTo(-9, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
-function toast(txt, cls = '') {
-  const t = document.createElement('div'); t.className = 'tst ' + cls; t.textContent = txt;
+function toast(txt, cls = '', html = false) {
+  const t = document.createElement('div'); t.className = 'tst ' + cls; if (html) t.innerHTML = txt; else t.textContent = txt;
   const box = $('toast'); box.appendChild(t); while (box.children.length > 3) box.removeChild(box.firstChild);
   setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 2600);
 }
+// a pálya széle: felirat behajtani tilos táblával
+function edgeMsg() { if ((R.msgCool.edge || -99) + 6 < time) { R.msgCool.edge = time; toast('<span class="noentry"></span>Ez a pálya széle!', 'edge', true); } }
 function msgOnce(key, txt, cool = 4, cls = '') { if ((R.msgCool[key] || -99) + cool < time) { R.msgCool[key] = time; toast(txt, cls); } }
 
 function updateHud() {
@@ -794,11 +797,12 @@ function carEvents(car, x0, z0, dt) {
     }
     if (e.type === 'bump') { sound.thud(); cam.shake = Math.min(0.4, 0.06 + e.v * 0.02); }
     if (e.type === 'deep') msgOnce('deep', 'Ott túl mély a víz!');
-    if (e.type === 'edge') msgOnce('edge', 'Itt a völgy széle, fordulj vissza!');
+    if (e.type === 'edge') { edgeMsg(); R.edgeT = time; }
     if (e.type === 'knock') { if (knT <= 0) { sound.knock(e.sound, e.v); knT = 0.08; } cam.shake = Math.max(cam.shake || 0, Math.min(0.25, 0.04 + e.v * 0.01)); if (!S.knocked) { S.knocked = 1; toast('Bumm! Ami feldőlt, később visszakerül a helyére.'); } }
   }
   // elakadás
-  R.stuck = Math.abs(car.thr) > 0.4 && car.speed < 0.6 && car.air === 0 ? R.stuck + dt : Math.max(0, R.stuck - dt * 2);
+  // a pálya szélén nem ragadt be, csak meg kell fordulni
+  R.stuck = Math.abs(car.thr) > 0.4 && car.speed < 0.6 && car.air === 0 && time - (R.edgeT || -99) > 1 ? R.stuck + dt : Math.max(0, R.stuck - dt * 2);
   // por, víz, kipufogó
   const sp = car.speed;
   if (car.air === 0 && sp > 3) for (const i of [2, 3]) {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from './geom.js';
 import { clamp, damp, wrapAngle, lerp } from './noise.js';
-import { WATER, HALF } from './world.js';
+import { WATER, HALF, EDGE } from './world.js';
 import { keep } from './util.js';
 
 // Járművek: monster truck, rendőrautó, tűzoltóautó, mentőautó, lánctalpas markoló.
@@ -230,7 +230,7 @@ export class Car {
     this.x += this.vx * h; this.z += this.vz * h;
     // mély víz, a világ széle
     const probeD = (D.cz || 0) + (vf >= 0 ? D.len / 2 : -D.len / 2), px = this.x + nfx * probeD, pz = this.z + nfz * probeD;
-    if (WATER - W.heightAt(px, pz) > D.deep || Math.abs(px) > HALF - 12 || Math.abs(pz) > HALF - 12) {
+    if (WATER - W.heightAt(px, pz) > D.deep || Math.max(Math.abs(px), Math.abs(pz)) > EDGE) {
       this.x = ox; this.z = oz; this.vx *= -0.1; this.vz *= -0.1;
       this.events.push({ type: WATER - W.heightAt(px, pz) > D.deep ? 'deep' : 'edge' });
     }

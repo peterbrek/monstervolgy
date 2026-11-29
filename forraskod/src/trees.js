@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mulberry32 } from './noise.js';
 import { hashF, jitter } from './lowpoly.js';
 
-// Low-poly fák: kúpokból álló fenyő, ikozaéder-lombos lombos fa, nyír és almafa.
+// Low-poly fák: kúpokból álló fenyő, ikozaéder-lombos lombos fa, nyír és almafa; alacsony bokor.
 // Csúcsszín laponként + "leaf" attribútum (0 = törzs/ág, 1 = lomb, 2 = gyümölcs) az évszakokhoz.
 
 function part(geo, colors, leaf, { vary = 0.09, seed = 1, jit = 0, pick } = {}) {
@@ -59,6 +59,17 @@ function decGeo(P = DEC) {
   return done(parts);
 }
 
+// bokor: néhány lapos lombgömb a földön (a járművek átmennek rajta)
+function bushGeo() {
+  const parts = [], r = mulberry32(91), greens = ['#4f8f38', '#5a9b3c', '#3f7f33', '#66a845'];
+  const cl = [[0.95, 0, 0.72, 0], [0.75, 0.75, 0.58, 0.3], [0.75, -0.7, 0.6, -0.25], [0.7, 0.2, 0.55, -0.8], [0.65, -0.3, 0.52, 0.8], [0.6, 0.1, 1.15, 0.1]];
+  cl.forEach(([R, cx, cy, cz], i) => {
+    const g = new THREE.IcosahedronGeometry(R, 0); g.scale(1, 0.8, 1); g.rotateY(r() * 6); g.translate(cx, cy, cz);
+    parts.push(part(g, greens, 1, { vary: 0.1, seed: 91 + i * 7, jit: R * 0.2, pick: (f, h, y) => new THREE.Color(greens[(i + Math.floor(h * 2)) % greens.length]).multiplyScalar(0.84 + Math.min(0.26, Math.max(0, (y - cy + R) / (2 * R)) * 0.3)) }));
+  });
+  return done(parts);
+}
+
 function conGeo() {
   const parts = [], r = mulberry32(77);
   // az alsó ágak lovasmagasság fölött kezdődnek, hogy át lehessen lovagolni a fák között
@@ -92,7 +103,7 @@ function treeMat(uTime) {
 
 export function makeTreeAssets(uTime) {
   return {
-    dec: decGeo(DEC), con: conGeo(), birch: decGeo(BIRCH), apple: decGeo(APPLE),
-    decMat: treeMat(uTime), conMat: treeMat(uTime), autMat: treeMat(uTime), birchMat: treeMat(uTime), appleMat: treeMat(uTime),
+    dec: decGeo(DEC), con: conGeo(), birch: decGeo(BIRCH), apple: decGeo(APPLE), bush: bushGeo(),
+    decMat: treeMat(uTime), conMat: treeMat(uTime), autMat: treeMat(uTime), birchMat: treeMat(uTime), appleMat: treeMat(uTime), bushMat: treeMat(uTime),
   };
 }
