@@ -1,6 +1,6 @@
 # Monstervölgy
 
-3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban pedig a rendőr-, a tűzoltó- és a mentőautót is vezetheti. Napszak és évszak is váltható.
+3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban a rendőr-, a tűzoltó- és a mentőautót, a vasútállomáson pedig a zöld szuperexpresszt is vezetheti. Napszak és évszak is váltható.
 
 Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telepítésre. A kezdőképernyőre téve az első betöltés után internet nélkül is működik.
 
@@ -47,7 +47,7 @@ A menüben az **Irányítás** pontban kétféle irányítás közül lehet vál
 | Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |
-| Gyors utazás | Menü (☰): Haza, Tereppálya, Ugratópark, Kerékfalva. Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
+| Gyors utazás | Menü (☰): Haza, Tereppálya, Ugratópark, Kerékfalva, Vasútállomás. Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
 | Napszak, évszak | Menü (☰): a 🌗 és az évszak gomb váltogat. |
 | Gépen | W A S D vagy a nyilak, E: sziréna, F: a középső gomb. |
 
