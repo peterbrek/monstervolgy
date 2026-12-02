@@ -341,6 +341,7 @@ function carStuck(car) { return Math.abs(car.pitch) > 0.85 || Math.abs(car.roll)
 function enterCar(car) {
   if (R.mode === 'drive') return;
   leaveHouse();
+  if (car.board) car.board(R.x, R.z); // vonat: a közelebbi vezetőfülkébe
   R.mode = 'drive'; R.car = car; R.pose = null; R.v = 0; R.thrS = 0;
   driver.attach(car.seat); driver.root.visible = true;
   cam.yaw = car.yaw + (car.D.camYaw || 0); cam.pitch = car.D.camPitch || 0.32; cam.user = 9; cam.zoom = 1;
@@ -352,7 +353,7 @@ function enterCar(car) {
     S.tut[key] = true;
     const sir = car.D.siren ? '<li>A <b>Sziréna</b> gombbal kapcsolod be és ki a szirénát és a villogót.</li>' : car === train ? '' : car.kind === 'digger' ? '<li>A <b>Markolás</b> gombra a markoló leengedi a kanalat, merít egy adag földet, felemeli és kiönti.</li><li>A lánctalpakkal helyben is meg tud fordulni.</li>' : '<li>Ha gyorsan mész, a kipufogóból tűz csap ki! 🔥 Az ugratókon a monster nagyokat repül.</li>';
     setTimeout(() => modal(`<h2>${ICO[car.kind]} ${car.D.name}</h2><ul>
-      ${car === train ? (ctlMode() === 'btn' ? '<li>A vonatot nem kell kormányozni, a sín viszi. A zöld <b>Gáz</b> pedállal mész, a piros <b>Hátra</b> pedál fékez, megállva lassan tolat.</li>' : '<li>A vonatot nem kell kormányozni, a sín viszi. Húzd az ujjad előre a gázhoz, hátra a fékhez; megállva hátrahúzva lassan tolat.</li>') + '<li>A sorompónál magától dudál, a sorompó lecsukódik.</li><li>A <b>Kerékfalva</b> megállóban a peron mellett állj meg!</li>' : ctlMode() === 'btn' ? '<li>A <b>◀ ▶</b> nyilakkal kanyarodsz, a zöld <b>Gáz</b> pedállal mész. A piros <b>Hátra</b> pedál fékez, megállva tolat.</li>' : '<li>Húzd az ujjad a képernyő jobb oldalán <b>arra, amerre menni szeretnél</b>. Minél jobban húzod, annál gyorsabb.</li><li><b>Lefelé</b> húzva <b>tolat</b>.</li>'}${sir}
+      ${car === train ? (ctlMode() === 'btn' ? '<li>A vonatot nem kell kormányozni, a sín viszi. A zöld <b>Gáz</b> pedállal mész, a piros <b>Hátra</b> pedál fékez, megállva lassan tolat.</li>' : '<li>A vonatot nem kell kormányozni, a sín viszi. Húzd az ujjad előre a gázhoz, hátra a fékhez; megállva hátrahúzva lassan tolat.</li>') + '<li>Mindkét végén van vezetőfülke: a másik végén szállj be, és arra mész tovább.</li><li>A sorompónál magától dudál, a sorompó lecsukódik.</li><li>A <b>Kerékfalva</b> megállóban a peron mellett állj meg!</li>' : ctlMode() === 'btn' ? '<li>A <b>◀ ▶</b> nyilakkal kanyarodsz, a zöld <b>Gáz</b> pedállal mész. A piros <b>Hátra</b> pedál fékez, megállva tolat.</li>' : '<li>Húzd az ujjad a képernyő jobb oldalán <b>arra, amerre menni szeretnél</b>. Minél jobban húzod, annál gyorsabb.</li><li><b>Lefelé</b> húzva <b>tolat</b>.</li>'}${sir}
       <li>Megállva a <b>Kiszállok</b> gombbal szállhatsz ki.</li></ul>
       <button class="big" data-close>Indulás!</button>`), 350);
   }
@@ -384,12 +385,14 @@ function teleport(where) {
   if (where === 'track') { const G = world.gates[0]; sp = { x: G.x - G.fx * 18, z: G.z - G.fz * 18, yaw: G.yaw }; }
   else sp = SPOTS[where];
   leaveHouse();
-  const car = R.mode === 'drive' ? R.car : monster;
+  let car = R.mode === 'drive' ? R.car : monster;
+  // a vonatból máshová utazva a vonat ott marad és magától lefékez, a versenyző a monsterbe ül át
+  if (car === train && where !== 'station') { const d = train.doorXZ(); goFoot(d.x, d.z, 0); car = monster; }
   if (car === train) sp = SPAWN.train;
   car.reset(sp.x, sp.z, sp.yaw); knock.resetAll();
   if (car === train) R.stnArr = true;
   if (R.mode !== 'drive') enterCar(car);
-  cam.yaw = sp.yaw; cam.user = 9; fadeFlash(0.6);
+  cam.yaw = car === train ? car.yaw : sp.yaw; cam.user = 9; fadeFlash(0.6);
 }
 
 // ---------- ház ----------
@@ -575,7 +578,7 @@ function helpModal() {
     <li><b>Tereppálya:</b> a START kapun áthajtva indul az idő. Menj át sorban az 1–5. zászlós kapun, aztán újra a célon.</li>
     <li><b>Ugratópark:</b> a ház mellett, nyugatra. Kis, közepes és óriás ugratók, asztalugrató, szakadékugrás.</li>
     <li><b>Aranycsillagok:</b> ${props.stars.length} darab van elrejtve. Némelyik a levegőben lebeg egy ugrató fölött.</li>
-    <li><b>Vonat:</b> a zöld szuperexpressz Kerékfalva megállójában vár (menü: Vasútállomás). Nem kell kormányozni: Gáz és Hátra pedál. Ahol az út keresztezi a sínt, a sorompó lecsukódik, ha jön a vonat.</li>
+    <li><b>Vonat:</b> a zöld szuperexpressz Kerékfalva megállójában vár (menü: Vasútállomás). Nem kell kormányozni: Gáz és Hátra pedál. Mindkét végén van vezetőfülke: a másik végén beszállva a másik irányba indul. Ha senki sem vezeti, magától megáll. Ahol az út keresztezi a sínt, a sorompó lecsukódik, ha jön a vonat.</li>
     <li><b>Markoló:</b> a ház mellett parkol. Lánctalpas, helyben is megfordul, a <b>Markolás</b> gombra földet merít és kiönti.</li>
     <li><b>Ház:</b> gyalog besétálhatsz a ház ajtaján. Leülhetsz, fürödhetsz, alhatsz reggelig, és ehetsz a hűtőből.</li>
     <li><b>Napszak, évszak:</b> a menüben váltható.</li>
@@ -742,7 +745,7 @@ function update(dt) {
     if (mine) carEvents(c, x0, z0, dt);
   }
   for (const c of cars) { c.setNight(env.night); c.updateLights(time); }
-  train.pref = onFoot ? { x: R.x, z: R.z } : null;
+  train.pref = onFoot ? { x: R.x, z: R.z } : null; train.driven = driving && R.car === train;
   railUpdate(dt, driving, onFoot);
   if (driving) { const c = R.car; R.x = c.x; R.z = c.z; R.yaw = c.yaw; R.v = c.speed; }
   input.tapA = false;

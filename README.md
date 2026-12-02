@@ -10,7 +10,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Autóversenyző** overálban és zárt, motoros bukósisakban (sötét plexi, áll-rész, csík a közepén). Megállva kiszáll, és gyalog sétál. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
 - **Markoló** a ház mellett: lánctalpas, sárga, fülkével. Helyben is meg tud fordulni, a **Markolás** gombra leengedi a kanalat, merít egy adag földet, felemeli és kiönti. Lassú, kb. 16 km/h-val megy.
 - **Vasút:** kb. 1,5 km-es körpálya a völgyben (talpfák, zúzottkő, két sín), a város, a tó és a strand körül. Az autók bárhol átmehetnek a síneken, kis huppanással.
-- **Vonat:** zöld, áramvonalas szuperexpressz (a LEGO 60337 mintájára): két vezérlőkocsi és egy középső kocsi, kanyarban kocsinként követik a sínt. Magától nem megy: csak akkor indul, ha a versenyző beül és elviszi, és ott marad, ahol kiszállt. Nem kell kormányozni, csak **Gáz** és **Hátra** (fék, megállva lassan tolat), kb. 100 km/h-ig gyorsul. Villanymotor-zúgás és sínillesztés-kattogás; a sorompó előtt magától dudál. Ha jármű áll a sínen, magától megáll előtte.
+- **Vonat:** zöld, áramvonalas szuperexpressz (a LEGO 60337 mintájára): két vezérlőkocsi és egy középső kocsi, kanyarban kocsinként követik a sínt. Magától nem megy: csak akkor indul, ha a versenyző beül és elviszi, és ott marad, ahol kiszállt. Mindkét végén van vezetőfülke: a versenyző abba ül be, amelyikhez közelebb áll, és arra indul a vonat. Ha senki sem vezeti (például a menüből hazautazott a versenyző), a vonat magától lefékez és megáll. Nem kell kormányozni, csak **Gáz** és **Hátra** (fék, megállva lassan tolat), kb. 100 km/h-ig gyorsul. Villanymotor-zúgás és sínillesztés-kattogás; a sorompó előtt magától dudál. Ha jármű áll a sínen, magától megáll előtte.
 - **Kerékfalva vasútállomás** a város északi szélén: nyitott peron (tető és épület nélkül) padokkal, oszlopos órával, lámpákkal és „Kerékfalva” táblákkal. Ha a vonat a peron mellett megáll: „Kerékfalva állomás” és ding-dong.
 - **Fénysorompó** ott, ahol a ház felől jövő országút keresztezi a sínt: ha jön a vonat, a két piros fény felváltva villog, szól a csengő, és lecsukódik a sorompó; utána felnyílik, és lassan villog a fehér fény. Csukott sorompónál az autó és a gyalogos sem mehet át („Jön a vonat, várj!”). Éjjel a vonatnak fényszórója és világító ablakai vannak.
 - **Ház:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
@@ -43,7 +43,7 @@ A menüben az **Irányítás** pontban kétféle irányítás közül lehet vál
 | Monster | Gyors menetnél tűz csap ki a kipufogóból. A levegőben a gáz az orrát emeli. |
 | Városi autók | **Sziréna** (be/ki). |
 | Markoló | **Markolás**: a kanál merít és kiönt. A lánctalpakkal helyben is fordul. |
-| Vonat | Nincs kormány: **Gáz** és **Hátra** (fék, megállva tolatás). A menüben **Vasútállomás**: odavisz a vonathoz; ha épp a vonatban ülsz, a vonatot teszi vissza a megállóba. |
+| Vonat | Nincs kormány: **Gáz** és **Hátra** (fék, megállva tolatás). A másik irányba a vonat másik végén beszállva lehet menni. A menüben **Vasútállomás**: odavisz a vonathoz; ha épp a vonatban ülsz, a vonatot teszi vissza a megállóba. |
 | Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |

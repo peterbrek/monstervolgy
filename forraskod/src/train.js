@@ -39,7 +39,7 @@ const B0 = { hw: 1.475, yb: 0.8, yw: 2.35, yt: 3.85, c: 0.42 };
 export class Train {
   constructor(scene, world, sp) {
     this.world = world; this.rail = world.rail; this.kind = 'train';
-    this.D = { name: 'Vonat', camDist: 19, camH: 4.2, camPitch: 0.3, camYaw: 0.45, wr: 0, L0: 0, vmax: 28, vrev: 7, len: 17, wid: 2.95, top: 4.3, step: 0, seat: [0.62, 1.2, 6.0], siren: null };
+    this.D = { name: 'Vonat', camDist: 15, camH: 3.4, wr: 0, L0: 0, vmax: 28, vrev: 7, len: 17, wid: 2.95, top: 4.3, step: 0, seat: [0.62, 1.2, 6.0], siren: null };
     this.VC = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.5, metalness: 0.12 });
     this.glass = new THREE.MeshBasicMaterial({ color: GLASS.clone(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
     // utastér ablakai: nappal sötétek, éjjel melegen világítanak (az Env kezeli)
@@ -49,10 +49,12 @@ export class Train {
     this.off = []; let o = 0;
     for (let i = 0; i < UNITS.length; i++) { if (i) o += UNITS[i - 1].len / 2 + GAP + UNITS[i].len / 2; this.off.push(o); }
     this.axles = []; this.units = UNITS.map((u, i) => this.buildUnit(scene, u, i));
-    this.root = this.units[0].root;
-    this.seat = new THREE.Group(); this.seat.position.set(...this.D.seat); this.root.add(this.seat);
+    // vezetőfülke mindkét végén: 0 = elöl, 2 = hátul (a hátsó kocsi teste meg van fordítva, így ugyanaz a helyi ülés jó)
+    this.seats = {};
+    for (const c of [0, 2]) { const g = new THREE.Group(); g.position.set(...this.D.seat); this.units[c].body.add(g); this.seats[c] = g; }
     this.boxes = this.units.map((u) => { const b = world.addBox(0, 0, 1.5, u.len / 2 + 0.25, 0, 4.2); b.veh = true; b.car = this; b.nocam = true; return b; });
-    this.box = this.boxes[0];
+    this.up = this.units.map(() => ({ x: 0, z: 0, y: 0, yaw: 0 }));
+    this.cab = 0; this.driven = false; this.root = this.units[0].root; this.seat = this.seats[0]; this.box = this.boxes[0];
     this.events = []; this.corners = []; this.siren = false; this.air = 0; this.vy = 0; this.thr = 0; this.pitch = 0; this.roll = 0;
     this.others = []; this.pref = null; this.blockT = 0; this.f = {}; this.g = {};
     this.reset(sp.x, sp.z, sp.yaw);
@@ -138,7 +140,25 @@ export class Train {
     this.s = this.wrap(s); this.v = 0; this.thr = 0; this.events = []; this.vx = this.vz = 0; this.vf = 0; this.speed = 0;
     this.pose(0);
   }
-  state() { return { x: +this.x.toFixed(2), z: +this.z.toFixed(2), yaw: +this.yaw.toFixed(3) }; }
+  state() { const u = this.up[0]; return { x: +u.x.toFixed(2), z: +u.z.toFixed(2), yaw: +u.yaw.toFixed(3) }; }
+  // melyik vezetőfülkéből vezetünk: a vezető előre-iránya a fülke orra felé mutat
+  setCab(c) {
+    if (c !== 0 && c !== 2) c = 0;
+    this.cab = c; this.root = this.units[c].root; this.seat = this.seats[c]; this.box = this.boxes[c];
+    this.pose(0);
+  }
+  sgn() { return this.cab === 2 ? -1 : 1; }
+  // beszálláskor a gyalogoshoz közelebbi fülke lesz a vezetőé
+  board(px, pz) {
+    let best = this.cab, bd = 1e9;
+    for (const c of [0, 2]) for (const d of this.doors(c)) { const dd = Math.hypot(d.x - px, d.z - pz); if (dd < bd) { bd = dd; best = c; } }
+    this.setCab(best);
+  }
+  // a fülke mögötti ajtók (két oldalt)
+  doors(c) {
+    const u = this.up[c], yaw = u.yaw + (c === 2 ? Math.PI : 0), lx = Math.cos(yaw), lz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), o = this.D.wid / 2 + 1.5, zz = 3.4;
+    return [1, -1].map((sd) => ({ x: u.x + lx * o * sd + fx * zz, z: u.z + lz * o * sd + fz * zz }));
+  }
   // a vonat végei a sín mentén (s) és a mozgás iránya a sín s-irányában
   span() { const a = this.s + this.dir * (UNITS[0].len / 2), b = this.s - this.dir * (this.off[2] + UNITS[2].len / 2); return this.dir > 0 ? { lo: this.wrap(b), len: a - b } : { lo: this.wrap(a), len: b - a }; }
   vs() { return this.dir * this.v; }
@@ -147,20 +167,28 @@ export class Train {
   clearance() { return 0; }
   // beszálló ajtó a vezetőfülke mögött: a gyalogoshoz közelebbi oldalon; kiszálláskor a megállóban a peron felé
   doorXZ() {
-    const lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw), f = this.fwd(), o = this.D.wid / 2 + 1.5, zz = 3.4;
-    const P = [1, -1].map((sd) => ({ x: this.x + lx * o * sd + f.x * zz, z: this.z + lz * o * sd + f.z * zz }));
-    if (this.pref) return Math.hypot(P[0].x - this.pref.x, P[0].z - this.pref.z) <= Math.hypot(P[1].x - this.pref.x, P[1].z - this.pref.z) ? P[0] : P[1];
+    if (this.pref) {
+      let best = null, bd = 1e9;
+      for (const c of [0, 2]) for (const d of this.doors(c)) { const dd = Math.hypot(d.x - this.pref.x, d.z - this.pref.z); if (dd < bd) { bd = dd; best = d; } }
+      return best;
+    }
+    const P = this.doors(this.cab);
     if (this.atStation()) return P[0].z > P[1].z ? P[0] : P[1];
     return P[0];
   }
-  atStation() { const S = STATION; return this.x > S.x0 + 6 && this.x < S.x1 - 6 && Math.abs(this.z - S.zc) < 3; }
+  // a megállóban áll, ha a középső kocsi a peron mellett van (a vonat két vége legfeljebb kicsit lóg túl)
+  atStation() { const S = STATION, m = this.up[1]; return m.x > S.x0 + 20 && m.x < S.x1 - 20 && Math.abs(m.z - S.zc) < 3; }
+  // a gyalogos a vonat bármelyik kocsija mellett van-e (a beszálláshoz)
+  near(px, pz, r) { for (const u of this.up) if (Math.hypot(px - u.x, pz - u.z) < r) return true; return false; }
 
   // ---------- mozgás ----------
   update(dt, ctrl) {
-    const D = this.D, L = this.rail.len;
-    let thr = ctrl.thr || 0; this.thr = thr;
+    const D = this.D, L = this.rail.len, sg = this.sgn();
+    let thr = this.driven ? ctrl.thr || 0 : 0; this.thr = thr;
+    // a gáz a vezető előre-irányában; a fizikai sebesség (v) az első kocsi orra felé pozitív
+    let thrP = sg * thr;
     // akadály a sínen (pl. ott hagyott autó): a vonat magától megáll előtte
-    const want = Math.abs(this.v) > 0.3 ? Math.sign(this.v) : Math.sign(thr);
+    const want = Math.abs(this.v) > 0.3 ? Math.sign(this.v) : Math.sign(thrP);
     let gap = 1e9;
     if (want) {
       const sp = this.span(), t = this.dir * want, lead = t > 0 ? sp.lo + sp.len : sp.lo;
@@ -176,16 +204,17 @@ export class Train {
       }
     }
     const vAllow = Math.sqrt(2 * 3.6 * Math.max(0, gap - 5));
-    if (Math.sign(thr) === want && gap < 6 && Math.abs(this.v) < 0.5) { thr = 0; this.v = 0; if (this.blockT <= 0) { this.events.push({ type: 'blocked' }); this.blockT = 4; } }
+    if (thrP && Math.sign(thrP) === want && gap < 6 && Math.abs(this.v) < 0.5) { thr = thrP = 0; this.v = 0; if (this.blockT <= 0) { this.events.push({ type: 'blocked' }); this.blockT = 4; } }
     this.blockT -= dt;
-    // gyorsítás, fékezés, tolatás
-    const v = this.v; let a = -Math.sign(v) * (0.04 + 0.0006 * v * v);
+    // gyorsítás, fékezés, tolatás – a vezető szemszögéből számolva
+    const v = sg * this.v; let a = -Math.sign(v) * (0.04 + 0.0006 * v * v);
+    if (!this.driven) a -= Math.sign(v) * 1.4; // vezető nélkül magától lefékez
     if (thr > 0) a += v < -0.1 ? 3.6 * thr : 2.0 * thr * clamp((D.vmax - v) / 6, 0, 1);
     else if (thr < 0) a += v > 0.1 ? 3.6 * thr : 1.1 * thr * clamp((D.vrev + v) / 3, 0, 1);
     let nv = v + a * dt;
-    if (v > 0 && nv < 0 && thr <= 0 && v > 0.1) nv = 0; if (v < 0 && nv > 0 && thr >= 0) nv = 0;
+    if (v > 0 && nv < 0 && thr <= 0) nv = 0; if (v < 0 && nv > 0 && thr >= 0) nv = 0;
     if (Math.abs(nv) > vAllow) nv = Math.sign(nv) * vAllow;
-    this.v = nv;
+    this.v = sg * nv;
     this.s = this.wrap(this.s + this.dir * this.v * dt);
     this.pose(dt);
   }
@@ -201,16 +230,17 @@ export class Train {
       const ya = Math.atan2(A.tx * this.dir, A.tz * this.dir), yb = Math.atan2(B.tx * this.dir, B.tz * this.dir);
       U.bogies[0].rotation.y = wrapA(ya - yaw); U.bogies[1].rotation.y = wrapA(yb - yaw);
       const bx = this.boxes[i]; bx.x = mx; bx.z = mz; bx.yaw = yaw; bx.c = Math.cos(yaw); bx.s = Math.sin(yaw);
-      if (i === 0) { this.x = mx; this.z = mz; this.y = my + RAIL_TOP; this.yaw = yaw; }
+      const P = this.up[i]; P.x = mx; P.z = mz; P.y = my + RAIL_TOP; P.yaw = yaw;
     }
+    const C = this.up[this.cab]; this.x = C.x; this.z = C.z; this.y = C.y; this.yaw = wrapA(C.yaw + (this.cab === 2 ? Math.PI : 0));
     for (const ax of this.axles) ax.rotation.x += this.v * dt / WR;
-    const f = this.fwd(); this.vx = f.x * this.v; this.vz = f.z * this.v; this.vf = this.v; this.speed = Math.abs(this.v);
+    const f = this.fwd(), vf = this.sgn() * this.v; this.vx = f.x * vf; this.vz = f.z * vf; this.vf = vf; this.speed = Math.abs(this.v);
     this.root.updateMatrixWorld(true);
   }
 
   // ---------- fények ----------
   setNight(n) {
-    const fw = this.v >= -0.05, [a, b] = this.lamps;
+    const fw = (Math.abs(this.v) > 0.05 ? Math.sign(this.v) : this.sgn()) > 0, [a, b] = this.lamps;
     a.head.emissiveIntensity = (fw ? 0.06 + n * 2.8 : 0.06); a.tail.emissiveIntensity = fw ? 0.2 : 0.3 + n * 1.6;
     b.head.emissiveIntensity = (fw ? 0.06 : 0.06 + n * 2.8); b.tail.emissiveIntensity = fw ? 0.3 + n * 1.6 : 0.2;
     this.glass.color.copy(GLASS).lerp(GLASS_N, Math.min(1, n));
