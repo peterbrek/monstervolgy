@@ -54,25 +54,13 @@ export class Railway {
   buildStation() {
     const S = STATION, W = this.world, k = new Kit(), gy = TOWN.y, ty = S.top;
     const cx = (S.x0 + S.x1) / 2, pl = S.x1 - S.x0, pd = S.pz1 - S.pz0, pzc = (S.pz0 + S.pz1) / 2;
-    // peron: beton, a szélén sárga figyelmeztető csík
-    k.box(pl, ty - gy + 0.3, pd, '#aca69b', cx, (ty + gy - 0.3) / 2, pzc);
-    k.box(pl, 0.06, pd - 0.3, '#cdc8be', cx, ty - 0.02, pzc + 0.15);
-    k.box(pl, 0.06, 0.3, '#e8e4db', cx, ty - 0.019, S.pz0 + 0.15);
-    k.box(pl, 0.02, 0.14, '#f2c33a', cx, ty + 0.012, S.pz0 + 0.55);
+    // peron: beton test, rajta burkolat és világos szegély; a rétegek nem fedik egymást (nincs villogás)
+    const t0 = ty - 0.06;
+    k.box(pl, t0 - (gy - 0.3), pd, '#aca69b', cx, (t0 + gy - 0.3) / 2, pzc);
+    k.box(pl, 0.06, pd - 0.35, '#cdc8be', cx, ty - 0.03, pzc + 0.175);
+    k.box(pl, 0.06, 0.35, '#e8e4db', cx, ty - 0.03, S.pz0 + 0.175);
+    k.box(pl - 0.4, 0.03, 0.14, '#f2c33a', cx, ty + 0.015, S.pz0 + 0.75);
     W.addBox(cx, pzc, pl / 2, pd / 2, 0, 0.7).only = 'car';
-    // tető oszlopokon
-    const tz = pzc + 0.4, tx0 = 130, tx1 = 200, th = ty + 3.4;
-    for (let x = tx0 + 5; x <= tx1 - 5; x += 10) { k.cyl(0.11, 0.13, th - ty, 7, '#2f5d3a', x, (th + ty) / 2, S.pz1 - 1.4); W.addCircle(x, S.pz1 - 1.4, 0.16, 99); }
-    k.box(tx1 - tx0, 0.2, 5.6, '#4f6270', (tx0 + tx1) / 2, th + 0.1, tz, 0.04);
-    k.box(tx1 - tx0, 0.32, 0.12, '#2f5d3a', (tx0 + tx1) / 2, th, tz - 2.8);
-    k.box(tx1 - tx0, 0.32, 0.12, '#2f5d3a', (tx0 + tx1) / 2, th + 0.22, tz + 2.8);
-    k.box(tx1 - tx0, 0.14, 0.3, '#2f5d3a', (tx0 + tx1) / 2, th - 0.12, S.pz1 - 1.4);
-    // lámpák a tető alatt (éjjel világítanak)
-    const lk = new Kit();
-    for (let x = tx0 + 10; x < tx1; x += 10) lk.box(1.4, 0.06, 0.22, '#ffffff', x, th - 0.05, tz - 0.9);
-    this.group.add(lk.mesh(this.lampMat));
-    this.lampSpots = [];
-    for (let x = tx0 + 10; x < tx1; x += 20) this.lampSpots.push({ x, z: tz - 0.9 });
     // padok a peronon, háttal a város felé
     const bench = (x) => {
       const z = S.pz1 - 2.6;
@@ -81,42 +69,36 @@ export class Railway {
       W.addBox(x, z, 0.88, 0.3, 0, 1.2).only = 'foot';
     };
     for (const x of [140, 152, 178, 190]) bench(x);
+    // lámpaoszlopok (éjjel világítanak)
+    const lk = new Kit(), lz = S.pz1 - 1.2, lh = ty + 4.2;
+    for (const x of [128, 146, 184, 202]) {
+      k.cyl(0.07, 0.09, lh - ty, 7, '#2f5d3a', x, (lh + ty) / 2, lz); W.addCircle(x, lz, 0.12, 99);
+      k.box(0.08, 0.08, 0.9, '#2f5d3a', x, lh - 0.04, lz - 0.45);
+      k.box(0.42, 0.12, 0.3, '#2f5d3a', x, lh - 0.06, lz - 0.85);
+      lk.box(0.34, 0.03, 0.22, '#ffffff', x, lh - 0.135, lz - 0.85);
+    }
+    this.group.add(lk.mesh(this.lampMat));
     // állomásnév-táblák két oszlopon, a sín felé fordítva
     for (const x of [122, 208]) {
       const tz2 = S.pz0 + 2.2, top = ty + 2.6;
       for (const s of [-1.5, 1.5]) { k.cyl(0.06, 0.06, top - ty + 0.3, 6, '#2f5d3a', x + s, (top + ty + 0.3) / 2, tz2); W.addCircle(x + s, tz2, 0.1, 99); }
       this.sign('Kerékfalva', x, top, tz2, 0.62);
     }
-    // óra a tető alatt, két oldalán számlap
+    // óra oszlopon a peron közepén, két oldalán számlap
     this.clock = [];
-    { const y = th - 0.75, x = 165, z = tz - 0.2;
-      k.box(0.08, 0.5, 0.08, '#2f5d3a', x, th - 0.3, z);
+    { const x = 165, z = pzc + 0.6, ph = ty + 3.0, y = ph + 0.42;
+      k.cyl(0.08, 0.1, ph - ty, 7, '#2f5d3a', x, (ph + ty) / 2, z); W.addCircle(x, z, 0.14, 99);
       for (const sd of [-1, 1]) {
         k.cyl(0.38, 0.38, 0.06, 18, '#2b2d33', x, y, z + sd * 0.05, Math.PI / 2); k.cyl(0.33, 0.33, 0.02, 18, '#f7f5ef', x, y, z + sd * 0.085, Math.PI / 2);
         const hg = new THREE.Group(); hg.position.set(x, y, z + sd * 0.1); hg.rotation.y = sd > 0 ? 0 : Math.PI; this.group.add(hg);
         const mk = (len, w, c) => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.015), new THREE.MeshBasicMaterial({ color: c })); m.position.y = len / 2 - 0.04; g.add(m); hg.add(g); return g; };
         this.clock.push({ h: mk(0.2, 0.035, '#1c1d20'), m: mk(0.29, 0.022, '#1c1d20') });
       }
+      k.box(0.12, 0.42 - 0.38, 0.12, '#2f5d3a', x, ph + 0.02, z);
     }
-    // állomásépület: krémszínű falak, piros nyeregtető, ablakok, ajtók, név a peron és a város felé
-    { const x0 = S.bx0, x1 = S.bx1, z0 = S.bz0, z1 = S.bz1, h = 3.6, bxc = (x0 + x1) / 2, bzc = (z0 + z1) / 2, bw = x1 - x0, bd = z1 - z0;
-      k.box(bw + 0.2, 0.45, bd + 0.2, '#a99d8a', bxc, gy + 0.2, bzc);
-      k.box(bw, h, bd, '#efe1c3', bxc, gy + h / 2, bzc);
-      k.side([[z0 - 0.01, gy + h], [z1 + 0.01, gy + h], [bzc, gy + h + 1.9]], bw, '#efe1c3', x1);
-      const rl = Math.hypot(bd / 2 + 0.7, 2.05), ra = Math.atan2(2.05, bd / 2 + 0.7);
-      for (const sd of [-1, 1]) k.box(bw + 1.0, 0.18, rl, '#b5462f', bxc, gy + h + 0.95, bzc + sd * (bd / 4 + 0.35), sd * ra);
-      k.box(bw + 1.0, 0.16, 0.3, '#8f3524', bxc, gy + h + 1.98, bzc);
-      for (const sd of [-1, 1]) {
-        const fz = sd > 0 ? z1 + 0.03 : z0 - 0.03;
-        for (let x = x0 + 3; x < x1 - 2; x += 4) { if (Math.abs(x - bxc) < 2.5) continue; k.box(1.3, 1.5, 0.08, '#3d5363', x, gy + 1.95, fz); k.box(1.5, 0.12, 0.14, '#ffffff', x, gy + 1.15, fz); }
-        k.box(1.6, 2.4, 0.08, '#6b4a2e', bxc, gy + 1.2, fz); k.box(1.9, 0.14, 0.16, '#ffffff', bxc, gy + 2.45, fz);
-        this.sign('Kerékfalva', bxc, gy + 3.05, fz + sd * 0.03, 0.5, sd > 0 ? 0 : Math.PI, true);
-      }
-      W.addBox(bxc, bzc, bw / 2 + 0.1, bd / 2 + 0.1, 0, 99);
-      // tér az épület előtt (a város felé)
-      k.box(56, 0.06, 12.5, '#c7c2b8', bxc, gy + 0.03, (z1 + TOWN.z0) / 2 + 0.25);
-    }
-    const sm = k.mesh(this.VC); sm.castShadow = true; this.group.add(sm);
+    // járda a város felől a peronhoz
+    k.box(56, 0.06, TOWN.z0 - S.pz1 + 0.44, '#c7c2b8', cx, gy + 0.03, (S.pz1 + TOWN.z0) / 2 + 0.24);
+    const sm = k.mesh(this.VC); sm.castShadow = true; sm.receiveShadow = true; this.group.add(sm);
   }
   // kétoldalú felirat (vagy egyoldalú, ha a falon van)
   sign(text, x, y, z, h, ry = 0, oneSided = false) {

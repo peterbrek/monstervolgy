@@ -34,7 +34,7 @@ export const SPAWN = {
 // vasút: lekerekített sarkú kör a völgyben (sarok x, z, ív sugara); a városon kívül keresztezi az utat (sorompó)
 const RAIL_POLY = [[-12, -220, 55], [318, -220, 55], [318, 262, 70], [-12, 262, 60]];
 // megálló a város északi szélén: peron a sín déli oldalán, mögötte állomásépület és tér
-export const STATION = { x0: 115, x1: 215, zc: -220, pz0: -218.25, pz1: -210, top: TOWN.y + 0.5, bx0: 150, bx1: 180, bz0: -210, bz1: -202 };
+export const STATION = { x0: 115, x1: 215, zc: -220, pz0: -218.25, pz1: -210, top: TOWN.y + 0.5 };
 const STN_FLAT = { x0: 92, x1: 238, z0: -230, z1: -186 };
 export const RAIL_TOP = 0.6; // a sínkorona a sínprofil fölött
 function filletLoop(P, step = 3) {
