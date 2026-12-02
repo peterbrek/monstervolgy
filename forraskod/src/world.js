@@ -7,7 +7,7 @@ import { makeTreeAssets } from './trees.js';
 export const SIZE = 800, HALF = 400, SEG = 320, CELL = SIZE / SEG, G = SEG + 1;
 export const WATER = -1.1;
 // a pálya széle: innen kezdődnek a hegyek; a jármű és a gyalogos eddig mehet (a hegyre nem tud felmenni)
-export const EDGE = 336, MOUNT0 = 326;
+export const EDGE = 358, MOUNT0 = 348;
 export const SUN_DIR = new THREE.Vector3(0.55, 0.64, 0.42).normalize();
 export const HOME = { x: -60, z: 62, r: 44 };
 export const HOUSE = { x: -74, z: 52 };

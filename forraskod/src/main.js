@@ -660,19 +660,23 @@ function openBigMap() {
   mapMarkers(ctx, toS, true);
   const [px, py] = toS(R.x, R.z);
   ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(Math.cos(R.yaw), Math.sin(R.yaw)));
-  ctx.fillStyle = '#e8402a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, 10); ctx.lineTo(-5, 0); ctx.lineTo(-10, -10); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = '#e8402a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(-15, 15); ctx.lineTo(-7.5, 0); ctx.lineTo(-15, -15); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   $('bigmap').classList.remove('hide');
 }
 function drawMini() {
   const c = $('mini'), ctx = c.getContext('2d'), W = c.width;
   ctx.save(); ctx.clearRect(0, 0, W, W); ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2, 0, TAU); ctx.clip();
   const view = R.mode === 'drive' ? 260 : 170, sc = mapCanvas.width / SIZE, k = W / view;
-  ctx.drawImage(mapCanvas, (R.x + HALF) * sc - view / 2 * sc, (R.z + HALF) * sc - view / 2 * sc, view * sc, view * sc, 0, 0, W, W);
+  // a térkép szélén a forrás-téglalapot magunk vágjuk le (különben az iPhone Safari elcsúsztatva rajzolja)
+  { const MW = mapCanvas.width, sw = view * sc, sx = (R.x + HALF) * sc - sw / 2, sy = (R.z + HALF) * sc - sw / 2;
+    const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(MW, sx + sw), y1 = Math.min(MW, sy + sw);
+    ctx.fillStyle = '#d9dde0'; ctx.fillRect(0, 0, W, W);
+    if (x1 > x0 && y1 > y0) ctx.drawImage(mapCanvas, x0, y0, x1 - x0, y1 - y0, (x0 - sx) / sw * W, (y0 - sy) / sw * W, (x1 - x0) / sw * W, (y1 - y0) / sw * W); }
   const toS = (x, z) => [W / 2 + (x - R.x) * k, W / 2 + (z - R.z) * k];
   mapMarkers(ctx, toS, false);
   if (R.course.active) { const G = world.gates[R.course.next % world.gates.length]; let [sx, sy] = toS(G.x, G.z); const dx = sx - W / 2, dy = sy - W / 2, d = Math.hypot(dx, dy); if (d > W / 2 - 10) { sx = W / 2 + dx / d * (W / 2 - 10); sy = W / 2 + dy / d * (W / 2 - 10); } ctx.fillStyle = '#ff8a2a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, TAU); ctx.fill(); ctx.stroke(); }
   ctx.translate(W / 2, W / 2); ctx.rotate(Math.atan2(Math.cos(R.yaw), Math.sin(R.yaw)));
-  ctx.fillStyle = '#e8402a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-9, 9); ctx.lineTo(-4, 0); ctx.lineTo(-9, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8402a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(21, 0); ctx.lineTo(-13.5, 13.5); ctx.lineTo(-6, 0); ctx.lineTo(-13.5, -13.5); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 function toast(txt, cls = '', html = false) {

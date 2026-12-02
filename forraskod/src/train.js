@@ -209,8 +209,8 @@ export class Train {
     // gyorsítás, fékezés, tolatás – a vezető szemszögéből számolva
     const v = sg * this.v; let a = -Math.sign(v) * (0.04 + 0.0006 * v * v);
     if (!this.driven) a -= Math.sign(v) * 1.4; // vezető nélkül magától lefékez
-    if (thr > 0) a += v < -0.1 ? 3.6 * thr : 2.4 * thr * clamp((D.vmax - v) / 6, 0, 1);
-    else if (thr < 0) a += v > 0.1 ? 3.6 * thr : 1.1 * thr * clamp((D.vrev + v) / 3, 0, 1);
+    if (thr > 0) a += v < -0.1 ? 6.5 * thr : 2.4 * thr * clamp((D.vmax - v) / 6, 0, 1);
+    else if (thr < 0) a += v > 0.1 ? 6.5 * thr : 1.1 * thr * clamp((D.vrev + v) / 3, 0, 1);
     let nv = v + a * dt;
     if (v > 0 && nv < 0 && thr <= 0) nv = 0; if (v < 0 && nv > 0 && thr >= 0) nv = 0;
     if (Math.abs(nv) > vAllow) nv = Math.sign(nv) * vAllow;
