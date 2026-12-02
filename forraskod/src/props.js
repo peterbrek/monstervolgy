@@ -159,7 +159,7 @@ export class Props {
       at(W.hillTop.x + 7, W.hillTop.z + 4, 1.4), at(W.hillTop.x - 40, W.hillTop.z + 38, 1.4), at(W.hillTop.x + 50, W.hillTop.z + 30, 1.4),
       // tó, sziklák, rétek, erdők
       at(176, 104, 1.4), at(150, 105, 1.4), at(REG.rocks.x, REG.rocks.z, 1.6), at(REG.rocks.x - 30, REG.rocks.z + 25, 1.6),
-      at(-10, 166, 1.4), at(92, 30, 1.4), at(264, 20, 1.4), at(-110, 10, 1.4), at(30, 200, 1.4), at(-260, 140, 1.4), at(-90, -60, 1.4),
+      at(-44, 166, 1.4), at(92, 30, 1.4), at(264, 20, 1.4), at(-110, 10, 1.4), at(30, 200, 1.4), at(-260, 140, 1.4), at(-90, -60, 1.4),
     ].filter((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) < EDGE - 8);
     this.stars = list.map((p, i) => ({ id: i, ...p, taken: false }));
     const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.32 : 0.75; if (i) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }

@@ -29,7 +29,30 @@ export const SPAWN = {
   fire: { x: 250, z: -67, yaw: 0 },
   ambulance: { x: 130, z: -126, yaw: 0 },
   digger: { x: -51, z: 50, yaw: 0 },
+  train: { x: 190, z: -220, yaw: Math.PI / 2 },
 };
+// vasút: lekerekített sarkú kör a völgyben (sarok x, z, ív sugara); a városon kívül keresztezi az utat (sorompó)
+const RAIL_POLY = [[-12, -220, 55], [318, -220, 55], [318, 262, 70], [-12, 262, 60]];
+// megálló a város északi szélén: peron a sín déli oldalán, mögötte állomásépület és tér
+export const STATION = { x0: 115, x1: 215, zc: -220, pz0: -218.25, pz1: -210, top: TOWN.y + 0.5, bx0: 150, bx1: 180, bz0: -210, bz1: -202 };
+const STN_FLAT = { x0: 92, x1: 238, z0: -230, z1: -186 };
+export const RAIL_TOP = 0.6; // a sínkorona a sínprofil fölött
+function filletLoop(P, step = 3) {
+  const out = [], n = P.length;
+  for (let i = 0; i < n; i++) {
+    const [x, z, r] = P[i], [px, pz] = P[(i + n - 1) % n], [nx, nz] = P[(i + 1) % n];
+    const l1 = Math.hypot(x - px, z - pz), l2 = Math.hypot(nx - x, nz - z), d1 = [(x - px) / l1, (z - pz) / l1], d2 = [(nx - x) / l2, (nz - z) / l2];
+    const cx = x - d1[0] * r + d2[0] * r, cz = z - d1[1] * r + d2[1] * r;
+    const a0 = Math.atan2(-d2[1], -d2[0]), a1 = Math.atan2(d1[1], d1[0]);
+    let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    const na = Math.max(3, Math.ceil(Math.abs(da) * r / step));
+    for (let k = 0; k <= na; k++) { const a = a0 + da * k / na; out.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); }
+    const [qx, qz, qr] = P[(i + 1) % n], ex = x + d2[0] * r, ez = z + d2[1] * r, sx = qx - d2[0] * qr, sz = qz - d2[1] * qr;
+    const L = Math.hypot(sx - ex, sz - ez), ns = Math.floor(L / step);
+    for (let k = 1; k < ns; k++) out.push([ex + (sx - ex) * k / ns, ez + (sz - ez) * k / ns]);
+  }
+  return out;
+}
 export const WORLD_VERSION = 1;
 const ROAD_A = [[-51, 74], [-50, 86], [-22, 90], [6, 78], [24, 46], [34, 10], [40, -20]];
 const ROAD_B = [[160, -20], [161, 12], [168, 52], [176, 84]];
@@ -98,6 +121,14 @@ class Ribbon {
   profAt(s) { const f = s / this.step, i = Math.floor(f), t = f - i; const a = this.prof[this.closed ? ((i % this.n) + this.n) % this.n : clamp(i, 0, this.n - 1)], b = this.prof[this.closed ? (((i + 1) % this.n) + this.n) % this.n : clamp(i + 1, 0, this.n - 1)]; return a + (b - a) * t; }
   pointAt(s) { const u = this.closed ? (((s / this.len) % 1) + 1) % 1 : clamp(s / this.len, 0, 1); return this.curve.getPointAt(u); }
   tangentAt(s) { const u = this.closed ? (((s / this.len) % 1) + 1) % 1 : clamp(s / this.len, 0, 1); return this.curve.getTangentAt(u); }
+  // pozíció, profil-magasság és irány (érintő) az s pontban, a sűrű pontok között lineárisan
+  frameAt(s, o = {}) {
+    const n = this.n, f = s / this.step, i = Math.floor(f), t = f - i;
+    const A = this.P(i), B = this.P(i + 1), A0 = this.P(i - 1), B1 = this.P(i + 2);
+    o.x = A.x + (B.x - A.x) * t; o.z = A.z + (B.z - A.z) * t; o.y = this.profAt(s);
+    const tx = (B.x - A0.x) * (1 - t) + (B1.x - A.x) * t, tz = (B.z - A0.z) * (1 - t) + (B1.z - A.z) * t, l = Math.hypot(tx, tz) || 1;
+    o.tx = tx / l; o.tz = tz / l; void n; return o;
+  }
   smoothProfile(fn, win) {
     const raw = this.pts.map((p) => fn(p.x, p.z)), n = this.n, w = Math.max(1, Math.round(win / this.step));
     for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = -w; k <= w; k++) { const j = this.closed ? ((i + k) % n + n) % n : clamp(i + k, 0, n - 1); s += raw[j]; c++; } this.prof[i] = s / c; }
@@ -150,6 +181,16 @@ export class World {
     const base = (x, z) => this.baseHeight(x, z);
     this.roadA.smoothProfile(base, 18); this.roadB.smoothProfile(base, 18); this.trail.smoothProfile(base, 10);
     this.track.smoothProfile(base, 26);
+    // vasút: hosszú ablakkal simított profil (enyhe emelkedők), a megállóban vízszintes, a város szintjén
+    this.rail = new Ribbon(filletLoop(RAIL_POLY), true, 18);
+    this.rail.smoothProfile(base, 60);
+    { const R = this.rail; for (let i = 0; i < R.n; i++) { const p = R.pts[i]; R.prof[i] = Math.max(WATER + 1.5, lerp(R.prof[i], TOWN.y, rectMask(p.x, p.z, STN_FLAT, 50))); } }
+    // a sorompós átkelő: ahol a vasút keresztezi a ház felé vezető utat; az út profilja ott a sínhez igazodik
+    { const R = this.rail, A = this.roadA; let best = null;
+      for (let i = 0; i < R.n; i++) { const p = R.pts[i], q = A.near(p.x, p.z); if (q && (!best || q.d < best.d)) best = { d: q.d, s: i * R.step, rs: q.s }; }
+      const f = R.frameAt(best.s), ra = A.frameAt(best.rs);
+      this.xing = { s: best.s, rs: best.rs, x: f.x, z: f.z, y: f.y, tx: f.tx, tz: f.tz, rtx: ra.tx, rtz: ra.tz };
+      for (let i = 0; i < A.n; i++) { const ds = Math.abs(i * A.step - best.rs); if (ds < 30) A.prof[i] = lerp(f.y, A.prof[i], smoothstep(6, 30, ds)); } }
     // a pálya elemei (méterben a rajttól)
     const L = this.track.len; this.trackLen = L;
     this.whoops = { s0: L * 0.43, s1: L * 0.43 + 44, lam: 8, A: 0.55 };
@@ -157,6 +198,7 @@ export class World {
   }
   roadDist(x, z) { return Math.min(this.roadA.field.at(x, z), this.roadB.field.at(x, z)); }
   trackDist(x, z) { return this.track.field.at(x, z); }
+  railDist(x, z) { return this.rail.field.at(x, z); }
   trailDist(x, z) { return this.trail.field.at(x, z); }
 
   baseHeight(x, z) {
@@ -203,6 +245,14 @@ export class World {
       const berm = 0.55 * Math.max(0, 1 - Math.abs(q.d - (TRACK_HW + 1.6)) / 1.6);
       h = lerp(p + berm, h, smoothstep(TRACK_HW + 2.5, TRACK_HW + 10, q.d));
     }
+    const qr = this.rail.near(x, z);
+    if (qr && qr.d < 16) {
+      const p = this.rail.profAt(qr.s);
+      h = lerp(p, h, smoothstep(3.4, 15, qr.d));
+      const X = this.xing;
+      if (X && Math.abs(qr.s - X.s) < 30) { const rq = this.roadA.near(x, z); if (rq && rq.d < RW + 2) h = Math.max(h, p + 0.5 * (1 - smoothstep(2.5, 9, qr.d)) * (1 - smoothstep(RW, RW + 2, rq.d))); }
+    }
+    h = lerp(h, TOWN.y, rectMask(x, z, STN_FLAT, 16));
     return h;
   }
 
@@ -241,6 +291,15 @@ export class World {
     let h = this.heightAt(x, z);
     if (x > TOWN.x0 && x < TOWN.x1 && z > TOWN.z0 && z < TOWN.z1) h = this.onStreet(x, z) ? Math.max(h, TOWN.y + 0.02) : Math.max(h, TOWN.y + CURB);
     for (const r of this.ramps) { const rh = rampHeight(r, x, z); if (rh > 0 && r.base + rh > h) h = r.base + rh; }
+    if (this.rail.field.at(x, z) < 2.7) {
+      const qr = this.rail.near(x, z);
+      if (qr && qr.d < 2.7) {
+        let b = 0.42 * (1 - smoothstep(1.8, 2.7, qr.d));
+        if (Math.abs(qr.s - this.xing.s) < 12 && this.roadA.field.at(x, z) < RW + 0.6) b = 0.55;
+        h = Math.max(h, this.rail.profAt(qr.s) + b);
+      }
+    }
+    const S = STATION; if (x > S.x0 && x < S.x1 && z > S.pz0 && z < S.pz1) h = Math.max(h, S.top);
     return h;
   }
   onRamp(x, z) { for (const r of this.ramps) if (rampHeight(r, x, z) > 0.05) return r; return null; }
@@ -250,7 +309,8 @@ export class World {
     if (h < WATER - 0.05) return 'water';
     if (Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z) < 7.5 && h < this.puddlePos.y - 0.05) return 'water';
     if (this.roadDist(x, z) < RW) return 'asphalt';
-    if (this.trackDist(x, z) < TRACK_HW + 0.5 || this.trailDist(x, z) < 3 || this.onRamp(x, z)) return 'dirt';
+    if (this.trackDist(x, z) < TRACK_HW + 0.5 || this.trailDist(x, z) < 3 || this.onRamp(x, z) || this.railDist(x, z) < 2.5) return 'dirt';
+    if (inRect(x, z, STN_FLAT, -4)) return 'pave';
     if (h < WATER + 0.8) return 'sand';
     if (inRect(x, z, JUMPPARK)) return 'dirt';
     return 'grass';
@@ -267,6 +327,8 @@ export class World {
     f *= smoothstep(TRACK_HW + 4, TRACK_HW + 16, this.trackDist(x, z));
     f *= smoothstep(RW + 3, RW + 12, this.roadDist(x, z));
     f *= smoothstep(3, 9, this.trailDist(x, z));
+    f *= smoothstep(6, 18, this.railDist(x, z));
+    f *= 1 - rectMask(x, z, STN_FLAT, 12);
     return f;
   }
 
@@ -287,6 +349,8 @@ export class World {
     const td = this.trackDist(x, z);
     if (td < TRACK_HW + 4) out.lerp(n1 > 0.45 ? COL.dirt : COL.dirt2, 1 - smoothstep(TRACK_HW - 0.5, TRACK_HW + 3.5, td));
     const tr = this.trailDist(x, z); if (tr < 5) out.lerp(COL.dirtL, (1 - smoothstep(2, 4.5, tr)) * 0.9);
+    const rl = this.railDist(x, z); if (rl < 5) out.lerp(COL.gravel, (1 - smoothstep(2.4, 4.6, rl)) * 0.75);
+    if (inRect(x, z, STN_FLAT, 2)) out.lerp(COL.town, rectMask(x, z, STN_FLAT, 6) * 0.85);
     const rd = this.roadDist(x, z); if (rd < RW + 3) out.lerp(COL.gravel, (1 - smoothstep(RW, RW + 2.5, rd)) * 0.8);
     if (Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z) < 11) out.lerp(COL.mud, (1 - smoothstep(6, 11, Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z))) * 0.8);
     return out;
@@ -310,6 +374,8 @@ export class World {
       d *= smoothstep(TRACK_HW + 1, TRACK_HW + 4, this.trackDist(x, z));
       d *= smoothstep(RW + 0.5, RW + 2.5, this.roadDist(x, z));
       d *= smoothstep(2.5, 4, this.trailDist(x, z));
+      d *= smoothstep(2.6, 5, this.railDist(x, z));
+      if (inRect(x, z, STN_FLAT, -2)) d = 0;
       if (inRect(x, z, TOWN, 1) || inRect(x, z, JUMPPARK, 1)) d = 0;
       if (Math.abs(x - HOUSE.x) < 9 && Math.abs(z - HOUSE.z) < 9) d = 0;
       if (Math.abs(x - GARAGE.x) < 9 && z > GARAGE.z - 10 && z < GARAGE.z + 26) d = 0;
@@ -421,7 +487,7 @@ export class World {
     this.addRamp({ type: 'mound', x: -190, z: 46, Rm: 6, H: 1.4, base: 0 });
     this.addRamp({ type: 'mound', x: -178, z: 52, Rm: 6, H: 1.4, base: 0 });
     // néhány ugrató a mezőn és a domb lábánál
-    this.addRamp({ type: 'kicker', x: -10, z: 150, yaw: S, w: 3.5, H: 1.8, L: 7 });
+    this.addRamp({ type: 'kicker', x: -44, z: 150, yaw: S, w: 3.5, H: 1.8, L: 7 });
     this.addRamp({ type: 'mound', x: 92, z: 30, Rm: 9, H: 2.6 });
     this.addRamp({ type: 'kicker', x: 250, z: 20, yaw: E, w: 3.5, H: 2.0, L: 7 });
     // gyűjtött rámpa-háló
@@ -606,6 +672,7 @@ export class World {
     const rnd = mulberry32(99);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const blocked = (x, z, r) => this.roadDist(x, z) < RW + 3 + r || this.trackDist(x, z) < TRACK_HW + 4 + r || this.trailDist(x, z) < 4 + r ||
+      this.railDist(x, z) < 6 + r || inRect(x, z, STN_FLAT, 4 + r) ||
       inRect(x, z, TOWN, 6) || inRect(x, z, JUMPPARK, 5) || dist(x, z, HOME) < HOME.r + 2 || dist(x, z, LAKE) < LAKE.r + 4 ||
       Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4 || dist(x, z, this.hillTop) < 14 || this.onRamp(x, z) ||
       Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z) < 12;
@@ -655,8 +722,9 @@ export class World {
       }
     }
     // néhány fa az otthon körül
-    for (const [x, z] of [[-96, 40], [-92, 78], [-30, 36], [-26, 96], [-100, 96], [-60, 104], [-12, 60], [-84, 22]]) addTree(x, z, rnd() < 0.3 ? 'con' : 'dec', 0.9 + rnd() * 0.4);
-    for (const t of extra) addTree(t.x, t.z, t.type || 'dec', t.s || 0.85, t.y);
+    const free = (x, z) => this.railDist(x, z) > 7 && !inRect(x, z, STN_FLAT, 3);
+    for (const [x, z] of [[-96, 40], [-92, 78], [-30, 36], [-26, 96], [-100, 96], [-60, 104], [-28, 60], [-84, 22]]) if (free(x, z)) addTree(x, z, rnd() < 0.3 ? 'con' : 'dec', 0.9 + rnd() * 0.4);
+    for (const t of extra) if (free(t.x, t.z)) addTree(t.x, t.z, t.type || 'dec', t.s || 0.85, t.y);
     this.chunks = [];
     for (let i = 0; i < chunks.length; i++) {
       const c = chunks[i];
@@ -717,7 +785,7 @@ export class World {
   segmentHit(ax, az, bx, bz, y, pad = 0.2, skip = null) {
     let best = 1; const mx = Math.min(ax, bx), Mx = Math.max(ax, bx), mz = Math.min(az, bz), Mz = Math.max(az, bz);
     for (const b of this.boxes) {
-      if (b.only || b.h + 0.05 < y || b === skip) continue;
+      if (b.only || b.off || b.nocam || b.h + 0.05 < y || b === skip) continue;
       if (b.x + b.br + pad < mx || b.x - b.br - pad > Mx || b.z + b.br + pad < mz || b.z - b.br - pad > Mz) continue;
       const tl = (px, pz) => { const dx = px - b.x, dz = pz - b.z; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
       const [a0, f0] = tl(ax, az), [a1, f1] = tl(bx, bz);
@@ -742,7 +810,7 @@ export class World {
       }
     }
     for (const b of this.boxes) {
-      if (b === skip) continue;
+      if (b === skip || b.off) continue;
       const dx = p.x - b.x, dz = p.z - b.z;
       if (Math.abs(dx) > b.br + r || Math.abs(dz) > b.br + r) continue;
       if (b.only && b.only !== who) continue;
@@ -777,12 +845,19 @@ export class World {
       if (this.inTown(x, z)) { r = 0.62; g = 0.64; b = 0.6; if (this.onStreet(x, z)) { r = 0.28; g = 0.29; b = 0.31; } }
       if (this.roadDist(x, z) < RW) { r = 0.28; g = 0.29; b = 0.31; }
       if (this.onRamp(x, z)) { r = 0.85; g = 0.45; b = 0.2; }
+      if (x > STATION.x0 && x < STATION.x1 && z > STATION.pz0 && z < STATION.pz1) { r = 0.78; g = 0.77; b = 0.74; }
+      { const rd = this.railDist(x, z); if (rd < 2.2) { r = 0.3; g = 0.24; b = 0.2; } }
       const shade = clamp(1 + (this.heightAt(x - 2, z - 2) - h) * 0.12, 0.65, 1.35);
       const k = (j * size + i) * 4;
       img.data[k] = Math.pow(clamp(r * shade, 0, 1), 1 / 2.2) * 255; img.data[k + 1] = Math.pow(clamp(g * shade, 0, 1), 1 / 2.2) * 255;
       img.data[k + 2] = Math.pow(clamp(b * shade, 0, 1), 1 / 2.2) * 255; img.data[k + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
+    // vasút: sötét vonal fehér szaggatással (térképjel)
+    { const R = this.rail, k = size / SIZE, P = (x) => (x + HALF) * k; ctx.beginPath();
+      for (let i = 0; i <= R.n; i++) { const q = R.pts[i % R.n]; i ? ctx.lineTo(P(q.x), P(q.z)) : ctx.moveTo(P(q.x), P(q.z)); }
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a3330'; ctx.lineWidth = Math.max(2.5, 3.2 * k); ctx.setLineDash([]); ctx.stroke();
+      ctx.strokeStyle = '#f4f1ea'; ctx.lineWidth = Math.max(1.2, 1.4 * k); ctx.setLineDash([5 * k * 1.6, 5 * k * 1.6]); ctx.stroke(); ctx.setLineDash([]); }
     return cv;
   }
 }

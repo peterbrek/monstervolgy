@@ -9,6 +9,10 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Monster truck** óriáskerekekkel, rugózással és négykerék-kormányzással. Ugratókon elrugaszkodik, a levegőben repül, landoláskor nagyot huppan. Ha gyorsan megy, a két kipufogójából **tűz csap ki**. A színe (zöld, narancs, kék, piros, lila, sárga) és a neve (az oldalán lángok között) választható.
 - **Autóversenyző** overálban és zárt, motoros bukósisakban (sötét plexi, áll-rész, csík a közepén). Megállva kiszáll, és gyalog sétál. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
 - **Markoló** a ház mellett: lánctalpas, sárga, fülkével. Helyben is meg tud fordulni, a **Markolás** gombra leengedi a kanalat, merít egy adag földet, felemeli és kiönti. Lassú, kb. 16 km/h-val megy.
+- **Vasút:** kb. 1,5 km-es körpálya a völgyben (talpfák, zúzottkő, két sín), a város, a tó és a strand körül. Az autók bárhol átmehetnek a síneken, kis huppanással.
+- **Vonat:** zöld, áramvonalas szuperexpressz (a LEGO 60337 mintájára): két vezérlőkocsi és egy középső kocsi, kanyarban kocsinként követik a sínt. Magától nem megy: csak akkor indul, ha a versenyző beül és elviszi, és ott marad, ahol kiszállt. Nem kell kormányozni, csak **Gáz** és **Hátra** (fék, megállva lassan tolat), kb. 100 km/h-ig gyorsul. Villanymotor-zúgás és sínillesztés-kattogás; a sorompó előtt magától dudál. Ha jármű áll a sínen, magától megáll előtte.
+- **Kerékfalva vasútállomás** a város északi szélén: fedett peron padokkal, órával, „Kerékfalva” táblákkal és kis állomásépülettel. Ha a vonat a peron mellett megáll: „Kerékfalva állomás” és ding-dong.
+- **Fénysorompó** ott, ahol a ház felől jövő országút keresztezi a sínt: ha jön a vonat, a két piros fény felváltva villog, szól a csengő, és lecsukódik a sorompó; utána felnyílik, és lassan villog a fehér fény. Csukott sorompónál az autó és a gyalogos sem mehet át („Jön a vonat, várj!”). Éjjel a vonatnak fényszórója és világító ablakai vannak.
 - **Ház:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
 - **Ugratópark** a ház mellett nyugatra: kis, közepes és óriás ugrató, asztalugrató, szakadékugrás (felhajtó és leérkező rámpa), nagy földkupac és buckák, zászlófüzérekkel.
 - **Tereppálya** északnyugaton: kb. 570 méteres földút ugratókkal, asztalugratókkal, szakadékugrással, hullámos „whoops” szakasszal, sáros pocsolyával, gumifalakkal és lelátóval. A START kapun áthajtva indul az idő; az 1–5. zászlós kapun sorban kell átmenni, aztán újra a célon. A legjobb köridőt megjegyzi a játék.
@@ -39,6 +43,7 @@ A menüben az **Irányítás** pontban kétféle irányítás közül lehet vál
 | Monster | Gyors menetnél tűz csap ki a kipufogóból. A levegőben a gáz az orrát emeli. |
 | Városi autók | **Sziréna** (be/ki). |
 | Markoló | **Markolás**: a kanál merít és kiönt. A lánctalpakkal helyben is fordul. |
+| Vonat | Nincs kormány: **Gáz** és **Hátra** (fék, megállva tolatás). A menüben **Vasútállomás**: odavisz a vonathoz; ha épp a vonatban ülsz, a vonatot teszi vissza a megállóba. |
 | Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |
@@ -97,6 +102,8 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | `peds.js` | Járókelők (séta, zebrán átkelés, félreugrás) |
 | `rider.js` | Az autóversenyző (séta, futás, ugrás, ülés, vezetés, fekvés) |
 | `props.js` | Pályakapuk, lelátó, kilátó, strand, táblák, aranycsillagok |
+| `rail.js` | Vasúti pálya (zúzottkő, sínek, talpfák), Kerékfalva állomás, fénysorompó |
+| `train.js` | A zöld szuperexpressz modellje és mozgása a sínen (fékezés akadály előtt, megálló) |
 | `knock.js` | Feldönthető tárgyak (lámpák, padok, gumifalak, bálák, ernyők, postaláda): elrepülnek, később visszaállnak |
 | `house.js`, `env.js`, `grass.js`, `trees.js`, `deco.js`, `audio.js`, `post.js` | Ház, napszak/évszak, fű, fák, díszek, hangok, utófeldolgozás (a Vágtavölgyből átvéve és átalakítva) |
 | `main.js` | Játékmenet, kamera, irányítás, menük, mentés |

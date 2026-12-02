@@ -210,6 +210,51 @@ export class Sound {
     for (let i = 0; i < 3; i++) { this.burst({ f: big ? 170 : 240, q: 0.8, type: 'lowpass', dur: 0.1, vol: 0.22, at: i * 0.13 }); this.tone({ f: big ? 48 : 62, f2: big ? 40 : 52, dur: 0.1, vol: 0.12, type: 'triangle', at: i * 0.13 }); }
     if (this.eng) this.eng.flare = 1; else { this.pendingFlare = true; setTimeout(() => { this.pendingFlare = false; }, 800); }
   }
+  // ---------- vonat ----------
+  // villamos motorvonat: vontatómotor-zúgás és inverter-sípolás (a sebességgel emelkedik), gördülési zaj, sínillesztés „ta-tamm”
+  train(on, speed = 0, load = 0) {
+    if (!this.ctx) return;
+    if (!on) { const V = this.trn; if (V) { this.trn = null; V.g.gain.setTargetAtTime(0, this.t(), 0.08); setTimeout(() => { try { for (const x of V.src) x.stop(); V.g.disconnect(); } catch (e) { } }, 600); } return; }
+    const c = this.ctx;
+    if (!this.trn) {
+      const osc = (type, fr) => { const o = c.createOscillator(); o.type = type; o.frequency.value = fr; return o; }, gain = (v) => { const g = c.createGain(); g.gain.value = v; return g; };
+      const hum = osc('sawtooth', 40), hl = c.createBiquadFilter(); hl.type = 'lowpass'; hl.frequency.value = 220; hl.Q.value = 0.8;
+      const hg = gain(0), wh = osc('sine', 300), wh2 = osc('triangle', 600), wg = gain(0), w2g = gain(0);
+      const ns = c.createBufferSource(); ns.buffer = this.noise; ns.loop = true; ns.playbackRate.value = 0.6;
+      const nl = c.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 300; const ng = gain(0), g = gain(0);
+      hum.connect(hl); hl.connect(hg); hg.connect(g); wh.connect(wg); wg.connect(g); wh2.connect(w2g); w2g.connect(g); ns.connect(nl); nl.connect(ng); ng.connect(g); g.connect(this.master);
+      const t = c.currentTime + 0.01; for (const x of [hum, wh, wh2, ns]) x.start(t);
+      g.gain.setTargetAtTime(1, t, 0.2);
+      this.trn = { hum, hl, hg, wh, wh2, wg, w2g, nl, ng, g, src: [hum, wh, wh2, ns], d: 0, t: performance.now() };
+    }
+    const V = this.trn, now = performance.now(), dt = Math.min(0.1, (now - V.t) / 1000); V.t = now;
+    const v = Math.abs(speed), L = Math.min(1, load);
+    this.set(V.hum.frequency, 38 + v * 3.4, 0.08); this.set(V.hl.frequency, 160 + v * 14 + L * 120, 0.1);
+    this.set(V.hg.gain, 0.03 + 0.05 * Math.min(1, v / 10) + 0.04 * L, 0.1);
+    this.set(V.wh.frequency, 260 + v * 42, 0.08); this.set(V.wh2.frequency, 520 + v * 84, 0.08);
+    this.set(V.wg.gain, 0.006 + 0.016 * L * Math.min(1, v / 4 + 0.3), 0.1); this.set(V.w2g.gain, 0.004 * L, 0.1);
+    this.set(V.nl.frequency, 180 + v * 22, 0.1); this.set(V.ng.gain, 0.06 * Math.min(1, v / 14), 0.1);
+    // sínillesztés 25 méterenként: minden forgóváz két tengelye kattan
+    V.d += v * dt;
+    if (V.d > 25 && v > 0.8) {
+      V.d -= 25; const vol = 0.05 + Math.min(0.09, v * 0.004);
+      for (const off of [0, 2.5, 11.2, 13.7]) { const at = off / v; if (at > 1.2) continue; this.burst({ f: 1700 + Math.random() * 500, q: 1.3, dur: 0.035, vol: vol * 0.8, at }); this.tone({ f: 130, f2: 85, dur: 0.06, vol, at }); }
+    }
+  }
+  // kétszólamú kürt
+  trainHorn(dur = 1.1) {
+    if (!this.ctx) return;
+    const t = this.t(), f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1300;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11, t + 0.06); g.gain.setValueAtTime(0.11, t + dur - 0.12); g.gain.linearRampToValueAtTime(0, t + dur);
+    f.connect(g); g.connect(this.master);
+    for (const q of [311, 370]) { const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = q; o.connect(f); o.start(t); o.stop(t + dur + 0.05); }
+  }
+  // fénysorompó csengője
+  xingBell(vol = 1) { if (!this.ctx || vol < 0.01) return; this.tone({ f: 1480, dur: 0.22, vol: 0.06 * vol, type: 'triangle' }); this.tone({ f: 2960, dur: 0.12, vol: 0.015 * vol }); }
+  // megállói „ding-dong”
+  chime() { if (!this.ctx) return; this.tone({ f: 784, dur: 0.9, vol: 0.09 }); this.tone({ f: 622, dur: 1.1, vol: 0.09, at: 0.45 }); }
+  // beszálláskor: a kompresszor és a vezérlés felébred
+  trainStart() { if (!this.ctx) return; this.burst({ f: 2500, q: 0.6, type: 'highpass', dur: 0.5, vol: 0.06 }); this.tone({ f: 120, f2: 240, dur: 0.6, vol: 0.05, type: 'triangle', at: 0.1 }); this.tone({ f: 880, dur: 0.12, vol: 0.04, at: 0.6 }); }
   horn(kind = 'police') {
     if (!this.ctx) return;
     const t = this.t(), f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = kind === 'monster' || kind === 'fire' ? 1100 : 1600;
