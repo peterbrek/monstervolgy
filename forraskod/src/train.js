@@ -39,7 +39,7 @@ const B0 = { hw: 1.475, yb: 0.8, yw: 2.35, yt: 3.85, c: 0.42 };
 export class Train {
   constructor(scene, world, sp) {
     this.world = world; this.rail = world.rail; this.kind = 'train';
-    this.D = { name: 'Vonat', camDist: 15, camH: 3.4, wr: 0, L0: 0, vmax: 28, vrev: 7, len: 17, wid: 2.95, top: 4.3, step: 0, seat: [0.62, 1.2, 6.0], siren: null };
+    this.D = { name: 'Vonat', camDist: 15, camH: 3.4, wr: 0, L0: 0, vmax: 44, vrev: 7, len: 17, wid: 2.95, top: 4.3, step: 0, seat: [0.62, 1.2, 6.0], siren: null };
     this.VC = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.5, metalness: 0.12 });
     this.glass = new THREE.MeshBasicMaterial({ color: GLASS.clone(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
     // utastér ablakai: nappal sötétek, éjjel melegen világítanak (az Env kezeli)
@@ -209,7 +209,7 @@ export class Train {
     // gyorsítás, fékezés, tolatás – a vezető szemszögéből számolva
     const v = sg * this.v; let a = -Math.sign(v) * (0.04 + 0.0006 * v * v);
     if (!this.driven) a -= Math.sign(v) * 1.4; // vezető nélkül magától lefékez
-    if (thr > 0) a += v < -0.1 ? 3.6 * thr : 2.0 * thr * clamp((D.vmax - v) / 6, 0, 1);
+    if (thr > 0) a += v < -0.1 ? 3.6 * thr : 2.4 * thr * clamp((D.vmax - v) / 6, 0, 1);
     else if (thr < 0) a += v > 0.1 ? 3.6 * thr : 1.1 * thr * clamp((D.vrev + v) / 3, 0, 1);
     let nv = v + a * dt;
     if (v > 0 && nv < 0 && thr <= 0) nv = 0; if (v < 0 && nv > 0 && thr >= 0) nv = 0;

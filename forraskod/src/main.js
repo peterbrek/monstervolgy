@@ -264,7 +264,7 @@ const camRel = (jx, jy) => { const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw
 const groundY = (x, z) => (house && house.onFloor(x, z)) ? house.floorY() : world.groundAt(x, z);
 function footUpdate(dt) {
   if (R.pose) { R.v = 0; R.pose.t += dt; return; }
-  const k = readKeys(), WALK = 2.2;
+  const k = readKeys(), WALK = 2.2, RUN = 5.6;
   let jx = input.sx, jy = input.sy, m = input.sm;
   if (k) { const d = Math.hypot(k.x, k.y); jx = k.x / d * 0.75; jy = k.y / d * 0.75; m = 0.75; }
   let vt = 0;
@@ -277,7 +277,10 @@ function footUpdate(dt) {
     vt = lerp(0.9, WALK, clamp((m - 0.12) / 0.6, 0, 1));
     if (R.mode === 'house') vt = Math.min(vt, 2.0);
   }
-  R.v = damp(R.v, vt, Math.abs(vt) > Math.abs(R.v) ? 7 : 12, dt);
+  // ha már két másodperce megy előre, futni kezd (a házban nem)
+  if (vt >= WALK * 0.9 && R.mode === 'foot' && R.air === 0) R.walkT = (R.walkT || 0) + dt; else if (vt < WALK * 0.5) R.walkT = 0;
+  if (R.walkT > 2 && vt >= WALK * 0.9 && R.mode === 'foot') vt = RUN;
+  R.v = damp(R.v, vt, Math.abs(vt) > Math.abs(R.v) ? (R.v > WALK * 0.95 ? 2.2 : 7) : 12, dt);
   const fx = Math.sin(R.yaw), fz = Math.cos(R.yaw);
   let nx = R.x + fx * R.v * dt, nz = R.z + fz * R.v * dt;
   const hC = groundY(R.x, R.z), hN = groundY(nx, nz);
@@ -299,7 +302,7 @@ function sirenOff(car) { if (car && car.siren) { car.siren = false; toast('Szir�
 function goFoot(x, z, yaw) {
   sirenOff(R.car);
   driver.attach(walker); driver.root.visible = true;
-  R.mode = 'foot'; R.pose = null; R.car = null; R.x = x; R.z = z; R.yaw = yaw; R.v = 0; R.vy = 0; R.air = 0;
+  R.mode = 'foot'; R.pose = null; R.car = null; R.x = x; R.z = z; R.yaw = yaw; R.v = 0; R.vy = 0; R.air = 0; R.walkT = 0;
   const p = { x, z }; world.resolve(p, 0.32, 0, 'foot'); R.x = p.x; R.z = p.z;
   $('hud').className = 'foot'; $('title').classList.add('hide');
   setButtons(); cam.user = 9;
@@ -322,6 +325,14 @@ function driveCtrl(car) {
     else if (car.vf > 1.5) ctrl.thr = -0.8;
     else { const eb = wrapAngle(desired - car.yaw - Math.PI); ctrl.thr = -lerp(0.3, 0.9, mm); ctrl.steer = clamp(-eb * 0.8, -1, 1); }
   }
+  return ctrl;
+}
+// Hátra: ha a jármű előre megy, csak fékez; tolatni csak akkor kezd, ha megállt, és a gomb még kb. egy másodpercig nyomva van
+function revGate(car, ctrl, dt) {
+  if (ctrl.thr < -0.05) {
+    if (car.vf > 0.3) R.revWait = 1.0;
+    else if (R.revWait > 0) { R.revWait -= dt; if (car.vf <= 0.06) { ctrl.thr = 0; R.thrS = 0; } }
+  } else R.revWait = 0;
   return ctrl;
 }
 // a gáz fokozatosan nő, elengedéskor gyorsabban csökken
@@ -353,7 +364,7 @@ function enterCar(car) {
     S.tut[key] = true;
     const sir = car.D.siren ? '<li>A <b>Sziréna</b> gombbal kapcsolod be és ki a szirénát és a villogót.</li>' : car === train ? '' : car.kind === 'digger' ? '<li>A <b>Markolás</b> gombra a markoló leengedi a kanalat, merít egy adag földet, felemeli és kiönti.</li><li>A lánctalpakkal helyben is meg tud fordulni.</li>' : '<li>Ha gyorsan mész, a kipufogóból tűz csap ki! 🔥 Az ugratókon a monster nagyokat repül.</li>';
     setTimeout(() => modal(`<h2>${ICO[car.kind]} ${car.D.name}</h2><ul>
-      ${car === train ? (ctlMode() === 'btn' ? '<li>A vonatot nem kell kormányozni, a sín viszi. A zöld <b>Gáz</b> pedállal mész, a piros <b>Hátra</b> pedál fékez, megállva lassan tolat.</li>' : '<li>A vonatot nem kell kormányozni, a sín viszi. Húzd az ujjad előre a gázhoz, hátra a fékhez; megállva hátrahúzva lassan tolat.</li>') + '<li>Mindkét végén van vezetőfülke: a másik végén szállj be, és arra mész tovább.</li><li>A sorompónál magától dudál, a sorompó lecsukódik.</li><li>A <b>Kerékfalva</b> megállóban a peron mellett állj meg!</li>' : ctlMode() === 'btn' ? '<li>A <b>◀ ▶</b> nyilakkal kanyarodsz, a zöld <b>Gáz</b> pedállal mész. A piros <b>Hátra</b> pedál fékez, megállva tolat.</li>' : '<li>Húzd az ujjad a képernyő jobb oldalán <b>arra, amerre menni szeretnél</b>. Minél jobban húzod, annál gyorsabb.</li><li><b>Lefelé</b> húzva <b>tolat</b>.</li>'}${sir}
+      ${car === train ? (ctlMode() === 'btn' ? '<li>A vonatot nem kell kormányozni, a sín viszi. A zöld <b>Gáz</b> pedállal mész, a piros <b>Hátra</b> pedál fékez; ha megállt, és tovább nyomod, lassan tolat.</li>' : '<li>A vonatot nem kell kormányozni, a sín viszi. Húzd az ujjad előre a gázhoz, hátra a fékhez; megállva hátrahúzva lassan tolat.</li>') + '<li>Mindkét végén van vezetőfülke: a másik végén szállj be, és arra mész tovább.</li><li>A sorompónál magától dudál, a sorompó lecsukódik.</li><li>A <b>Kerékfalva</b> megállóban a peron mellett állj meg!</li>' : ctlMode() === 'btn' ? '<li>A <b>◀ ▶</b> nyilakkal kanyarodsz, a zöld <b>Gáz</b> pedállal mész. A piros <b>Hátra</b> pedál fékez; ha megálltál, és tovább nyomod, tolat.</li>' : '<li>Húzd az ujjad a képernyő jobb oldalán <b>arra, amerre menni szeretnél</b>. Minél jobban húzod, annál gyorsabb.</li><li><b>Lefelé</b> húzva <b>tolat</b>.</li>'}${sir}
       <li>Megállva a <b>Kiszállok</b> gombbal szállhatsz ki.</li></ul>
       <button class="big" data-close>Indulás!</button>`), 350);
   }
@@ -569,7 +580,7 @@ function collectionModal() {
 }
 function helpModal() {
   modal(`<h2>Súgó</h2><ul>
-    <li><b>Mozgás:</b> ${{ joy: 'a képernyő jobb oldalán húzd az ujjad arra, amerre menni szeretnél. Lefelé húzva a jármű tolat.', btn: 'bal oldalt a ◀ ▶ nyilakkal kanyarodsz, jobb oldalt a <b>Gáz</b> (gyalog: <b>Előre</b>) pedállal mész, a <b>Hátra</b> pedállal fékezel és tolatsz.' }[ctlMode()]} Az irányítás a menüben állítható.</li>
+    <li><b>Mozgás:</b> ${{ joy: 'a képernyő jobb oldalán húzd az ujjad arra, amerre menni szeretnél. Lefelé húzva a jármű tolat.', btn: 'bal oldalt a ◀ ▶ nyilakkal kanyarodsz, jobb oldalt a <b>Gáz</b> (gyalog: <b>Előre</b>) pedállal mész, a <b>Hátra</b> pedállal fékezel, és ha megálltál, tovább nyomva tolatsz.' }[ctlMode()]} Gyalog két másodperc séta után a versenyző futni kezd. Az irányítás a menüben állítható.</li>
     <li><b>Kamera:</b> a kép többi részén húzással körbenézel, két ujjal nagyítasz.</li>
     <li><b>Monster:</b> ha gyorsan mész, a kipufogóból tűz csap ki. Az ugratókon nagyot repül; a levegőben a gáz az orrát emeli, a fék süllyeszti.</li>
     <li><b>Ki- és beszállás:</b> megállva a <b>Kiszállok</b> gombbal szállsz ki. Egy jármű ajtaja mellé állva <b>Beülök</b>. Kerékfalván a rendőr-, a tűzoltó- és a mentőautót is vezetheted.</li>
@@ -741,7 +752,7 @@ function update(dt) {
     const far = !mine && c.speed < 0.05 && Math.abs(c.vy) < 0.05 && c.air === 0 && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) > 120;
     if (far) continue;
     const x0 = c.x, z0 = c.z;
-    c.update(dt, mine ? smoothCtrl(driveCtrl(c), dt) : IDLE, mine ? knockHit : null);
+    c.update(dt, mine ? smoothCtrl(revGate(c, driveCtrl(c), dt), dt) : IDLE, mine ? knockHit : null);
     if (mine) carEvents(c, x0, z0, dt);
   }
   for (const c of cars) { c.setNight(env.night); c.updateLights(time); }
@@ -871,8 +882,9 @@ function railUpdate(dt, driving, onFoot) {
   // kürt: ha a vonat a sorompó felé tart, kb. 150 méterrel előtte
   const L = world.rail.len, X = world.xing, sp = train.span(), vs = train.vs();
   const gap = vs > 0.5 ? ((X.s - (sp.lo + sp.len)) % L + L) % L : vs < -0.5 ? ((sp.lo - X.s) % L + L) % L : 1e9;
-  if (gap < 170 && gap > 40 && !R.horned) { R.horned = true; sound.trainHorn(1.2); setTimeout(() => sound.trainHorn(0.6), 1500); }
-  if (gap > 260) R.horned = false;
+  const hd = Math.max(170, Math.abs(vs) * 8);
+  if (gap < hd && gap > 40 && !R.horned) { R.horned = true; sound.trainHorn(1.2); setTimeout(() => sound.trainHorn(0.6), 1500); }
+  if (gap > hd + 90) R.horned = false;
   // érkezés a megállóba
   const at = train.atStation();
   if (at && train.speed < 0.25 && !R.stnArr) { R.stnArr = true; sound.chime(); toast('🚉 Kerékfalva állomás', 'good'); }

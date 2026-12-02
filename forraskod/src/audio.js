@@ -231,7 +231,7 @@ export class Sound {
     const v = Math.abs(speed), L = Math.min(1, load);
     this.set(V.hum.frequency, 38 + v * 3.4, 0.08); this.set(V.hl.frequency, 160 + v * 14 + L * 120, 0.1);
     this.set(V.hg.gain, 0.03 + 0.05 * Math.min(1, v / 10) + 0.04 * L, 0.1);
-    this.set(V.wh.frequency, 260 + v * 42, 0.08); this.set(V.wh2.frequency, 520 + v * 84, 0.08);
+    this.set(V.wh.frequency, 260 + v * 30, 0.08); this.set(V.wh2.frequency, 520 + v * 60, 0.08);
     this.set(V.wg.gain, 0.006 + 0.016 * L * Math.min(1, v / 4 + 0.3), 0.1); this.set(V.w2g.gain, 0.004 * L, 0.1);
     this.set(V.nl.frequency, 180 + v * 22, 0.1); this.set(V.ng.gain, 0.06 * Math.min(1, v / 14), 0.1);
     // sínillesztés 25 méterenként: minden forgóváz két tengelye kattan

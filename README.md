@@ -7,12 +7,12 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 ## Mi van benne
 
 - **Monster truck** óriáskerekekkel, rugózással és négykerék-kormányzással. Ugratókon elrugaszkodik, a levegőben repül, landoláskor nagyot huppan. Ha gyorsan megy, a két kipufogójából **tűz csap ki**. A színe (zöld, narancs, kék, piros, lila, sárga) és a neve (az oldalán lángok között) választható.
-- **Autóversenyző** overálban és zárt, motoros bukósisakban (sötét plexi, áll-rész, csík a közepén). Megállva kiszáll, és gyalog sétál. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
+- **Autóversenyző** overálban és zárt, motoros bukósisakban (sötét plexi, áll-rész, csík a közepén). Megállva kiszáll, és gyalog sétál; ha két másodpercig megy előre, futni kezd. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
 - **Markoló** a ház mellett: lánctalpas, sárga, fülkével. Helyben is meg tud fordulni, a **Markolás** gombra leengedi a kanalat, merít egy adag földet, felemeli és kiönti. Lassú, kb. 16 km/h-val megy.
 - **Vasút:** kb. 1,5 km-es körpálya a völgyben (talpfák, zúzottkő, két sín), a város, a tó és a strand körül. Az autók bárhol átmehetnek a síneken, kis huppanással.
-- **Vonat:** zöld, áramvonalas szuperexpressz (a LEGO 60337 mintájára): két vezérlőkocsi és egy középső kocsi, kanyarban kocsinként követik a sínt. Magától nem megy: csak akkor indul, ha a versenyző beül és elviszi, és ott marad, ahol kiszállt. Mindkét végén van vezetőfülke: a versenyző abba ül be, amelyikhez közelebb áll, és arra indul a vonat. Ha senki sem vezeti (például a menüből hazautazott a versenyző), a vonat magától lefékez és megáll. Nem kell kormányozni, csak **Gáz** és **Hátra** (fék, megállva lassan tolat), kb. 100 km/h-ig gyorsul. Villanymotor-zúgás és sínillesztés-kattogás; a sorompó előtt magától dudál. Ha jármű áll a sínen, magától megáll előtte.
+- **Vonat:** zöld, áramvonalas szuperexpressz (a LEGO 60337 mintájára): két vezérlőkocsi és egy középső kocsi, kanyarban kocsinként követik a sínt. Magától nem megy: csak akkor indul, ha a versenyző beül és elviszi, és ott marad, ahol kiszállt. Mindkét végén van vezetőfülke: a versenyző abba ül be, amelyikhez közelebb áll, és arra indul a vonat. Ha senki sem vezeti (például a menüből hazautazott a versenyző), a vonat magától lefékez és megáll. Nem kell kormányozni, csak **Gáz** és **Hátra** (fék; ha megállt, és tovább nyomod, lassan tolat), kb. 150 km/h-ig gyorsul. Villanymotor-zúgás és sínillesztés-kattogás; a sorompó előtt magától dudál. Ha jármű áll a sínen, magától megáll előtte.
 - **Kerékfalva vasútállomás** a város északi szélén: nyitott peron (tető és épület nélkül) padokkal, oszlopos órával, lámpákkal és „Kerékfalva” táblákkal. Ha a vonat a peron mellett megáll: „Kerékfalva állomás” és ding-dong.
-- **Fénysorompó** ott, ahol a ház felől jövő országút keresztezi a sínt: ha jön a vonat, a két piros fény felváltva villog, szól a csengő, és lecsukódik a sorompó; utána felnyílik, és lassan villog a fehér fény. Csukott sorompónál az autó és a gyalogos sem mehet át („Jön a vonat, várj!”). Éjjel a vonatnak fényszórója és világító ablakai vannak.
+- **Fénysorompó** ott, ahol a ház felől jövő országút keresztezi a sínt: ha jön a vonat, a két piros fény felváltva villog (alattuk a fehér fény), szól a csengő, és lecsukódik a sorompó; utána felnyílik, és lassan villog a fehér fény. Csukott sorompónál az autó és a gyalogos sem mehet át („Jön a vonat, várj!”). Éjjel a vonatnak fényszórója és világító ablakai vannak.
 - **Ház:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
 - **Ugratópark** a ház mellett nyugatra: kis, közepes és óriás ugrató, asztalugrató, szakadékugrás (felhajtó és leérkező rámpa), nagy földkupac és buckák, zászlófüzérekkel.
 - **Tereppálya** északnyugaton: kb. 570 méteres földút ugratókkal, asztalugratókkal, szakadékugrással, hullámos „whoops” szakasszal, sáros pocsolyával, gumifalakkal és lelátóval. A START kapun áthajtva indul az idő; az 1–5. zászlós kapun sorban kell átmenni, aztán újra a célon. A legjobb köridőt megjegyzi a játék.
@@ -29,11 +29,11 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 
 ## Irányítás
 
-Az irányítás egyszerű, kisebb gyerekeknek is: gyalog csak séta van (nincs futás és ugrás), a járművekben csak kormány és gáz. Egyetlen külön gomb van: a rendőr-, a tűzoltó- és a mentőautóban a **Sziréna**, a markolóban a **Markolás**.
+Az irányítás egyszerű, kisebb gyerekeknek is: gyalog két másodperc séta után a versenyző magától futni kezd (ugrás nincs), a járművekben csak kormány és gáz. Egyetlen külön gomb van: a rendőr-, a tűzoltó- és a mentőautóban a **Sziréna**, a markolóban a **Markolás**.
 
 A menüben az **Irányítás** pontban kétféle irányítás közül lehet választani:
 
-- **Gombos** (ez az alapértelmezett): bal oldalt ◀ ▶ nyilak a kanyarodáshoz, jobb oldalt **Gáz** (gyalog: **Előre**) és **Hátra** pedál. Gáz nélkül a jármű lassan megáll. A Hátra pedál fékez, megállva tolat. A kamera a versenyző mögé fordul.
+- **Gombos** (ez az alapértelmezett): bal oldalt ◀ ▶ nyilak a kanyarodáshoz, jobb oldalt **Gáz** (gyalog: **Előre**) és **Hátra** pedál. Gáz nélkül a jármű lassan megáll. Menet közben a Hátra pedál csak fékez; ha a jármű megállt, és tovább nyomod (kb. egy másodpercig), tolatni kezd. Álló helyzetből megnyomva rögtön tolat. A kamera a versenyző mögé fordul.
 - **Joystick:** a képernyő jobb oldalán húzd az ujjad arra, amerre menni szeretnél.
 
 | Mit | Hogyan |
@@ -43,7 +43,7 @@ A menüben az **Irányítás** pontban kétféle irányítás közül lehet vál
 | Monster | Gyors menetnél tűz csap ki a kipufogóból. A levegőben a gáz az orrát emeli. |
 | Városi autók | **Sziréna** (be/ki). |
 | Markoló | **Markolás**: a kanál merít és kiönt. A lánctalpakkal helyben is fordul. |
-| Vonat | Nincs kormány: **Gáz** és **Hátra** (fék, megállva tolatás). A másik irányba a vonat másik végén beszállva lehet menni. A menüben **Vasútállomás**: odavisz a vonathoz; ha épp a vonatban ülsz, a vonatot teszi vissza a megállóba. |
+| Vonat | Nincs kormány: **Gáz** és **Hátra** (fék, megállás után tovább nyomva tolatás). A másik irányba a vonat másik végén beszállva lehet menni. A menüben **Vasútállomás**: odavisz a vonathoz; ha épp a vonatban ülsz, a vonatot teszi vissza a megállóba. |
 | Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |

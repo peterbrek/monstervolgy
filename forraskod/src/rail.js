@@ -130,11 +130,11 @@ export class Railway {
       pk.cyl(0.08, 0.09, 3.7, 8, '#f2f2ee', 0, 1.85, 0);
       for (let i = 0; i < 4; i++) pk.cyl(0.085, 0.095, 0.3, 8, '#d8231d', 0, 0.35 + i * 0.75, 0);
       for (const r of [Math.PI / 4, -Math.PI / 4]) { pk.box(1.3, 0.26, 0.03, '#d8231d', 0, 3.4, 0.09, 0, 0, r); pk.box(1.18, 0.15, 0.03, '#ffffff', 0, 3.4, 0.105, 0, 0, r); }
-      pk.box(1.0, 0.5, 0.16, '#1c1d20', 0, 2.55, 0.1); pk.box(0.32, 0.3, 0.16, '#1c1d20', 0, 2.95, 0.1);
+      pk.box(1.0, 0.5, 0.16, '#1c1d20', 0, 2.55, 0.1); pk.box(0.32, 0.3, 0.16, '#1c1d20', 0, 2.15, 0.1); pk.box(0.3, 0.05, 0.16, '#1c1d20', 0, 2.31, 0.2);
       for (const s of [-1, 1]) pk.box(0.3, 0.06, 0.18, '#1c1d20', s * 0.3, 2.8, 0.2);
       const pm = pk.mesh(this.VC); post.add(pm);
       const lens = (mat, x, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 12), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, 0.2); post.add(m); };
-      lens(this.red[0], -0.3, 2.55); lens(this.red[1], 0.3, 2.55); lens(this.white, 0, 2.95);
+      lens(this.red[0], -0.3, 2.55); lens(this.red[1], 0.3, 2.55); lens(this.white, 0, 2.15);
       W.addCircle(px, pz, 0.14, 99);
       // sorompókar: a csukló az oszlop mellett, a kar az úton keresztben
       const hx = px + left.x * 0.45, hz = pz + left.z * 0.45;
@@ -164,8 +164,8 @@ export class Railway {
     if (train) {
       const sp = train.span(), lo = sp.lo, hi = lo + sp.len, v = train.vs();
       if (wrap(X.s - lo + 10) < sp.len + 20) want = true;           // a vonat a kereszteződésben
-      else if (v > 0.3 && wrap(X.s - hi) < 30 + v * 11) want = true;  // a sín irányában közeledik
-      else if (v < -0.3 && wrap(lo - X.s) < 30 - v * 11) want = true; // a másik irányból közeledik
+      else if (v > 0.3 && wrap(X.s - hi) < 30 + v * 9) want = true;  // a sín irányában közeledik
+      else if (v < -0.3 && wrap(lo - X.s) < 30 - v * 9) want = true; // a másik irányból közeledik
     }
     if (want && !st.want) st.t = 0;
     st.want = want; st.t += dt;
