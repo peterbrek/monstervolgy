@@ -108,7 +108,7 @@ export class Props {
     B(g, 4.6, 0.25, 4.6, wood, T.x, y + 8.6, T.z); for (const s of [-1, 1]) { B(g, 4.6, 1, 0.12, wood, T.x, y + 9.2, T.z + s * 2.25); B(g, 0.12, 1, 4.6, wood, T.x + s * 2.25, y + 9.2, T.z); }
     const r = new THREE.Mesh(new THREE.ConeGeometry(3.6, 2.4, 4), roofM); r.position.set(T.x, y + 11.4, T.z); r.rotation.y = Math.PI / 4; r.castShadow = true; g.add(r);
     for (const [a, b2] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) B(g, 0.2, 1.4, 0.2, wood, T.x + a, y + 10.2, T.z + b2);
-    W.addBox(T.x, T.z, 2.1, 2.1, 0, 99);
+    W.addBox(T.x, T.z, 2.1, 2.1, 0, 99).top = y + 12.7;
     this.sign('KILÁTÓ', T.x, y + 2.2, T.z + 2.0, 0, 0.6, { bg: '#f4efe2', fg: '#5f3b22', border: '#5f3b22' });
   }
 
@@ -126,7 +126,7 @@ export class Props {
       for (const [a, c] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) B(g, 0.15, 3, 0.15, wood, x + a, y + 1.5, z + c);
       B(g, 2.2, 0.15, 2.2, wood, x, y + 3, z); B(g, 2.2, 1.3, 0.1, lam('#e8453c'), x, y + 3.7, z + 1.05); B(g, 2.6, 0.12, 2.6, lam('#e8453c'), x, y + 4.6, z);
       for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(g, 0.08, 1.5, 0.08, wood, x + a, y + 3.8, z + c);
-      W.addBox(x, z, 1.1, 1.1, 0, 99); }
+      W.addBox(x, z, 1.1, 1.1, 0, 99).top = y + 4.8; }
     this.sign('STRAND', b0.x - 3, W.heightAt(b0.x - 3, b0.z - 6) + 2.4, b0.z - 6, 0, 0.75, { bg: '#2f8fd6', fg: '#ffffff', border: '#ffffff', icon: '🏖️' });
     for (const s of [-1, 1]) this.post(b0.x - 3 + s * 1.6, b0.z - 6, 2.3, lam('#cfd3d8'));
     void LAKE;

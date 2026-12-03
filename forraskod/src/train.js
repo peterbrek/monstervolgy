@@ -193,7 +193,7 @@ export class Train {
     if (want) {
       const sp = this.span(), t = this.dir * want, lead = t > 0 ? sp.lo + sp.len : sp.lo;
       for (const c of this.others) {
-        if (c === this || !c.D || this.world.railDist(c.x, c.z) > 12) continue;
+        if (c === this || !c.D || c.fly || this.world.railDist(c.x, c.z) > 12) continue;
         // a jármű négy sarka: ha bármelyik a vonat űrszelvényébe lóg, akadály
         const ca = Math.cos(c.yaw), sa = Math.sin(c.yaw), hw = c.D.wid / 2, hl = c.D.len / 2;
         for (const [l, f] of [[hw, hl], [-hw, hl], [hw, -hl], [-hw, -hl], [0, 0]]) {

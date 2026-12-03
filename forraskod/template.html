@@ -94,6 +94,14 @@ body.ctl-btn #joyzone,body.ctl-btn #gaitlbl{display:none}
 #arrows,#pedals{display:none;position:absolute;bottom:calc(16px + var(--sab));gap:14px;align-items:flex-end;z-index:3}
 body.ctl-btn #arrows,body.ctl-btn #pedals{display:flex}
 body.ctl-btn.noarrows #arrows{display:none}
+#updn{display:none;position:absolute;left:calc(218px + var(--sal));bottom:calc(16px + var(--sab));flex-direction:column;gap:10px;z-index:3}
+body.heli #updn{display:flex}
+body.heli:not(.ctl-btn) #updn{left:calc(14px + var(--sal))}
+#updn button{width:80px;height:62px;border-radius:20px;color:#fff;font-weight:900;font-size:15px;line-height:1.05;touch-action:none;box-shadow:0 5px 0 rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.25);-webkit-user-select:none;user-select:none}
+#btnUp{background:linear-gradient(#5cc4ff,#1f7fd0)}
+#btnDn{background:linear-gradient(#ffb44a,#e07a12)}
+#updn button.on{transform:translateY(3px) scale(.96);filter:brightness(1.15)}
+#speed .alt{margin-left:9px;color:#1f7fd0}
 #arrows{left:calc(14px + var(--sal))}
 #pedals{right:calc(16px + var(--sar))}
 #arrows button,#pedals button{touch-action:none;color:#fff;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.25);-webkit-user-select:none;user-select:none}
@@ -108,6 +116,8 @@ body.ctl-btn #btnA{width:78px;height:78px;font-size:14px}
   #btnGas{width:80px;height:112px;font-size:17px}#btnBack{width:66px;height:76px;font-size:13px}
   body.ctl-btn #rbtns{bottom:calc(110px + var(--sab))}
   body.ctl-btn #ctx{bottom:calc(200px + var(--sab))}
+  #updn{left:calc(14px + var(--sal));bottom:calc(110px + var(--sab));flex-direction:row}#updn button{width:70px;height:56px;font-size:14px}
+  body.heli:not(.ctl-btn) #updn{bottom:calc(16px + var(--sab))}
 }
 /* választó: irányítás */
 .ctlopt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;margin:8px 0;border-radius:16px;border:3px solid transparent;background:rgba(0,0,0,.05);font:inherit;color:inherit}
@@ -135,6 +145,7 @@ body.ctl-btn #btnA{width:78px;height:78px;font-size:14px}
   <div id="gaitlbl"></div>
   <div id="arrows"><button id="btnL" aria-label="Balra">◀</button><button id="btnR" aria-label="Jobbra">▶</button></div>
   <div id="pedals"><button id="btnBack">Hátra</button><button id="btnGas">Gáz</button></div>
+  <div id="updn"><button id="btnUp" aria-label="Fel">▲<br>Fel</button><button id="btnDn" aria-label="Le">▼<br>Le</button></div>
   <div id="rbtns">
     <button id="btnA">Sziréna</button>
   </div>

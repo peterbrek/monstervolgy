@@ -11,7 +11,8 @@ export const EDGE = 358, MOUNT0 = 348;
 export const SUN_DIR = new THREE.Vector3(0.55, 0.64, 0.42).normalize();
 export const HOME = { x: -60, z: 62, r: 44 };
 export const HOUSE = { x: -74, z: 52 };
-export const GARAGE = { x: -51, z: 52, w: 11, d: 11 }; // a régi garázs helye: itt parkol a markoló
+export const GARAGE = { x: -51, z: 52, w: 11, d: 11 };
+export const HELIPAD = { x: -58, z: 26, r: 9, y: 0, top: 0.12 }; // helikopter-leszálló a ház mellett (északra) // a régi garázs helye: itt parkol a markoló
 export const TOWN = { x0: 20, x1: 300, z0: -190, z1: -20, y: 1.0 };
 export const XL = [40, 100, 160, 220, 280], ZL = [-170, -110, -50];
 export const RW = 5, SW = 3.5, CURB = 0.14;
@@ -29,6 +30,7 @@ export const SPAWN = {
   fire: { x: 250, z: -67, yaw: 0 },
   ambulance: { x: 130, z: -126, yaw: 0 },
   digger: { x: -51, z: 50, yaw: 0 },
+  heli: { x: -58, z: 26, yaw: Math.PI },
   train: { x: 190, z: -220, yaw: Math.PI / 2 },
 };
 // vasút: lekerekített sarkú kör a völgyben (sarok x, z, ív sugara); a városon kívül keresztezi az utat (sorompó)
@@ -253,6 +255,7 @@ export class World {
       if (X && Math.abs(qr.s - X.s) < 30) { const rq = this.roadA.near(x, z); if (rq && rq.d < RW + 2) h = Math.max(h, p + 0.5 * (1 - smoothstep(2.5, 9, qr.d)) * (1 - smoothstep(RW, RW + 2, rq.d))); }
     }
     h = lerp(h, TOWN.y, rectMask(x, z, STN_FLAT, 16));
+    { const dp = dist(x, z, HELIPAD); if (dp < HELIPAD.r + 12) h = lerp(HELIPAD.y, h, smoothstep(HELIPAD.r + 1, HELIPAD.r + 12, dp)); }
     return h;
   }
 
@@ -300,11 +303,13 @@ export class World {
       }
     }
     const S = STATION; if (x > S.x0 && x < S.x1 && z > S.pz0 && z < S.pz1) h = Math.max(h, S.top);
+    if (Math.abs(x - HELIPAD.x) < HELIPAD.r && Math.abs(z - HELIPAD.z) < HELIPAD.r && dist(x, z, HELIPAD) < HELIPAD.r) h = Math.max(h, HELIPAD.top);
     return h;
   }
   onRamp(x, z) { for (const r of this.ramps) if (rampHeight(r, x, z) > 0.05) return r; return null; }
   surfaceAt(x, z) {
     if (this.inTown(x, z)) return this.onStreet(x, z) ? 'asphalt' : 'pave';
+    if (dist(x, z, HELIPAD) < HELIPAD.r) return 'pave';
     const h = this.heightAt(x, z);
     if (h < WATER - 0.05) return 'water';
     if (Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z) < 7.5 && h < this.puddlePos.y - 0.05) return 'water';
@@ -673,7 +678,7 @@ export class World {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const blocked = (x, z, r) => this.roadDist(x, z) < RW + 3 + r || this.trackDist(x, z) < TRACK_HW + 4 + r || this.trailDist(x, z) < 4 + r ||
       this.railDist(x, z) < 6 + r || inRect(x, z, STN_FLAT, 4 + r) ||
-      inRect(x, z, TOWN, 6) || inRect(x, z, JUMPPARK, 5) || dist(x, z, HOME) < HOME.r + 2 || dist(x, z, LAKE) < LAKE.r + 4 ||
+      inRect(x, z, TOWN, 6) || inRect(x, z, JUMPPARK, 5) || dist(x, z, HOME) < HOME.r + 2 || dist(x, z, HELIPAD) < HELIPAD.r + 8 || dist(x, z, LAKE) < LAKE.r + 4 ||
       Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4 || dist(x, z, this.hillTop) < 14 || this.onRamp(x, z) ||
       Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z) < 12;
     this.treeSpots = [];
@@ -858,6 +863,11 @@ export class World {
       for (let i = 0; i <= R.n; i++) { const q = R.pts[i % R.n]; i ? ctx.lineTo(P(q.x), P(q.z)) : ctx.moveTo(P(q.x), P(q.z)); }
       ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a3330'; ctx.lineWidth = Math.max(2.5, 3.2 * k); ctx.setLineDash([]); ctx.stroke();
       ctx.strokeStyle = '#f4f1ea'; ctx.lineWidth = Math.max(1.2, 1.4 * k); ctx.setLineDash([5 * k * 1.6, 5 * k * 1.6]); ctx.stroke(); ctx.setLineDash([]); }
+    // helikopter-leszálló: szürke kör fehér H-val
+    { const k = size / SIZE, cx = (HELIPAD.x + HALF) * k, cy = (HELIPAD.z + HALF) * k, r = HELIPAD.r * k;
+      ctx.fillStyle = '#5b6066'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, r * 0.12); ctx.beginPath(); ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.round(r * 1.0)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('H', cx, cy + r * 0.05); ctx.textBaseline = 'alphabetic'; }
     return cv;
   }
 }

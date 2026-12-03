@@ -232,7 +232,9 @@ export class Town {
       for (const [a, b, ww, dd] of [[0, d / 2, w + 0.3, 0.25], [0, -d / 2, w + 0.3, 0.25], [w / 2, 0, 0.25, d + 0.3], [-w / 2, 0, 0.25, d + 0.3]]) B(g, ww, 0.5, dd, trim, cx + a, TOP + H + 0.45, cz + b);
       if (!o.noRoofBits) for (let k = 0; k < 2; k++) B(g, 1.4 + r(), 0.8, 1.2, lam('#9ea3a8'), cx + (r() - 0.5) * w * 0.5, TOP + H + 0.6, cz + (r() - 0.5) * d * 0.5);
     }
-    this.world.addBox(cx, cz, w / 2 + 0.1, d / 2 + 0.1, 0, 99);
+    // a helikopternek: a tető magassága, és hogy lapos-e (a lapos tetőre le lehet szállni)
+    const bb = this.world.addBox(cx, cz, w / 2 + 0.1, d / 2 + 0.1, 0, 99);
+    if (o.roof === 'gable') { bb.top = TOP + H + Math.min(3.2, Math.min(w, d) * 0.42) + 0.2; } else { bb.top = TOP + H + 0.95; bb.roofY = TOP + H + 0.25; }
     this.foot.push({ x0: o.x0, z0: o.z0, x1: o.x1, z1: o.z1, col: o.mapCol || o.wall || '#e9dcc4' });
     return { cx, cz, w, d, H, ex, ez };
   }
@@ -298,7 +300,7 @@ export class Town {
       const tx = cx + 18.6, tz = o.cz - 6;
       B(g, 5, 15, 5, lam('#b8473a'), tx, TOP + 7.5, tz); B(g, 5.6, 0.4, 5.6, lam('#f2ece2'), tx, TOP + 15.2, tz);
       for (let f = 1; f < 5; f++) { const w = new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, 0.08), this.glassDark); w.position.set(tx, TOP + f * 3.2, tz + 2.55); g.add(w); }
-      this.world.addBox(tx, tz, 2.6, 2.6, 0, 99); this.foot.push({ x0: tx - 2.5, z0: tz - 2.5, x1: tx + 2.5, z1: tz + 2.5, col: '#d0574a' });
+      this.world.addBox(tx, tz, 2.6, 2.6, 0, 99).top = TOP + 15.5; this.foot.push({ x0: tx - 2.5, z0: tz - 2.5, x1: tx + 2.5, z1: tz + 2.5, col: '#d0574a' });
       this.parking(250, -67, 0, 4.2, 9.5);
     }
     // --- Kórház (1,0): a déli utcára néz, előtte a mentőbeálló
@@ -326,7 +328,7 @@ export class Town {
       B(g, 5, 13, 5, lam('#f4efe4'), cx, TOP + 6.5, z1c + 1.4 - 2); B(g, 5.4, 0.3, 5.4, lam('#e0d6c4'), cx, TOP + 13.1, z1c - 0.6);
       const sp = new THREE.Mesh(new THREE.ConeGeometry(2.6, 7, 4), lam('#5a7a8a')); sp.position.set(cx, TOP + 16.7, z1c - 0.6); sp.rotation.y = Math.PI / 4; sp.castShadow = true; g.add(sp);
       B(g, 0.15, 1.4, 0.15, lam('#e8c04a'), cx, TOP + 20.8, z1c - 0.6); B(g, 0.8, 0.15, 0.15, lam('#e8c04a'), cx, TOP + 20.9, z1c - 0.6);
-      this.world.addBox(cx, z1c - 0.6, 2.6, 2.6, 0, 99);
+      this.world.addBox(cx, z1c - 0.6, 2.6, 2.6, 0, 99).top = TOP + 21.8;
       for (let k = 0; k < 4; k++) this.tree(q.ix0 + 5 + (k % 2) * 8, q.iz0 + 7 + Math.floor(k / 2) * 18, 0.65 + (k % 3) * 0.1, k % 3 ? 'dec' : 'con');
       for (let k = 0; k < 2; k++) this.tree(q.ix1 - 5, q.iz0 + 8 + k * 20, 0.7, k % 2 ? 'birch' : 'dec');
       this.bench(cx - 10, q.iz1 - 3, 0); this.bench(cx + 10, q.iz1 - 3, 0);

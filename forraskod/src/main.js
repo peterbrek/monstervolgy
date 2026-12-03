@@ -11,6 +11,7 @@ import { Props } from './props.js';
 import { Knockables } from './knock.js';
 import { Railway } from './rail.js';
 import { Train } from './train.js';
+import { Heli, Helipad, HELI } from './heli.js';
 import { Sound } from './audio.js';
 import { canvasTexture } from './geom.js';
 import { lowpolyfy } from './lowpoly.js';
@@ -40,12 +41,12 @@ function save() { if (!S) return; if (cars.length) for (const c of cars) S.cars[
 
 // ---------- állapot ----------
 const R = { mode: 'loading', x: SPAWN.monster.x + 3, z: SPAWN.monster.z, yaw: 0, v: 0, vy: 0, air: 0, car: null, pose: null, msgCool: {}, course: { active: false, next: 1, t0: 0 }, stuck: 0, inter: null, lastStep: 0 };
-const input = { jx: 0, jy: 0, m: 0, keys: {}, tapA: false, left: false, right: false, gas: false, back: false };
+const input = { jx: 0, jy: 0, m: 0, keys: {}, tapA: false, left: false, right: false, gas: false, back: false, up: false, down: false };
 const ctlMode = () => (S && S.ctl) || 'btn';
 const cam = { yaw: Math.PI, pitch: 0.3, dist: 9, target: new THREE.Vector3(SPAWN.monster.x, 2, SPAWN.monster.z), user: 9, shake: 0, zoom: 1 };
-let post, renderer, scene, camera, world, town, props, knock, railway, train, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
+let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
 const cars = []; let monster = null;
-const ICO = { monster: '🛻', police: '🚓', fire: '🚒', ambulance: '🚑', digger: '🚜', train: '🚆' };
+const ICO = { monster: '🛻', police: '🚓', fire: '🚒', ambulance: '🚑', digger: '🚜', train: '🚆', heli: '🚁' };
 let parts = {}, time = 0, hudT = 0, saveT = 0, autoQ = { t: 0, n: 0, acc: 0 }, pixelRatio = 1;
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
 const SPOTS = {
@@ -125,13 +126,14 @@ function init() {
   cars.push(monster);
   for (const k of ['police', 'fire', 'ambulance', 'digger']) cars.push(new Car(scene, world, k, SPAWN[k]));
   train = new Train(scene, world, SPAWN.train); train.others = cars; cars.push(train);
+  helipad = new Helipad(scene, world); heli = new Heli(scene, world, SPAWN.heli); cars.push(heli);
   walker = new THREE.Group(); scene.add(walker);
   driver = new Driver(walker);
   peds = new Peds(scene, world, town, 42);
   sound = new Sound();
   {
     const pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene();
-    env = new Env({ renderer, scene, world, sun, hemi, house, grass, snow: [DECO_VC, knock.VC, town.sideMat, town.grassMat, railway.VC, railway.sleeperMat], road: [world.asphaltMat], lamps: [town.lampMat, railway.lampMat], glass: [town.glassMat, town.glassDark, train.win] });
+    env = new Env({ renderer, scene, world, sun, hemi, house, grass, snow: [DECO_VC, knock.VC, town.sideMat, town.grassMat, railway.VC, railway.sleeperMat], road: [world.asphaltMat], lamps: [town.lampMat, railway.lampMat, helipad.lampMat], glass: [town.glassMat, town.glassDark, train.win] });
     town.glassMat.userData.glow = 1.0; town.glassDark.userData.glow = 0.18;
     es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), world.sky.material.clone()));
     scene.environment = pm.fromScene(es, 0.04).texture; scene.environmentIntensity = 0.55; pm.dispose();
@@ -157,7 +159,7 @@ function init() {
   setupInput();
   setupUI();
   addEventListener('resize', onResize); onResize();
-  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
+  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
   update(0.016); post.render();
   $('loading').style.opacity = '0'; setTimeout(() => $('loading').classList.add('hide'), 500);
   showTitle();
@@ -227,6 +229,7 @@ function setupInput() {
   };
   hold($('btnA'), 'a');
   hold($('btnL'), 'left'); hold($('btnR'), 'right'); hold($('btnGas'), 'gas'); hold($('btnBack'), 'back');
+  hold($('btnUp'), 'up'); hold($('btnDn'), 'down');
   // kamera húzás, csípés: nagyítás
   const cv = renderer.domElement; const ptrs = new Map();
   cv.addEventListener('pointerdown', (e) => { sound.init(); if (e.pointerType === 'mouse') ptrs.clear(); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId); });
@@ -320,11 +323,13 @@ function driveCtrl(car) {
   else if (input.sm > 0.14) {
     // lágy irányítás: kis kitérés = finom gáz, a kormány csak nagy szögeltérésnél fordul teljesen
     const desired = camRel(input.sx, input.sy), e = wrapAngle(desired - car.yaw), mm = Math.pow(clamp((input.sm - 0.14) / 0.76, 0, 1), 1.6);
-    if (car.air > 0.05) { ctrl.thr = Math.abs(e) < 2.0 ? 0.5 : -0.5; ctrl.steer = clamp(e * 0.8, -1, 1); }
+    if (car.air > 0.05 && car.kind !== 'heli') { ctrl.thr = Math.abs(e) < 2.0 ? 0.5 : -0.5; ctrl.steer = clamp(e * 0.8, -1, 1); }
     else if (Math.abs(e) < 2.0) { ctrl.thr = lerp(0.18, 1, mm) * (1 - 0.4 * clamp(Math.abs(e) / 1.4, 0, 1)); ctrl.steer = clamp(e * 0.85, -1, 1) * lerp(0.6, 1, mm); }
     else if (car.vf > 1.5) ctrl.thr = -0.8;
     else { const eb = wrapAngle(desired - car.yaw - Math.PI); ctrl.thr = -lerp(0.3, 0.9, mm); ctrl.steer = clamp(-eb * 0.8, -1, 1); }
   }
+  // helikopter: ▲ Fel / ▼ Le (gépen: szóköz / C)
+  if (car.kind === 'heli') { const K = input.keys; ctrl.lift = (input.up || K.Space || K.PageUp ? 1 : 0) - (input.down || K.KeyC || K.PageDown ? 1 : 0); }
   return ctrl;
 }
 // Hátra: ha a jármű előre megy, csak fékez; tolatni csak akkor kezd, ha megállt, és a gomb még kb. egy másodpercig nyomva van
@@ -357,15 +362,15 @@ function enterCar(car) {
   driver.attach(car.seat); driver.root.visible = true;
   cam.yaw = car.yaw + (car.D.camYaw || 0); cam.pitch = car.D.camPitch || 0.32; cam.user = 9; cam.zoom = 1;
   $('hud').className = 'drive'; setButtons();
-  sound.door(); setTimeout(() => car === train ? sound.trainStart() : sound.engineStart(car.kind), 250);
+  sound.door(); setTimeout(() => car === train ? sound.trainStart() : car === heli ? sound.heliStart() : sound.engineStart(car.kind), 250);
   if (car === train) R.stnArr = train.atStation();
   const key = 'drive_' + car.kind;
   if (!S.tut[key]) {
     S.tut[key] = true;
-    const sir = car.D.siren ? '<li>A <b>Sziréna</b> gombbal kapcsolod be és ki a szirénát és a villogót.</li>' : car === train ? '' : car.kind === 'digger' ? '<li>A <b>Markolás</b> gombra a markoló leengedi a kanalat, merít egy adag földet, felemeli és kiönti.</li><li>A lánctalpakkal helyben is meg tud fordulni.</li>' : '<li>Ha gyorsan mész, a kipufogóból tűz csap ki! 🔥 Az ugratókon a monster nagyokat repül.</li>';
+    const sir = car.D.siren ? '<li>A <b>Sziréna</b> gombbal kapcsolod be és ki a szirénát és a villogót.</li>' : car === train || car === heli ? '' : car.kind === 'digger' ? '<li>A <b>Markolás</b> gombra a markoló leengedi a kanalat, merít egy adag földet, felemeli és kiönti.</li><li>A lánctalpakkal helyben is meg tud fordulni.</li>' : '<li>Ha gyorsan mész, a kipufogóból tűz csap ki! 🔥 Az ugratókon a monster nagyokat repül.</li>';
     setTimeout(() => modal(`<h2>${ICO[car.kind]} ${car.D.name}</h2><ul>
-      ${car === train ? (ctlMode() === 'btn' ? '<li>A vonatot nem kell kormányozni, a sín viszi. A zöld <b>Gáz</b> pedállal mész, a piros <b>Hátra</b> pedál fékez; ha megállt, és tovább nyomod, lassan tolat.</li>' : '<li>A vonatot nem kell kormányozni, a sín viszi. Húzd az ujjad előre a gázhoz, hátra a fékhez; megállva hátrahúzva lassan tolat.</li>') + '<li>Mindkét végén van vezetőfülke: a másik végén szállj be, és arra mész tovább.</li><li>A sorompónál magától dudál, a sorompó lecsukódik.</li><li>A <b>Kerékfalva</b> megállóban a peron mellett állj meg!</li>' : ctlMode() === 'btn' ? '<li>A <b>◀ ▶</b> nyilakkal kanyarodsz, a zöld <b>Gáz</b> pedállal mész. A piros <b>Hátra</b> pedál fékez; ha megálltál, és tovább nyomod, tolat.</li>' : '<li>Húzd az ujjad a képernyő jobb oldalán <b>arra, amerre menni szeretnél</b>. Minél jobban húzod, annál gyorsabb.</li><li><b>Lefelé</b> húzva <b>tolat</b>.</li>'}${sir}
-      <li>Megállva a <b>Kiszállok</b> gombbal szállhatsz ki.</li></ul>
+      ${car === heli ? (ctlMode() === 'btn' ? '<li>Várd meg, amíg a rotor felpörög, aztán a <b>▲ Fel</b> gombbal felszállsz, a <b>▼ Le</b> gombbal leszállsz. Bárhol leszállhatsz, csak vízre nem.</li><li>A zöld <b>Gáz</b> pedállal előre repülsz, a piros <b>Hátra</b> fékez (megállva hátrafelé repülsz). A <b>◀ ▶</b> nyilakkal fordulsz.</li>' : '<li>Várd meg, amíg a rotor felpörög, aztán a <b>▲ Fel</b> gombbal felszállsz, a <b>▼ Le</b> gombbal leszállsz. Bárhol leszállhatsz, csak vízre nem.</li><li>A jobb oldalon húzd az ujjad arra, amerre repülni szeretnél.</li>') + `<li>Legfeljebb ${HELI.CEIL} méter magasra repülhetsz.</li><li>Leszállás után a <b>Kiszállok</b> gombbal szállhatsz ki.</li>` : car === train ? (ctlMode() === 'btn' ? '<li>A vonatot nem kell kormányozni, a sín viszi. A zöld <b>Gáz</b> pedállal mész, a piros <b>Hátra</b> pedál fékez; ha megállt, és tovább nyomod, lassan tolat.</li>' : '<li>A vonatot nem kell kormányozni, a sín viszi. Húzd az ujjad előre a gázhoz, hátra a fékhez; megállva hátrahúzva lassan tolat.</li>') + '<li>Mindkét végén van vezetőfülke: a másik végén szállj be, és arra mész tovább.</li><li>A sorompónál magától dudál, a sorompó lecsukódik.</li><li>A <b>Kerékfalva</b> megállóban a peron mellett állj meg!</li>' : ctlMode() === 'btn' ? '<li>A <b>◀ ▶</b> nyilakkal kanyarodsz, a zöld <b>Gáz</b> pedállal mész. A piros <b>Hátra</b> pedál fékez; ha megálltál, és tovább nyomod, tolat.</li>' : '<li>Húzd az ujjad a képernyő jobb oldalán <b>arra, amerre menni szeretnél</b>. Minél jobban húzod, annál gyorsabb.</li><li><b>Lefelé</b> húzva <b>tolat</b>.</li>'}${sir}
+      ${car === heli ? '' : '<li>Megállva a <b>Kiszállok</b> gombbal szállhatsz ki.</li>'}</ul>
       <button class="big" data-close>Indulás!</button>`), 350);
   }
   save();
@@ -400,6 +405,7 @@ function teleport(where) {
   // a vonatból máshová utazva a vonat ott marad és magától lefékez, a versenyző a monsterbe ül át
   if (car === train && where !== 'station') { const d = train.doorXZ(); goFoot(d.x, d.z, 0); car = monster; }
   if (car === train) sp = SPAWN.train;
+  if (car === heli && where === 'home') sp = SPAWN.heli;
   car.reset(sp.x, sp.z, sp.yaw); knock.resetAll();
   if (car === train) R.stnArr = true;
   if (R.mode !== 'drive') enterCar(car);
@@ -499,6 +505,7 @@ function setButtons() {
   A.classList.toggle('lit', sir && R.car.siren); $('rbtns').classList.toggle('hide', !sir && !dig);
   $('btnGas').textContent = R.mode === 'drive' ? 'Gáz' : 'Előre';
   document.body.classList.toggle('noarrows', R.mode === 'drive' && R.car === train);
+  document.body.classList.toggle('heli', R.mode === 'drive' && R.car === heli);
 }
 function setupUI() {
   $('btnMenu').addEventListener('click', openMenu);
@@ -514,7 +521,7 @@ function setupUI() {
     if (a === 'home') { closeModal(); if (R.mode === 'drive') { R.car.vx = R.car.vz = 0; } leaveHouse(); const p = house.toWorld(house.doorOut.x, house.doorOut.z + 1.2); goFoot(p.x, p.z, Math.PI); cam.yaw = Math.PI; fadeFlash(0.6); }
     if (a === 'track' || a === 'park' || a === 'town' || a === 'station') { closeModal(); teleport(a); if (a === 'track') toast('Menj át a START kapun, és indul az idő! 🏁'); if (a === 'station' && R.car !== train) toast('Itt a vasútállomás! A vonat a peron mellett vár. 🚆'); }
     if (a === 'monsterhome') { closeModal(); if (R.car !== monster) { monster.reset(SPAWN.monster.x, SPAWN.monster.z, SPAWN.monster.yaw); toast('A monster újra a ház előtt áll. 🛻', 'good'); save(); } }
-    if (a === 'cars') { closeModal(); for (const c of cars) if (c !== monster && c !== R.car) { c.reset(SPAWN[c.kind].x, SPAWN[c.kind].z, SPAWN[c.kind].yaw); c.siren = false; } toast('A rendőr-, a tűzoltó-, a mentőautó, a markoló és a vonat visszaállt a helyére.', 'good'); save(); }
+    if (a === 'cars') { closeModal(); for (const c of cars) if (c !== monster && c !== R.car) { c.reset(SPAWN[c.kind].x, SPAWN[c.kind].z, SPAWN[c.kind].yaw); c.siren = false; } toast('A rendőr-, a tűzoltó-, a mentőautó, a markoló, a vonat és a helikopter visszaállt a helyére.', 'good'); save(); }
     if (a === 'look') lookModal();
     if (a === 'coll') collectionModal();
     if (a === 'map') { closeModal(); openBigMap(); }
@@ -589,6 +596,7 @@ function helpModal() {
     <li><b>Tereppálya:</b> a START kapun áthajtva indul az idő. Menj át sorban az 1–5. zászlós kapun, aztán újra a célon.</li>
     <li><b>Ugratópark:</b> a ház mellett, nyugatra. Kis, közepes és óriás ugratók, asztalugrató, szakadékugrás.</li>
     <li><b>Aranycsillagok:</b> ${props.stars.length} darab van elrejtve. Némelyik a levegőben lebeg egy ugrató fölött.</li>
+    <li><b>Helikopter:</b> a ház mellett, a leszállón vár. A <b>▲ Fel</b> és <b>▼ Le</b> gombbal emelkedik és süllyed, a Gáz előre visz, a nyilakkal fordul. Bárhol leszállhatsz (vízre nem), legfeljebb ${HELI.CEIL} méter magasra repülhetsz.</li>
     <li><b>Vonat:</b> a zöld szuperexpressz Kerékfalva megállójában vár (menü: Vasútállomás). Nem kell kormányozni: Gáz és Hátra pedál. Mindkét végén van vezetőfülke: a másik végén beszállva a másik irányba indul. Ha senki sem vezeti, magától megáll. Ahol az út keresztezi a sínt, a sorompó lecsukódik, ha jön a vonat.</li>
     <li><b>Markoló:</b> a ház mellett parkol. Lánctalpas, helyben is megfordul, a <b>Markolás</b> gombra földet merít és kiönti.</li>
     <li><b>Ház:</b> gyalog besétálhatsz a ház ajtaján. Leülhetsz, fürödhetsz, alhatsz reggelig, és ehetsz a hűtőből.</li>
@@ -691,9 +699,9 @@ function msgOnce(key, txt, cool = 4, cls = '') { if ((R.msgCool[key] || -99) + c
 function updateHud() {
   const drive = R.mode === 'drive', car = R.car;
   $('vname').textContent = drive ? (car === monster ? `🛻 ${S.name}` : `${ICO[car.kind]} ${car.D.name}`) : R.mode === 'house' ? '🏡 Otthon' : '🚶 Gyalog';
-  $('speed').innerHTML = `${Math.round(drive ? car.speed * 3.6 : Math.abs(R.v) * 3.6)}<small>km/h</small>`;
+  $('speed').innerHTML = `${Math.round(drive ? car.speed * 3.6 : Math.abs(R.v) * 3.6)}<small>km/h</small>${drive && car === heli ? `<small class="alt">↑ ${Math.round(car.air ? car.alt : 0)} m</small>` : ''}`;
   $('starN').textContent = `${S.stars.length}/${props.stars.length}`;
-  $('gaitlbl').textContent = drive ? (car.air > 0.3 ? 'Repülés! 🚀' : car.vf < -0.5 ? 'Tolat' : '') : R.mode === 'house' ? '' : R.v > 0.2 ? 'Séta' : R.v < -0.2 ? 'Hátrál' : '';
+  $('gaitlbl').textContent = drive ? (car === heli ? (car.air ? 'Repül' : car.rpm < 0.92 ? 'Rotor pörög…' : '') : car.air > 0.3 ? 'Repülés! 🚀' : car.vf < -0.5 ? 'Tolat' : '') : R.mode === 'house' ? '' : R.v > 0.2 ? 'Séta' : R.v < -0.2 ? 'Hátrál' : '';
   // környezeti gombok
   const ctxEl = $('ctx'); let html = '';
   const Bt = (c, label, a = '', cls = '') => `<button class="cbtn ${cls}" data-c="${c}" data-a="${a}">${label}</button>`;
@@ -761,6 +769,7 @@ function update(dt) {
   }
   for (const c of cars) { c.setNight(env.night); c.updateLights(time); }
   train.pref = onFoot ? { x: R.x, z: R.z } : null; train.driven = driving && R.car === train;
+  heli.driven = driving && R.car === heli; heli.ice = env.cur.ice > 0.5; helipad.update(time); helipad.setNight(env.night);
   railUpdate(dt, driving, onFoot);
   if (driving) { const c = R.car; R.x = c.x; R.z = c.z; R.yaw = c.yaw; R.v = c.speed; }
   input.tapA = false;
@@ -803,8 +812,11 @@ function update(dt) {
     if (driving) {
       // terhelés: gáz a menetirányba (tolatáskor a hátramenet), a markolónál a kotrás is
       const c = R.car, load = c.digT >= 0 ? 0.8 : c.vf >= -0.3 ? Math.max(c.thr, 0) : Math.max(-c.thr, 0);
-      if (c === train) { sound.engine(0); sound.train(1, c.speed, load); } else { sound.train(0); sound.engine(1, c.speed, load, c.kind, c.air > 0.15); }
+      if (c === train) { sound.engine(0); sound.train(1, c.speed, load); } else if (c === heli) { sound.engine(0); sound.train(0); } else { sound.train(0); sound.engine(1, c.speed, load, c.kind, c.air > 0.15); }
     } else { sound.engine(0); sound.train(0); }
+    // helikopter: vezetve teljes hangerővel, kiszállás után a rotor leállásáig távolság szerint
+    if (driving && R.car === heli) sound.heli(1, heli.rpm, Math.max(Math.abs(heli.thr), heli.lift > 0 ? 1 : 0), 1);
+    else sound.heli(heli.rpm > 0.01 ? 1 : 0, heli.rpm, 0, clamp(1 - Math.hypot(camera.position.x - heli.x, camera.position.z - heli.z) / 90, 0, 1));
     for (const c of cars) if (c.D.siren) {
       if (!c.voice && c.siren) c.voice = sound.siren(c.D.siren);
       if (c.voice && !c.siren) { c.voice.stop(); c.voice = null; }
@@ -836,13 +848,18 @@ function carEvents(car, x0, z0, dt) {
     }
     if (e.type === 'bump') { sound.thud(); cam.shake = Math.min(0.4, 0.06 + e.v * 0.02); }
     if (e.type === 'deep') msgOnce('deep', 'Ott túl mély a víz!');
+    if (e.type === 'ceiling') msgOnce('ceil', `Ennél magasabbra nem lehet repülni (${HELI.CEIL} m)! ☁️`, 5);
+    if (e.type === 'water') msgOnce('hwater', 'Vízre nem lehet leszállni! 💧', 5);
+    if (e.type === 'spinup') msgOnce('spin', 'A rotor még pörög fel… várj egy kicsit! 🚁', 4);
+    if (e.type === 'grounded') msgOnce('hgnd', 'Előbb emelkedj fel a ▲ Fel gombbal! 🚁', 6);
+    if (e.type === 'touch') { sound.thud(); cam.shake = Math.min(0.2, 0.03 + e.v * 0.04); }
     if (e.type === 'edge') { edgeMsg(); R.edgeT = time; }
     if (e.type === 'blocked' && time - (R.blkT || -99) > 9) { R.blkT = time; sound.trainHorn(0.7); toast('Egy jármű áll a sínen! Szállj ki, és állj el vele. 🚧'); }
     if (e.type === 'knock') { if (knT <= 0) { sound.knock(e.sound, e.v); knT = 0.08; } cam.shake = Math.max(cam.shake || 0, Math.min(0.25, 0.04 + e.v * 0.01)); if (!S.knocked) { S.knocked = 1; toast('Bumm! Ami feldőlt, később visszakerül a helyére.'); } }
   }
   // elakadás
   // a pálya szélén nem ragadt be, csak meg kell fordulni
-  R.stuck = car !== train && Math.abs(car.thr) > 0.4 && car.speed < 0.6 && car.air === 0 && time - (R.edgeT || -99) > 1 ? R.stuck + dt : Math.max(0, R.stuck - dt * 2);
+  R.stuck = car !== train && car !== heli && Math.abs(car.thr) > 0.4 && car.speed < 0.6 && car.air === 0 && time - (R.edgeT || -99) > 1 ? R.stuck + dt : Math.max(0, R.stuck - dt * 2);
   // por, víz, kipufogó
   const sp = car.speed;
   if (car.air === 0 && sp > 3 && car.corners.length) for (const i of [2, 3]) {
@@ -869,10 +886,21 @@ function carEvents(car, x0, z0, dt) {
   }
   // csillagok
   const got = props.collect(car.x, car.y + 0.5, car.z, D.wid / 2 + 1.6, D.top * 0.6 + 0.8); for (const s of got) gotStar(s);
+  if (car === heli) { heliDust(dt); return; }
   courseUpdate(car, x0, z0);
   lightCheck(car);
 }
 const surfCol = (x, z) => { const s = world.surfaceAt(x, z); return COL[s] || COL.grass; };
+// a rotor leszorító szele alacsonyan port (vízen permetet) kavar
+function heliDust(dt) {
+  const h = heli; if (!h.air || h.rpm < 0.9 || h.alt > 9) return;
+  const k = 1 - h.alt / 9, g = h.y - h.alt;
+  if (Math.random() < dt * 40 * k) {
+    const a = Math.random() * TAU, r = 1.5 + Math.random() * 3, x = h.x + Math.cos(a) * r, z = h.z + Math.sin(a) * r, sf = world.surfaceAt(x, z);
+    const col = sf === 'water' ? COL.water : S.season === 'tel' ? COL.snow : sf === 'asphalt' || sf === 'pave' ? COL.smoke : surfCol(x, z);
+    parts.dust.emit(tmpV.set(x, g + 0.25, z), Math.cos(a) * 5 * k, 0.5 + Math.random(), Math.sin(a) * 5 * k, 1.2, 0.6, col, -0.2, 1.6);
+  }
+}
 
 // vasút: sorompó és csengő, a vonat kürtje a kereszteződés előtt, érkezés a megállóba
 let bellT = 0;
@@ -915,7 +943,7 @@ function updateCamera(dt) {
     const c = R.car, f = c.fwd(), D = c.D;
     tgt = tmpV3.set(c.x + f.x * 0.5, c.y + D.camH - (D.wr + D.L0) * 0.6, c.z + f.z * 0.5);
     dist = (D.camDist + clamp(c.speed / D.vmax, 0, 1) * 3) * (portrait ? 1.22 : 1) * cam.zoom;
-    if (cam.user > 1.3 && (c.speed > 0.8 || (c.kind === 'digger' && Math.abs(c.yawRate || 0) > 0.1))) { cam.yaw = dampAngle(cam.yaw, c.yaw + (D.camYaw || 0), 1.9 * clamp(c.speed / 5, 0.3, 1), dt); cam.pitch = damp(cam.pitch, c.air > 0.3 ? 0.4 : D.camPitch || 0.3, 1.2, dt); }
+    if (cam.user > 1.3 && (c.speed > 0.8 || ((c.kind === 'digger' || c.kind === 'heli') && Math.abs(c.yawRate || 0) > 0.1))) { cam.yaw = dampAngle(cam.yaw, c.yaw + (D.camYaw || 0), 1.9 * clamp(c.speed / 5, 0.3, 1), dt); cam.pitch = damp(cam.pitch, c.air > 0.3 ? 0.4 : D.camPitch || 0.3, 1.2, dt); }
     cam.target.x = damp(cam.target.x, tgt.x, 12, dt); cam.target.z = damp(cam.target.z, tgt.z, 12, dt); cam.target.y = damp(cam.target.y, tgt.y, c.air > 0 ? 5 : 8, dt);
   } else if (R.mode === 'foot') {
     tgt = tmpV3.set(R.x, groundY(R.x, R.z) + 1.4 + R.air * 0.5, R.z);

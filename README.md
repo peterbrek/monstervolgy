@@ -1,6 +1,6 @@
 # Monstervölgy
 
-3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban a rendőr-, a tűzoltó- és a mentőautót, a vasútállomáson pedig a zöld szuperexpresszt is vezetheti. Napszak és évszak is váltható.
+3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban a rendőr-, a tűzoltó- és a mentőautót, a vasútállomáson a zöld szuperexpresszt, a ház melletti leszállóról pedig a helikoptert is vezetheti. Napszak és évszak is váltható.
 
 Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telepítésre. A kezdőképernyőre téve az első betöltés után internet nélkül is működik.
 
@@ -9,6 +9,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Monster truck** óriáskerekekkel, rugózással és négykerék-kormányzással. Ugratókon elrugaszkodik, a levegőben repül, landoláskor nagyot huppan. Ha gyorsan megy, a két kipufogójából **tűz csap ki**. A színe (zöld, narancs, kék, piros, lila, sárga) és a neve (az oldalán lángok között) választható.
 - **Autóversenyző** overálban és zárt, motoros bukósisakban (sötét plexi, áll-rész, csík a közepén). Megállva kiszáll, és gyalog sétál; ha két másodpercig megy előre, futni kezd. Az overál és a sisak színe a menüben a **Kinézet** pontban állítható.
 - **Markoló** a ház mellett: lánctalpas, sárga, fülkével. Helyben is meg tud fordulni, a **Markolás** gombra leengedi a kanalat, merít egy adag földet, felemeli és kiönti. Lassú, kb. 16 km/h-val megy.
+- **Helikopter** a ház mellett, a **helikopter-leszállón** (betonkör nagy H betűvel, éjjel világító peremfényekkel, mellette szélzsák). Narancs-fehér, négylapátos főrotorral, farokrotorral és csúszótalpakkal. Beszállás után a rotor kb. 2,5 másodperc alatt pörög fel, utána a **▲ Fel** gombbal száll fel, a **▼ Le** gombbal ereszkedik (a talaj közelében magától lelassít), gomb nélkül egy helyben lebeg. A Gáz előre visz (kb. 108 km/h-ig), a Hátra fékez, a nyilakkal fordul. Bárhol le lehet vele szállni: réten, úton, dombon, a lapos háztetőkön is, csak vízre nem (télen a befagyott tóra igen). Legfeljebb 40 méterrel repülhet a talaj fölött. Alacsonyan a rotor port, a tó fölött vizet kavar; az épületeknek és fáknak nekiütközik, ha alacsonyan repül. Éjjel villog a jelzőfénye, ég a piros, zöld és fehér navigációs fény és a leszállófény. Kiszállni leszállás után lehet; a rotor ezután lassan leáll.
 - **Vasút:** kb. 1,5 km-es körpálya a völgyben (talpfák, zúzottkő, két sín), a város, a tó és a strand körül. Az autók bárhol átmehetnek a síneken, kis huppanással.
 - **Vonat:** zöld, áramvonalas szuperexpressz (a LEGO 60337 mintájára): két vezérlőkocsi és egy középső kocsi, kanyarban kocsinként követik a sínt. Magától nem megy: csak akkor indul, ha a versenyző beül és elviszi, és ott marad, ahol kiszállt. Mindkét végén van vezetőfülke: a versenyző abba ül be, amelyikhez közelebb áll, és arra indul a vonat. Ha senki sem vezeti (például a menüből hazautazott a versenyző), a vonat magától lefékez és megáll. Nem kell kormányozni, csak **Gáz** és **Hátra** (erős fék, 150 km/h-ról kb. 6 másodperc alatt megáll; ha megállt, és tovább nyomod, lassan tolat), kb. 150 km/h-ig gyorsul. Villanymotor-zúgás és sínillesztés-kattogás; a sorompó előtt magától dudál. Ha jármű áll a sínen, magától megáll előtte.
 - **Kerékfalva vasútállomás** a város északi szélén: nyitott peron (tető és épület nélkül) padokkal, oszlopos órával, lámpákkal és „Kerékfalva” táblákkal. Ha a vonat a peron mellett megáll: „Kerékfalva állomás” és ding-dong.
@@ -29,7 +30,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 
 ## Irányítás
 
-Az irányítás egyszerű, kisebb gyerekeknek is: gyalog két másodperc séta után a versenyző magától futni kezd (ugrás nincs), a járművekben csak kormány és gáz. Egyetlen külön gomb van: a rendőr-, a tűzoltó- és a mentőautóban a **Sziréna**, a markolóban a **Markolás**.
+Az irányítás egyszerű, kisebb gyerekeknek is: gyalog két másodperc séta után a versenyző magától futni kezd (ugrás nincs), a járművekben csak kormány és gáz. Külön gomb csak néhány járműben van: a rendőr-, a tűzoltó- és a mentőautóban a **Sziréna**, a markolóban a **Markolás**, a helikopterben a **▲ Fel** és a **▼ Le**.
 
 A menüben az **Irányítás** pontban kétféle irányítás közül lehet választani:
 
@@ -43,11 +44,12 @@ A menüben az **Irányítás** pontban kétféle irányítás közül lehet vál
 | Monster | Gyors menetnél tűz csap ki a kipufogóból. A levegőben a gáz az orrát emeli. |
 | Városi autók | **Sziréna** (be/ki). |
 | Markoló | **Markolás**: a kanál merít és kiönt. A lánctalpakkal helyben is fordul. |
+| Helikopter | **▲ Fel** / **▼ Le**: emelkedés és süllyedés (a nyilak mellett; joystickos módban bal lent). **Gáz**: előre, **Hátra**: fék, megállva hátrafelé. **◀ ▶**: fordulás. A kijelzőn a sebesség mellett a magasság is látszik. Gépen: szóköz = Fel, C = Le. |
 | Vonat | Nincs kormány: **Gáz** és **Hátra** (fék, megállás után tovább nyomva tolatás). A másik irányba a vonat másik végén beszállva lehet menni. A menüben **Vasútállomás**: odavisz a vonathoz; ha épp a vonatban ülsz, a vonatot teszi vissza a megállóba. |
 | Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |
-| Gyors utazás | Menü (☰): Haza, Tereppálya, Ugratópark, Kerékfalva, Vasútállomás. Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
+| Gyors utazás | Menü (☰): Haza, Tereppálya, Ugratópark, Kerékfalva, Vasútállomás (helikopterrel a Haza a leszállóra visz). Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
 | Napszak, évszak | Menü (☰): a 🌗 és az évszak gomb váltogat. |
 | Gépen | W A S D vagy a nyilak, E: sziréna, F: a középső gomb. |
 
@@ -98,11 +100,12 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | --- | --- |
 | `world.js` | Terep, országút, tereppálya, rámpák, tó, fák, ütközők, térkép |
 | `town.js` | Kerékfalva: utcák, zebrák, lámpák, épületek, gyalogos-útvonalak; postaláda |
-| `cars.js` | Járműfizika (rugózás, repülés, landolás, lánctalpas fordulás) és az öt jármű modellje, a markoló karjának mozgása |
+| `cars.js` | Járműfizika (rugózás, repülés, landolás, lánctalpas fordulás) és az öt közúti jármű modellje, a markoló karjának mozgása |
 | `peds.js` | Járókelők (séta, zebrán átkelés, félreugrás) |
 | `rider.js` | Az autóversenyző (séta, futás, ugrás, ülés, vezetés, fekvés) |
 | `props.js` | Pályakapuk, lelátó, kilátó, strand, táblák, aranycsillagok |
 | `rail.js` | Vasúti pálya (zúzottkő, sínek, talpfák), Kerékfalva állomás, fénysorompó |
+| `heli.js` | A helikopter modellje és repülése (fel/le, lebegés, magassági korlát, leszállás bárhol, ütközés), a helikopter-leszálló szélzsákkal |
 | `train.js` | A zöld szuperexpressz modellje és mozgása a sínen (fékezés akadály előtt, megálló) |
 | `knock.js` | Feldönthető tárgyak (lámpák, padok, gumifalak, bálák, ernyők, postaláda): elrepülnek, később visszaállnak |
 | `house.js`, `env.js`, `grass.js`, `trees.js`, `deco.js`, `audio.js`, `post.js` | Ház, napszak/évszak, fű, fák, díszek, hangok, utófeldolgozás (a Vágtavölgyből átvéve és átalakítva) |

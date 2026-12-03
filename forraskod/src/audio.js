@@ -255,6 +255,36 @@ export class Sound {
   chime() { if (!this.ctx) return; this.tone({ f: 784, dur: 0.9, vol: 0.09 }); this.tone({ f: 622, dur: 1.1, vol: 0.09, at: 0.45 }); }
   // beszálláskor: a kompresszor és a vezérlés felébred
   trainStart() { if (!this.ctx) return; this.burst({ f: 2500, q: 0.6, type: 'highpass', dur: 0.5, vol: 0.06 }); this.tone({ f: 120, f2: 240, dur: 0.6, vol: 0.05, type: 'triangle', at: 0.1 }); this.tone({ f: 880, dur: 0.12, vol: 0.04, at: 0.6 }); }
+  // ---------- helikopter ----------
+  // rotorcsapkodás (zaj, a lapátok ütemére lüktetve), turbina-sípolás és mély dübörgés; rpm: 0..1, vol: távolság szerinti hangerő
+  heli(on, rpm = 0, load = 0, vol = 1) {
+    if (!this.ctx) return;
+    if (!on || rpm < 0.01 || vol < 0.01) { const V = this.hel; if (V) { this.hel = null; V.g.gain.setTargetAtTime(0, this.t(), 0.1); setTimeout(() => { try { for (const x of V.src) x.stop(); V.g.disconnect(); } catch (e) { } }, 700); } return; }
+    const c = this.ctx;
+    if (!this.hel) {
+      const gain = (v) => { const g = c.createGain(); g.gain.value = v; return g; };
+      const ns = c.createBufferSource(); ns.buffer = this.noise; ns.loop = true; ns.playbackRate.value = 0.7;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 200; bp.Q.value = 0.9;
+      const chop = gain(0.02), lfo = c.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 4;
+      const sh = c.createWaveShaper(), curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 127.5 - 1; curve[i] = Math.pow(Math.max(0, x), 5); } sh.curve = curve;
+      const depth = gain(0); lfo.connect(sh); sh.connect(depth); depth.connect(chop.gain);
+      const tur = c.createOscillator(); tur.type = 'sine'; tur.frequency.value = 900; const tg = gain(0);
+      const low = c.createOscillator(); low.type = 'sawtooth'; low.frequency.value = 40; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160; const lg = gain(0);
+      const g = gain(0);
+      ns.connect(bp); bp.connect(chop); chop.connect(g); tur.connect(tg); tg.connect(g); low.connect(lp); lp.connect(lg); lg.connect(g); g.connect(this.master);
+      const t = c.currentTime + 0.01; for (const x of [ns, lfo, tur, low]) x.start(t);
+      this.hel = { bp, chop, lfo, depth, tur, tg, low, lp, lg, g, src: [ns, lfo, tur, low] };
+    }
+    const V = this.hel, L = Math.min(1, Math.max(0, load));
+    this.set(V.lfo.frequency, 1.5 + rpm * 10.5, 0.15);
+    this.set(V.depth.gain, 0.4 * rpm + 0.2 * L * rpm, 0.1);
+    this.set(V.bp.frequency, 150 + rpm * 120 + L * 90, 0.15);
+    this.set(V.tur.frequency, 700 + rpm * 1100, 0.2); this.set(V.tg.gain, 0.012 * rpm, 0.2);
+    this.set(V.low.frequency, 28 + rpm * 22, 0.2); this.set(V.lg.gain, 0.05 * rpm + 0.02 * L, 0.2);
+    this.set(V.g.gain, vol, 0.1);
+  }
+  // beszálláskor: az indítómotor felbúg
+  heliStart() { if (!this.ctx) return; this.tone({ f: 260, f2: 820, dur: 2.4, vol: 0.025, type: 'triangle' }); this.burst({ f: 2200, q: 0.6, type: 'highpass', dur: 0.4, vol: 0.03 }); }
   horn(kind = 'police') {
     if (!this.ctx) return;
     const t = this.t(), f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = kind === 'monster' || kind === 'fire' ? 1100 : 1600;

@@ -54,6 +54,7 @@ export class Peds {
   // jármű közeledik? → félreugrás
   threat(p, cars) {
     for (const car of cars) {
+      if (car.fly) continue; // a fejük fölött repülő helikopter elől nem ugranak el
       const s = car.speed, D = car.D;
       const dx = p.x - car.x, dz = p.z - car.z;
       if (Math.abs(dx) > 40 || Math.abs(dz) > 40) continue;
