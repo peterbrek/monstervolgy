@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { World, HOME, HOUSE, GARAGE, TOWN, XL, ZL, RW, JUMPPARK, SPAWN, SIZE, HALF, WATER, WORLD_VERSION, EDGE, STATION, LAKE } from './world.js';
+import { World, HOME, HOUSE, GARAGE, TOWN, XL, ZL, RW, DINOPARK, SPAWN, SIZE, HALF, WATER, WORLD_VERSION, EDGE, STATION, LAKE } from './world.js';
 import { Town, buildHome } from './town.js';
 import { House } from './house.js';
 import { Env, SEASONS, TOD_PRESETS } from './env.js';
@@ -13,6 +13,8 @@ import { Railway } from './rail.js';
 import { Train } from './train.js';
 import { Heli, Helipad, HELI } from './heli.js';
 import { Whale } from './whale.js';
+import { DinoPark } from './dinopark.js';
+import { Dinos, SPECIES, PTERO } from './dinos.js';
 import { Sound } from './audio.js';
 import { canvasTexture } from './geom.js';
 import { lowpolyfy } from './lowpoly.js';
@@ -41,18 +43,17 @@ function load() {
 function save() { if (!S) return; if (cars.length) for (const c of cars) S.cars[c.kind] = c.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 
 // ---------- állapot ----------
-const R = { mode: 'loading', x: SPAWN.monster.x + 3, z: SPAWN.monster.z, yaw: 0, v: 0, vy: 0, air: 0, car: null, pose: null, msgCool: {}, course: { active: false, next: 1, t0: 0 }, stuck: 0, inter: null, lastStep: 0 };
+const R = { mode: 'loading', x: SPAWN.monster.x + 3, z: SPAWN.monster.z, yaw: 0, v: 0, vy: 0, air: 0, car: null, pose: null, msgCool: {}, stuck: 0, inter: null, lastStep: 0 };
 const input = { jx: 0, jy: 0, m: 0, keys: {}, tapA: false, left: false, right: false, gas: false, back: false, up: false, down: false };
 const ctlMode = () => (S && S.ctl) || 'btn';
 const cam = { yaw: Math.PI, pitch: 0.3, dist: 9, target: new THREE.Vector3(SPAWN.monster.x, 2, SPAWN.monster.z), user: 9, shake: 0, zoom: 1 };
-let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, whale, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
+let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, whale, dinopark, dinos, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
 const cars = []; let monster = null;
 const ICO = { monster: '🛻', police: '🚓', fire: '🚒', ambulance: '🚑', digger: '🚜', train: '🚆', heli: '🚁' };
 let parts = {}, time = 0, hudT = 0, saveT = 0, autoQ = { t: 0, n: 0, acc: 0 }, pixelRatio = 1;
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
 const SPOTS = {
   home: { x: SPAWN.monster.x, z: SPAWN.monster.z + 6, yaw: 0 },
-  park: { x: JUMPPARK.x1 + 12, z: 84, yaw: -Math.PI / 2 },
   town: { x: 40, z: TOWN.z1 + 8, yaw: Math.PI },
   station: { x: 165, z: -194, yaw: Math.PI },
 };
@@ -120,6 +121,8 @@ function init() {
   railway = new Railway(scene, world, atlas);
   house = new House(scene, world, HOUSE);
   world.plantTrees(town.treeSpots);
+  dinopark = new DinoPark(scene, world, atlas);
+  dinos = new Dinos(scene, world);
   grass = new Grass(world, scene, 'high'); grass.setQuality(q);
   // járművek
   const mc = MONSTER_COLORS[(S && S.color) || 'zold'][1];
@@ -135,7 +138,7 @@ function init() {
   sound = new Sound();
   {
     const pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene();
-    env = new Env({ renderer, scene, world, sun, hemi, house, grass, snow: [DECO_VC, knock.VC, town.sideMat, town.grassMat, railway.VC, railway.sleeperMat], road: [world.asphaltMat], lamps: [town.lampMat, railway.lampMat, helipad.lampMat], glass: [town.glassMat, town.glassDark, train.win] });
+    env = new Env({ renderer, scene, world, sun, hemi, house, grass, snow: [DECO_VC, knock.VC, town.sideMat, town.grassMat, railway.VC, railway.sleeperMat, dinopark.VC, dinopark.plantMat], road: [world.asphaltMat, world.parkAsphalt, world.parkAsphalt2], lamps: [town.lampMat, railway.lampMat, helipad.lampMat], glass: [town.glassMat, town.glassDark, train.win] });
     town.glassMat.userData.glow = 1.0; town.glassDark.userData.glow = 0.18;
     es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), world.sky.material.clone()));
     scene.environment = pm.fromScene(es, 0.04).texture; scene.environmentIntensity = 0.55; pm.dispose();
@@ -162,7 +165,7 @@ function init() {
   setupInput();
   setupUI();
   addEventListener('resize', onResize); onResize();
-  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
+  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, dinopark: () => dinopark, dinos: () => dinos, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
   update(0.016); post.render();
   $('loading').style.opacity = '0'; setTimeout(() => $('loading').classList.add('hide'), 500);
   showTitle();
@@ -380,7 +383,6 @@ function enterCar(car) {
 }
 function exitCar() {
   const car = R.car; if (!car || car.speed > 1.5) return;
-  if (R.course.active) endCourse(false);
   car.vx *= 0.2; car.vz *= 0.2;
   let p = car.doorXZ();
   const t = { ...p }; world.resolve(t, 0.32, 0, 'foot');
@@ -401,7 +403,7 @@ function nearCar() {
 }
 function teleport(where) {
   let sp;
-  if (where === 'track') { const G = world.gates[0]; sp = { x: G.x - G.fx * 18, z: G.z - G.fz * 18, yaw: G.yaw }; }
+  if (where === 'dino') { const G = world.dinoGate; sp = { x: G.x + 16, z: G.z + 2, yaw: -Math.PI / 2 }; }
   else sp = SPOTS[where];
   leaveHouse();
   let car = R.mode === 'drive' ? R.car : monster;
@@ -448,33 +450,6 @@ function fadeFlash(dur = 0.8) { const f = $('fade'); f.style.transition = 'none'
 function setTod(h, auto) { S.tod = ((h % 24) + 24) % 24; if (auto !== undefined) S.todAuto = auto; }
 function setSeason(k) { S.season = k; env.setSeason(k); grass.last.set(1e9, 1e9); save(); }
 
-// ---------- tereppálya: köridő ----------
-function crossGate(G, x0, z0, x1, z1) {
-  const d0 = (x0 - G.x) * G.fx + (z0 - G.z) * G.fz, d1 = (x1 - G.x) * G.fx + (z1 - G.z) * G.fz;
-  if (!(d0 < 0 && d1 >= 0)) return false;
-  const lat = (x1 - G.x) * G.fz - (z1 - G.z) * G.fx;
-  return Math.abs(lat) < G.w + 1.5;
-}
-function courseUpdate(car, x0, z0) {
-  const C = R.course, gates = world.gates;
-  if (!C.active) {
-    if (crossGate(gates[0], x0, z0, car.x, car.z)) { C.active = true; C.next = 1; C.t0 = time; $('course').classList.remove('hide'); sound.beep(true); toast('Indulj! Menj át sorban a zászlós kapukon. 🏁', 'good'); }
-    return;
-  }
-  const n = C.next % gates.length;
-  if (crossGate(gates[n], x0, z0, car.x, car.z)) {
-    if (n === 0) {
-      const t = time - C.t0, best = S.best;
-      sound.success(); C.active = false; $('course').classList.add('hide');
-      if (!best || t < best) { S.best = t; modal(`<h2>🏆 Új rekord!</h2><p style="font-size:20px;text-align:center"><b>${t.toFixed(1)} mp</b></p><p>Ez a legjobb köröd a tereppályán. ${best ? `Az előző rekord ${best.toFixed(1)} mp volt.` : ''}</p><button class="big" data-close>Szuper!</button>`); }
-      else toast(`Kör vége: ${t.toFixed(1)} mp (rekord: ${best.toFixed(1)} mp)`, 'gold');
-      save(); return;
-    }
-    C.next++; sound.beep(false);
-  }
-}
-function endCourse(msg = true) { R.course.active = false; $('course').classList.add('hide'); if (msg) toast('Kör megszakítva.'); }
-
 // ---------- piros lámpa ----------
 function lightCheck(car) {
   if (!world.inTown(car.x, car.z)) { R.inter = null; return; }
@@ -512,7 +487,6 @@ function setButtons() {
 }
 function setupUI() {
   $('btnMenu').addEventListener('click', openMenu);
-  $('cstop').addEventListener('click', () => endCourse(true));
   $('mini').addEventListener('click', openBigMap);
   $('bigmap').addEventListener('click', () => $('bigmap').classList.add('hide'));
   $('modal').addEventListener('click', (e) => {
@@ -522,7 +496,7 @@ function setupUI() {
     const a = b.dataset.m;
     if (a === 'ctl') ctlModal();
     if (a === 'home') { closeModal(); if (R.mode === 'drive') { R.car.vx = R.car.vz = 0; } leaveHouse(); const p = house.toWorld(house.doorOut.x, house.doorOut.z + 1.2); goFoot(p.x, p.z, Math.PI); cam.yaw = Math.PI; fadeFlash(0.6); }
-    if (a === 'track' || a === 'park' || a === 'town' || a === 'station') { closeModal(); teleport(a); if (a === 'track') toast('Menj át a START kapun, és indul az idő! 🏁'); if (a === 'station' && R.car !== train) toast('Itt a vasútállomás! A vonat a peron mellett vár. 🚆'); }
+    if (a === 'dino' || a === 'town' || a === 'station') { closeModal(); teleport(a); if (a === 'dino') toast('Itt a Dínópark kapuja! Hajts be az úton. 🦖'); if (a === 'station' && R.car !== train) toast('Itt a vasútállomás! A vonat a peron mellett vár. 🚆'); }
     if (a === 'monsterhome') { closeModal(); if (R.car !== monster) { monster.reset(SPAWN.monster.x, SPAWN.monster.z, SPAWN.monster.yaw); toast('A monster újra a ház előtt áll. 🛻', 'good'); save(); } }
     if (a === 'cars') { closeModal(); for (const c of cars) if (c !== monster && c !== R.car) { c.reset(SPAWN[c.kind].x, SPAWN[c.kind].z, SPAWN[c.kind].yaw); c.siren = false; } toast('A rendőr-, a tűzoltó-, a mentőautó, a markoló, a vonat és a helikopter visszaállt a helyére.', 'good'); save(); }
     if (a === 'look') lookModal();
@@ -545,7 +519,7 @@ function openMenu() {
   modal(`<h2>Menü</h2>
     <button class="big" data-close>▶️ Folytatás</button>
     <button class="big alt" data-m="home">🏡 Haza, a házhoz</button>
-    <div class="row2"><button class="big alt" data-m="track">🏁 Tereppálya</button><button class="big alt" data-m="park">🚀 Ugratópark</button></div>
+    <button class="big alt" data-m="dino">🦖 Dínópark</button>
     <button class="big alt" data-m="town">🏙️ Kerékfalva</button>
     <button class="big alt" data-m="station">🚉 Vasútállomás</button>
     ${R.car !== monster && far(monster) ? '<button class="big alt" data-m="monsterhome">🛻 A monster vissza a házhoz</button>' : ''}
@@ -584,7 +558,6 @@ function collectionModal() {
   modal(`<h2>⭐ Gyűjtemény</h2>
     <p><b>Aranycsillagok:</b> ${n}/${all}</p>
     <p style="color:#666;font-size:14px">A csillagok a térképen sárga pöttyök. Némelyik magasan lebeg: azokat csak egy nagy ugratással éred el!</p>
-    <p><b>Legjobb kör a tereppályán:</b> ${S.best ? S.best.toFixed(1) + ' mp' : 'még nincs'}</p>
     <p><b>Leghosszabb ugrás:</b> ${S.bestJump.dist ? `${S.bestJump.dist.toFixed(0)} m` : 'még nincs'} &nbsp; <b>Leghosszabb repülés:</b> ${S.bestJump.air ? `${S.bestJump.air.toFixed(1)} mp` : 'még nincs'}</p>
     <button class="big" data-close>Bezárás</button>`);
 }
@@ -596,9 +569,8 @@ function helpModal() {
     <li><b>Ki- és beszállás:</b> megállva a <b>Kiszállok</b> gombbal szállsz ki. Egy jármű ajtaja mellé állva <b>Beülök</b>. Kerékfalván a rendőr-, a tűzoltó- és a mentőautót is vezetheted.</li>
     <li><b>Sziréna:</b> a városi autókban a <b>Sziréna</b> gomb kapcsolja a villogót és a szirénát.</li>
     <li><b>Kerékfalva:</b> vannak közlekedési lámpák és zebrák. A járókelők zöldnél kelnek át; ha jármű jön, félreugranak.</li>
-    <li><b>Tereppálya:</b> a START kapun áthajtva indul az idő. Menj át sorban az 1–5. zászlós kapun, aztán újra a célon.</li>
-    <li><b>Ugratópark:</b> a ház mellett, nyugatra. Kis, közepes és óriás ugratók, asztalugrató, szakadékugrás.</li>
-    <li><b>Aranycsillagok:</b> ${props.stars.length} darab van elrejtve. Némelyik a levegőben lebeg egy ugrató fölött.</li>
+    <li><b>Dínópark:</b> a háztól nyugatra, a nagy kapun át. A kerítésen belül körút vezet, amin végig lehet autózni; a dínók békések, sétálnak, legelnek, néha megszólalnak. Ha közel mész, odébb állnak. (Menü: Dínópark.)</li>
+    <li><b>Aranycsillagok:</b> ${props.stars.length} darab van elrejtve. Némelyik magasan a levegőben lebeg, azt csak repülve vagy ugratva lehet elkapni.</li>
     <li><b>Bálna:</b> a tóban egy 25 méteres kék bálna úszik. Időnként felbukkan és fúj, farokkal merül le, néha kiugrik a vízből. A térképen 🐋 jelöli.</li>
     <li><b>Helikopter:</b> a ház mellett, a leszállón vár. A <b>▲ Fel</b> és <b>▼ Le</b> gombbal emelkedik és süllyed, a Gáz előre visz, a nyilakkal fordul. Bárhol leszállhatsz (vízre nem), legfeljebb ${HELI.CEIL} méter magasra repülhetsz.</li>
     <li><b>Vonat:</b> a zöld szuperexpressz Kerékfalva megállójában vár (menü: Vasútállomás). Nem kell kormányozni: Gáz és Hátra pedál. Mindkét végén van vezetőfülke: a másik végén beszállva a másik irányba indul. Ha senki sem vezeti, magától megáll. Ahol az út keresztezi a sínt, a sorompó lecsukódik, ha jön a vonat.</li>
@@ -609,7 +581,7 @@ function helpModal() {
     <button class="big" data-close>Értem</button>`);
 }
 function showTitle() {
-  leaveHouse(); if (R.course.active) endCourse(false);
+  leaveHouse();
   if (R.car) R.car.siren = false;
   R.mode = 'title'; R.pose = null; R.car = null;
   $('hud').className = 'hide'; driver.attach(monster.seat); driver.root.visible = true;
@@ -647,7 +619,7 @@ function startPlay(first) {
   const d = monster.doorXZ(), f = monster.fwd(); goFoot(d.x + f.x * 2.5, d.z + f.z * 2.5, monster.yaw + Math.PI * 0.8);
   cam.yaw = monster.yaw + Math.PI * 0.75; cam.pitch = 0.22;
   if (first) setTimeout(() => modal(`<h2>Szia, versenyző! 🏁</h2><p>A ház előtt vár a monster truckod, <b>${esc(S.name)}</b>. Sétálj mellé, és nyomd meg a <b>Beülök</b> gombot! A ház mellett egy <b>markoló</b> is parkol, azt is vezetheted.</p>
-    <ul><li>Nyugatra van az <b>Ugratópark</b>, északnyugatra a <b>Tereppálya</b>.</li><li>Az országút <b>Kerékfalvára</b> visz, ott áll a rendőr-, a tűzoltó- és a mentőautó is.</li><li>Keresd meg az elrejtett <b>aranycsillagokat</b>! ⭐</li></ul>
+    <ul><li>Nyugatra, a nagy kapun túl van a <b>Dínópark</b>: autóval végig lehet járni.</li><li>Az országút <b>Kerékfalvára</b> visz, ott áll a rendőr-, a tűzoltó- és a mentőautó is.</li><li>Keresd meg az elrejtett <b>aranycsillagokat</b>! ⭐</li></ul>
     <button class="big" data-close>Mehet!</button>`), 400);
 }
 
@@ -657,6 +629,7 @@ function mapMarkers(ctx, toS, big) {
   for (const s of props.stars) if (!s.taken) { const [x, y] = toS(s.x, s.z); ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = '#7a5200'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, big ? 7 : 5, 0, TAU); ctx.fill(); ctx.stroke(); }
   const ico = ICO;
   { const [x, y] = toS(whale.x, whale.z); ctx.font = `${big ? 26 : 18}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🐋', x, y); }
+  ctx.font = `${big ? 15 : 12}px system-ui`; for (const d of dinos.list) { const [x, y] = toS(d.x, d.z); ctx.fillText(d.S.ico, x, y); }
   ctx.font = `${big ? 34 : 22}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const c of cars) if (c !== R.car) { const [x, y] = toS(c.x, c.z); if (x > -20 && y > -20 && x < W + 20 && y < W + 20) ctx.fillText(ico[c.kind], x, y); }
   ctx.textBaseline = 'alphabetic'; void k;
@@ -666,9 +639,7 @@ function openBigMap() {
   ctx.drawImage(mapCanvas, 0, 0, W, W);
   const k = W / SIZE, toS = (x, z) => [(x + HALF) * k, (z + HALF) * k];
   const label = (txt, x, z) => { const [sx, sy] = toS(x, z); ctx.font = 'bold 25px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.strokeText(txt, sx, sy); ctx.fillStyle = '#2a2733'; ctx.fillText(txt, sx, sy); };
-  // tereppálya vonala
-  ctx.strokeStyle = 'rgba(150,90,40,.9)'; ctx.lineWidth = 6; ctx.beginPath(); world.track.pts.forEach((p, i) => { const [x, y] = toS(p.x, p.z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke();
-  label('🏙️ Kerékfalva', (TOWN.x0 + TOWN.x1) / 2, TOWN.z1 + 17); label('🚉 Állomás', (STATION.x0 + STATION.x1) / 2, STATION.zc - 14); label('🏁 Tereppálya', -220, -175); label('🚀 Ugratópark', (JUMPPARK.x0 + JUMPPARK.x1) / 2, JUMPPARK.z1 + 18);
+  label('🏙️ Kerékfalva', (TOWN.x0 + TOWN.x1) / 2, TOWN.z1 + 17); label('🚉 Állomás', (STATION.x0 + STATION.x1) / 2, STATION.zc - 14); label('🦖 Dínópark', (DINOPARK.x0 + DINOPARK.x1) / 2, DINOPARK.z1 + 22);
   label('🏡 Otthon', HOME.x, HOME.z + 34); label('🏖️ Strand', 176, 92); label('🔭 Kilátó', world.hillTop.x, world.hillTop.z - 12);
   mapMarkers(ctx, toS, true);
   const [px, py] = toS(R.x, R.z);
@@ -687,7 +658,6 @@ function drawMini() {
     if (x1 > x0 && y1 > y0) ctx.drawImage(mapCanvas, x0, y0, x1 - x0, y1 - y0, (x0 - sx) / sw * W, (y0 - sy) / sw * W, (x1 - x0) / sw * W, (y1 - y0) / sw * W); }
   const toS = (x, z) => [W / 2 + (x - R.x) * k, W / 2 + (z - R.z) * k];
   mapMarkers(ctx, toS, false);
-  if (R.course.active) { const G = world.gates[R.course.next % world.gates.length]; let [sx, sy] = toS(G.x, G.z); const dx = sx - W / 2, dy = sy - W / 2, d = Math.hypot(dx, dy); if (d > W / 2 - 10) { sx = W / 2 + dx / d * (W / 2 - 10); sy = W / 2 + dy / d * (W / 2 - 10); } ctx.fillStyle = '#ff8a2a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, TAU); ctx.fill(); ctx.stroke(); }
   ctx.translate(W / 2, W / 2); ctx.rotate(Math.atan2(Math.cos(R.yaw), Math.sin(R.yaw)));
   ctx.fillStyle = '#e8402a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(21, 0); ctx.lineTo(-13.5, 13.5); ctx.lineTo(-6, 0); ctx.lineTo(-13.5, -13.5); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
@@ -699,7 +669,7 @@ function toast(txt, cls = '', html = false) {
 }
 // a pálya széle: felirat behajtani tilos táblával
 function edgeMsg() { if ((R.msgCool.edge || -99) + 6 < time) { R.msgCool.edge = time; toast('<span class="noentry"></span>Ez a pálya széle!', 'edge', true); } }
-function msgOnce(key, txt, cool = 4, cls = '') { if ((R.msgCool[key] || -99) + cool < time) { R.msgCool[key] = time; toast(txt, cls); } }
+function msgOnce(key, txt, cool = 4, cls = '') { if ((R.msgCool[key] ?? -1e9) + cool < time) { R.msgCool[key] = time; toast(txt, cls); } }
 
 function updateHud() {
   const drive = R.mode === 'drive', car = R.car;
@@ -721,7 +691,6 @@ function updateHud() {
     else { const sp = house.nearSpot(R.x, R.z); if (sp) html += Bt('spot', sp.key === 'fridge' ? '🥪 Hűtő' : sp.label, sp.key); }
   }
   if (ctxEl.dataset.h !== html) { ctxEl.dataset.h = html; ctxEl.innerHTML = html; ctxEl.querySelectorAll('button').forEach((b) => (b.onclick = () => ctxAction(b.dataset.c, b.dataset.a))); }
-  if (R.course.active) { $('ctime').textContent = (time - R.course.t0).toFixed(1); const n = R.course.next % world.gates.length; $('cnext').textContent = n === 0 ? '→ CÉL' : `Köv.: ${n}/${world.gates.length - 1}`; }
 }
 function ctxAction(c, a) {
   sound.init();
@@ -775,7 +744,7 @@ function update(dt) {
   for (const c of cars) { c.setNight(env.night); c.updateLights(time); }
   train.pref = onFoot ? { x: R.x, z: R.z } : null; train.driven = driving && R.car === train;
   heli.driven = driving && R.car === heli; heli.ice = env.cur.ice > 0.5; helipad.update(time); helipad.setNight(env.night);
-  whaleUpdate(dt);
+  whaleUpdate(dt); dinopark.update(time, env.night); dinoUpdate(dt, driving);
   railUpdate(dt, driving, onFoot);
   if (driving) { const c = R.car; R.x = c.x; R.z = c.z; R.yaw = c.yaw; R.v = c.speed; }
   input.tapA = false;
@@ -810,8 +779,7 @@ function update(dt) {
   env.update(dt, time, S ? S.tod : 10.5, focus, camera, R.mode === 'house');
   lightsUpdate();
   // következő kapu jelzése
-  if (R.course.active) { const G = world.gates[R.course.next % world.gates.length]; arrow.visible = true; arrow.position.set(G.x, G.y + 7.5 + Math.sin(time * 4) * 0.3, G.z); arrow.rotation.y = time * 2; }
-  else arrow.visible = false;
+  arrow.visible = false;
   // hang
   if (sound.ctx) {
     sound.wind(R.mode === 'foot' ? 1 : 0);
@@ -893,10 +861,24 @@ function carEvents(car, x0, z0, dt) {
   // csillagok
   const got = props.collect(car.x, car.y + 0.5, car.z, D.wid / 2 + 1.6, D.top * 0.6 + 0.8); for (const s of got) gotStar(s);
   if (car === heli) { heliDust(dt); return; }
-  courseUpdate(car, x0, z0);
   lightCheck(car);
 }
 const surfCol = (x, z) => { const s = world.surfaceAt(x, z); return COL[s] || COL.grass; };
+// dínók: a játékos és a járművek elől odébb állnak; hangok a távolság szerint; közelben kiírja, melyik faj
+const dinoObs = [];
+function dinoUpdate(dt, driving) {
+  dinoObs.length = 0;
+  dinoObs.push({ x: R.x, z: R.z, v: driving ? R.car.speed : Math.abs(R.v) });
+  for (const c of cars) if (c !== R.car && !c.fly) dinoObs.push({ x: c.x, z: c.z, v: c.speed || 0 });
+  const ev = dinos.update(dt, time, dinoObs, camera.position);
+  for (const e of ev) {
+    const d = Math.hypot(camera.position.x - e.x, camera.position.z - e.z);
+    if (e.type === 'call') sound.dinoCall(e.call, clamp(1 - d / 140, 0, 1));
+    if (e.type === 'step') sound.dinoStep(clamp(1 - d / 70, 0, 1) * (e.big > 10 ? 1 : 0.6));
+  }
+  const n = dinos.nearest(R.x, R.z);
+  if (n && n.dist < (n.d.kind === 'brachio' ? 16 : 12)) { const S = n.d.S; msgOnce('dino_' + n.d.kind, `${S.ico} ${S.name}: ${S.fact}.`, 600); }
+}
 // bálna a tóban: hangok a távolság szerint, első találkozáskor üzenet
 function whaleUpdate(dt) {
   if (!whale.emit) whale.emit = (p, vx, vy, vz, life, size, col, grav, grow) => parts.spray.emit(p, vx, vy, vz, life, size, col, grav, grow);

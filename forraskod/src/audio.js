@@ -283,6 +283,19 @@ export class Sound {
     this.set(V.low.frequency, 28 + rpm * 22, 0.2); this.set(V.lg.gain, 0.05 * rpm + 0.02 * L, 0.2);
     this.set(V.g.gain, vol, 0.1);
   }
+  // dínók: barátságos hangok fajonként (vol: távolság szerinti hangerő)
+  dinoCall(kind, vol = 1) {
+    if (!this.ctx || vol < 0.03) return;
+    const v = vol;
+    if (kind === 'trex') { this.tone({ f: 70, f2: 48, dur: 1.6, vol: 0.2 * v, type: 'sawtooth' }); this.tone({ f: 140, f2: 96, dur: 1.4, vol: 0.06 * v, type: 'triangle' }); this.burst({ f: 260, q: 0.7, type: 'lowpass', dur: 1.5, vol: 0.16 * v }); }
+    else if (kind === 'brachio') { this.tone({ f: 82, f2: 64, dur: 2.0, vol: 0.18 * v }); this.tone({ f: 164, f2: 128, dur: 1.8, vol: 0.05 * v, type: 'triangle' }); }
+    else if (kind === 'para') { for (const [at, f] of [[0, 196], [0.75, 175]]) { this.tone({ f, f2: f * 0.97, dur: 0.7, vol: 0.09 * v, type: 'sawtooth', at }); this.tone({ f: f * 2, f2: f * 1.94, dur: 0.6, vol: 0.03 * v, type: 'triangle', at }); } }
+    else if (kind === 'trike') { for (const at of [0, 0.3]) { this.tone({ f: 120, f2: 85, dur: 0.24, vol: 0.14 * v, type: 'sawtooth', at }); this.burst({ f: 400, q: 0.8, type: 'lowpass', dur: 0.25, vol: 0.08 * v, at }); } }
+    else if (kind === 'snort') { this.burst({ f: 700, q: 0.6, type: 'lowpass', dur: 0.4, vol: 0.18 * v }); this.burst({ f: 500, q: 0.6, type: 'lowpass', dur: 0.3, vol: 0.12 * v, at: 0.45 }); }
+    else if (kind === 'raptor') { for (let i = 0; i < 3; i++) this.tone({ f: 1100 + i * 180, f2: 1700 + i * 120, dur: 0.09, vol: 0.05 * v, type: 'triangle', at: i * 0.13 }); }
+    else if (kind === 'ptero') { this.tone({ f: 1500, f2: 900, dur: 0.45, vol: 0.05 * v, type: 'triangle' }); }
+  }
+  dinoStep(vol = 1) { if (!this.ctx || vol < 0.03) return; this.tone({ f: 58, f2: 36, dur: 0.22, vol: 0.2 * vol }); this.burst({ f: 180, q: 0.7, type: 'lowpass', dur: 0.2, vol: 0.12 * vol }); }
   // bálna: fújás (hosszú „pffff”) és nagy csobbanás
   whaleBlow(vol = 1) { if (!this.ctx || vol < 0.02) return; this.burst({ f: 700, q: 0.4, type: 'lowpass', dur: 1.4, vol: 0.26 * vol }); this.burst({ f: 2600, q: 0.5, dur: 0.9, vol: 0.08 * vol, at: 0.05 }); }
   bigSplash(vol = 1) { if (!this.ctx || vol < 0.02) return; this.burst({ f: 380, q: 0.6, type: 'lowpass', dur: 1.4, vol: 0.42 * vol }); this.burst({ f: 1500, q: 0.4, dur: 1.0, vol: 0.18 * vol, at: 0.04 }); this.tone({ f: 90, f2: 45, dur: 0.5, vol: 0.18 * vol }); }

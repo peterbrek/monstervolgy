@@ -16,7 +16,13 @@ export const HELIPAD = { x: -58, z: 26, r: 9, y: 0, top: 0.12 }; // helikopter-l
 export const TOWN = { x0: 20, x1: 300, z0: -190, z1: -20, y: 1.0 };
 export const XL = [40, 100, 160, 220, 280], ZL = [-170, -110, -50];
 export const RW = 5, SW = 3.5, CURB = 0.14;
-export const JUMPPARK = { x0: -210, x1: -112, z0: 22, z1: 128 };
+// Dínópark a völgy nyugati részén (a régi ugratópark és tereppálya helyén): kerítéssel körbevett terület, egy kapuval a ház felől
+export const DINOPARK = { x0: -328, x1: -110, z0: -262, z1: 130 };
+// a dínók kedvenc helyei (tisztások az erdőben): faj, közép, sugár
+export const DINO_ZONES = [
+  { k: 'brachio', x: -240, z: -70, r: 42 }, { k: 'trex', x: -226, z: -180, r: 30 }, { k: 'trike', x: -196, z: 40, r: 28 },
+  { k: 'stego', x: -262, z: 30, r: 24 }, { k: 'para', x: -180, z: -120, r: 26 }, { k: 'ankylo', x: -268, z: -130, r: 22 }, { k: 'raptor', x: -200, z: -20, r: 22 },
+];
 export const LAKE = { x: 175, z: 152, r: 55 };
 export const REG = {
   hill: { x: -35, z: -288, r: 100, h: 14 },
@@ -58,14 +64,14 @@ function filletLoop(P, step = 3) {
 export const WORLD_VERSION = 1;
 const ROAD_A = [[-51, 74], [-50, 86], [-22, 90], [6, 78], [24, 46], [34, 10], [40, -20]];
 const ROAD_B = [[160, -20], [161, 12], [168, 52], [176, 84]];
-const TRAIL = [[-128, 26], [-146, -8], [-170, -46], [-192, -78]];
-const TRACK = [[-150, -95], [-124, -140], [-134, -192], [-170, -226], [-226, -246], [-282, -232], [-311, -186], [-302, -132], [-266, -100], [-226, -114], [-196, -86]];
-const TRACK_HW = 7.5;
+// a park útja: körút a park belsejében, és bekötőút a háztól a kapun át
+const PARK_LOOP = [[-136, 66], [-170, 96], [-224, 104], [-274, 82], [-302, 30], [-304, -42], [-298, -112], [-278, -178], [-238, -226], [-186, -238], [-146, -214], [-130, -156], [-146, -98], [-166, -40], [-152, 18]];
+const PARK_SPUR = [[-52, 77], [-72, 75], [-96, 70], [-112, 68], [-130, 66]];
 
 const COL = {
   grassA: new THREE.Color('#6fa846'), grassB: new THREE.Color('#9cc658'), dry: new THREE.Color('#c2b968'),
   forest: new THREE.Color('#4f8c3c'), dirt: new THREE.Color('#b78a57'), dirt2: new THREE.Color('#a57a4a'), dirtL: new THREE.Color('#cfa877'),
-  sand: new THREE.Color('#e6d3a0'), mud: new THREE.Color('#7f6a48'), rock: new THREE.Color('#8f8a82'),
+  sand: new THREE.Color('#e6d3a0'), jungle: new THREE.Color('#4f9a3a'), mud: new THREE.Color('#7f6a48'), rock: new THREE.Color('#8f8a82'),
   rock2: new THREE.Color('#aaa59b'), snow: new THREE.Color('#f2f4f7'), gravel: new THREE.Color('#a9a294'), town: new THREE.Color('#8d9a7c'), yard: new THREE.Color('#a8a08e'),
 };
 
@@ -178,11 +184,17 @@ export class World {
   buildCurves() {
     this.roadA = new Ribbon(ROAD_A, false, 16);
     this.roadB = new Ribbon(ROAD_B, false, 16);
-    this.trail = new Ribbon(TRAIL, false, 10);
-    this.track = new Ribbon(TRACK, true, 22);
+    this.parkLoop = new Ribbon(PARK_LOOP, true, 16);
+    this.parkSpur = new Ribbon(PARK_SPUR, false, 16);
+    this.roads = [this.roadA, this.roadB, this.parkLoop, this.parkSpur];
     const base = (x, z) => this.baseHeight(x, z);
-    this.roadA.smoothProfile(base, 18); this.roadB.smoothProfile(base, 18); this.trail.smoothProfile(base, 10);
-    this.track.smoothProfile(base, 26);
+    this.roadA.smoothProfile(base, 18); this.roadB.smoothProfile(base, 18); this.parkLoop.smoothProfile(base, 24); this.parkSpur.smoothProfile(base, 18);
+    // a bekötőút a körúthoz simul
+    { const S = this.parkSpur, L = this.parkLoop, e = S.pts[S.n - 1], q = L.near(e.x, e.z), py = q ? L.profAt(q.s) : S.prof[S.n - 1];
+      for (let i = 0; i < S.n; i++) { const d = (S.n - 1 - i) * S.step; if (d < 24) S.prof[i] = lerp(py, S.prof[i], smoothstep(4, 24, d)); } }
+    // a kapu: ahol a bekötőút átmegy a park keleti kerítésén
+    { const S = this.parkSpur; let bi = 0; for (let i = 0; i < S.n; i++) if (Math.abs(S.pts[i].x - DINOPARK.x1) < Math.abs(S.pts[bi].x - DINOPARK.x1)) bi = i;
+      const f = S.frameAt(bi * S.step); this.dinoGate = { x: DINOPARK.x1, z: f.z, tx: f.tx, tz: f.tz }; }
     // vasút: hosszú ablakkal simított profil (enyhe emelkedők), a megállóban vízszintes, a város szintjén
     this.rail = new Ribbon(filletLoop(RAIL_POLY), true, 18);
     this.rail.smoothProfile(base, 60);
@@ -193,15 +205,14 @@ export class World {
       const f = R.frameAt(best.s), ra = A.frameAt(best.rs);
       this.xing = { s: best.s, rs: best.rs, x: f.x, z: f.z, y: f.y, tx: f.tx, tz: f.tz, rtx: ra.tx, rtz: ra.tz };
       for (let i = 0; i < A.n; i++) { const ds = Math.abs(i * A.step - best.rs); if (ds < 30) A.prof[i] = lerp(f.y, A.prof[i], smoothstep(6, 30, ds)); } }
-    // a pálya elemei (méterben a rajttól)
-    const L = this.track.len; this.trackLen = L;
-    this.whoops = { s0: L * 0.43, s1: L * 0.43 + 44, lam: 8, A: 0.55 };
-    this.puddle = { s: L * 0.54, half: 9, depth: 0.85 };
   }
-  roadDist(x, z) { return Math.min(this.roadA.field.at(x, z), this.roadB.field.at(x, z)); }
-  trackDist(x, z) { return this.track.field.at(x, z); }
+  roadDist(x, z) { let d = 1e9; for (const R of this.roads) { const v = R.field.at(x, z); if (v < d) d = v; } return d; }
   railDist(x, z) { return this.rail.field.at(x, z); }
-  trailDist(x, z) { return this.trail.field.at(x, z); }
+  // a park területén belül (0..1, a széle felé elhalványul)
+  parkMask(x, z, m = 0) { return rectMask(x, z, DINOPARK, m); }
+  inPark(x, z, pad = 0) { return inRect(x, z, DINOPARK, -pad); }
+  // távolság a kerítéstől (a park négy oldalától)
+  fenceDist(x, z) { const P = DINOPARK; const dx = Math.max(P.x0 - x, x - P.x1, 0), dz = Math.max(P.z0 - z, z - P.z1, 0); if (dx > 0 || dz > 0) return Math.hypot(dx, dz); return Math.min(x - P.x0, P.x1 - x, z - P.z0, P.z1 - z); }
 
   baseHeight(x, z) {
     const h0 = fbm(nA, x * 0.0042, z * 0.0042, 4) * 7; // lankás dombok
@@ -220,9 +231,8 @@ export class World {
     h = lerp(Math.min(h, 1.0), h, smoothstep(LAKE.r + 22, LAKE.r + 80, dl0));
     const dl = dl0 + nD(x * 0.03, z * 0.03) * 6;
     h = lerp(-4.2, h, smoothstep(LAKE.r * 0.35, LAKE.r + 22, dl));
-    // sík részek: otthon, ugratópark, kisváros
+    // sík részek: otthon, kisváros
     h = lerp(0, h, smoothstep(HOME.r, HOME.r + 40, dist(x, z, HOME)));
-    h = lerp(h, 0, rectMask(x, z, JUMPPARK, 30));
     h = lerp(h, TOWN.y, rectMask(x, z, TOWN, 34));
     return h;
   }
@@ -230,22 +240,9 @@ export class World {
   rawHeight(x, z) {
     let h = this.baseHeight(x, z);
     // utak: sima profil, enyhe töltés
-    for (const R of [this.roadA, this.roadB]) {
+    for (const R of this.roads) {
       const q = R.near(x, z); if (!q || q.d > RW + 9) continue;
       h = lerp(R.profAt(q.s) + 0.05, h, smoothstep(RW + 0.8, RW + 9, q.d));
-    }
-    { const q = this.trail.near(x, z); if (q && q.d < 8) h = lerp(this.trail.profAt(q.s) - 0.08, h, smoothstep(2.6, 8, q.d)); }
-    // tereppálya: hullámok, pocsolya
-    const q = this.track.near(x, z);
-    if (q && q.d < TRACK_HW + 10) {
-      let p = this.track.profAt(q.s);
-      const W = this.whoops;
-      if (q.s > W.s0 && q.s < W.s1) { const t = (q.s - W.s0) / W.lam; p += W.A * Math.pow(Math.sin(Math.PI * t), 2) * smoothstep(0, 6, q.s - W.s0) * smoothstep(0, 6, W.s1 - q.s); }
-      const P = this.puddle, dp = Math.abs(q.s - P.s);
-      if (dp < P.half) p -= P.depth * Math.pow(Math.cos(Math.PI / 2 * dp / P.half), 2) * (1 - smoothstep(TRACK_HW - 1, TRACK_HW + 3, q.d));
-      // a pálya szélén földsánc
-      const berm = 0.55 * Math.max(0, 1 - Math.abs(q.d - (TRACK_HW + 1.6)) / 1.6);
-      h = lerp(p + berm, h, smoothstep(TRACK_HW + 2.5, TRACK_HW + 10, q.d));
     }
     const qr = this.rail.near(x, z);
     if (qr && qr.d < 16) {
@@ -264,8 +261,6 @@ export class World {
     for (let j = 0; j < G; j++) for (let i = 0; i < G; i++)
       this.H[j * G + i] = this.rawHeight(-HALF + i * CELL, -HALF + j * CELL);
     this.hillTop = { x: REG.hill.x, z: REG.hill.z, y: this.heightAt(REG.hill.x, REG.hill.z) };
-    const P = this.puddle, pp = this.track.pointAt(P.s);
-    this.puddlePos = { x: pp.x, z: pp.z, y: this.heightAt(pp.x, pp.z) + 0.42 };
   }
 
   heightAt(x, z) {
@@ -312,12 +307,10 @@ export class World {
     if (dist(x, z, HELIPAD) < HELIPAD.r) return 'pave';
     const h = this.heightAt(x, z);
     if (h < WATER - 0.05) return 'water';
-    if (Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z) < 7.5 && h < this.puddlePos.y - 0.05) return 'water';
     if (this.roadDist(x, z) < RW) return 'asphalt';
-    if (this.trackDist(x, z) < TRACK_HW + 0.5 || this.trailDist(x, z) < 3 || this.onRamp(x, z) || this.railDist(x, z) < 2.5) return 'dirt';
+    if (this.onRamp(x, z) || this.railDist(x, z) < 2.5) return 'dirt';
     if (inRect(x, z, STN_FLAT, -4)) return 'pave';
     if (h < WATER + 0.8) return 'sand';
-    if (inRect(x, z, JUMPPARK)) return 'dirt';
     return 'grass';
   }
   forestAt(x, z) {
@@ -326,12 +319,12 @@ export class World {
     const dh = dist(x, z, REG.hill); f += 0.45 * (1 - smoothstep(30, REG.hill.r, dh)) * smoothstep(18, 34, dh);
     f = clamp(f, 0, 1);
     f *= smoothstep(HOME.r + 10, HOME.r + 40, dist(x, z, HOME));
-    f *= 1 - rectMask(x, z, JUMPPARK, 22);
     f *= 1 - rectMask(x, z, TOWN, 24);
     f *= smoothstep(LAKE.r + 4, LAKE.r + 18, dist(x, z, LAKE));
-    f *= smoothstep(TRACK_HW + 4, TRACK_HW + 16, this.trackDist(x, z));
+    // a dínóparkban sűrűbb dzsungel, de a dínók kedvenc helyein tisztás, a kerítés mentén szabad sáv
+    const pm = rectMask(x, z, DINOPARK, 30); if (pm > 0) { f = lerp(f, Math.max(f, 0.55 + 0.35 * smoothstep(-0.2, 0.4, nD(x * 0.02, z * 0.02))), pm); for (const Z of DINO_ZONES) f *= smoothstep(Z.r * 0.75, Z.r + 14, dist(x, z, Z)); }
+    f *= smoothstep(4, 10, Math.abs(this.fenceDist(x, z)));
     f *= smoothstep(RW + 3, RW + 12, this.roadDist(x, z));
-    f *= smoothstep(3, 9, this.trailDist(x, z));
     f *= smoothstep(6, 18, this.railDist(x, z));
     f *= 1 - rectMask(x, z, STN_FLAT, 12);
     return f;
@@ -350,14 +343,11 @@ export class World {
     out.lerp(COL.snow, smoothstep(44, 52, h + n2 * 6));
     if (inRect(x, z, TOWN, 2)) out.lerp(COL.town, 0.9);
     if (dist(x, z, HOME) < 34 && Math.abs(x - GARAGE.x) < 9 && z > GARAGE.z - 8 && z < GARAGE.z + 26) out.lerp(COL.yard, 0.7);
-    const pk = rectMask(x, z, JUMPPARK, 4); if (pk > 0) out.lerp(n1 > 0.5 ? COL.dirt : COL.dirtL, pk * 0.75);
-    const td = this.trackDist(x, z);
-    if (td < TRACK_HW + 4) out.lerp(n1 > 0.45 ? COL.dirt : COL.dirt2, 1 - smoothstep(TRACK_HW - 0.5, TRACK_HW + 3.5, td));
-    const tr = this.trailDist(x, z); if (tr < 5) out.lerp(COL.dirtL, (1 - smoothstep(2, 4.5, tr)) * 0.9);
+    { const pm = rectMask(x, z, DINOPARK, 20); if (pm > 0) out.lerp(COL.jungle, pm * 0.35); }
+    { const fd = Math.abs(this.fenceDist(x, z)); if (fd < 3) out.lerp(COL.dirt2, (1 - smoothstep(1, 3, fd)) * 0.7); }
     const rl = this.railDist(x, z); if (rl < 5) out.lerp(COL.gravel, (1 - smoothstep(2.4, 4.6, rl)) * 0.75);
     if (inRect(x, z, STN_FLAT, 2)) out.lerp(COL.town, rectMask(x, z, STN_FLAT, 6) * 0.85);
     const rd = this.roadDist(x, z); if (rd < RW + 3) out.lerp(COL.gravel, (1 - smoothstep(RW, RW + 2.5, rd)) * 0.8);
-    if (Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z) < 11) out.lerp(COL.mud, (1 - smoothstep(6, 11, Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z))) * 0.8);
     return out;
   }
 
@@ -376,12 +366,10 @@ export class World {
       d *= smoothstep(WATER + 0.3, WATER + 0.8, h);
       d *= 1 - smoothstep(0.45, 0.65, sl);
       d *= 1 - smoothstep(22, 28, h);
-      d *= smoothstep(TRACK_HW + 1, TRACK_HW + 4, this.trackDist(x, z));
       d *= smoothstep(RW + 0.5, RW + 2.5, this.roadDist(x, z));
-      d *= smoothstep(2.5, 4, this.trailDist(x, z));
       d *= smoothstep(2.6, 5, this.railDist(x, z));
       if (inRect(x, z, STN_FLAT, -2)) d = 0;
-      if (inRect(x, z, TOWN, 1) || inRect(x, z, JUMPPARK, 1)) d = 0;
+      if (inRect(x, z, TOWN, 1)) d = 0;
       if (Math.abs(x - HOUSE.x) < 9 && Math.abs(z - HOUSE.z) < 9) d = 0;
       if (Math.abs(x - GARAGE.x) < 9 && z > GARAGE.z - 10 && z < GARAGE.z + 26) d = 0;
       this.gd[k] = d;
@@ -437,8 +425,8 @@ export class World {
     const asph = new THREE.MeshLambertMaterial({ color: '#55585e', flatShading: true }); this.asphaltMat = asph;
     const lineM = new THREE.MeshLambertMaterial({ color: '#f2f0e6' }); this.lineMat = lineM;
     const geos = [], lines = [];
-    for (const R of [this.roadA, this.roadB]) {
-      const pos = [], idx = [], pts = R.pts, lp = [], li = [];
+    for (const R of this.roads) {
+      const pos = [], idx = [], pts = R.closed ? [...R.pts, R.pts[0]] : R.pts, lp = [], li = [];
       const across = [-RW, -RW * 0.45, 0, RW * 0.45, RW];
       pts.forEach((p, i) => {
         const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
@@ -455,8 +443,13 @@ export class World {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); geos.push(g);
       const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setIndex(li); lg.computeVertexNormals(); lines.push(lg);
     }
-    const m = new THREE.Mesh(mergeGeometries(geos), asph); m.receiveShadow = true; this.group.add(m);
-    const ml = new THREE.Mesh(mergeGeometries(lines), lineM); ml.receiveShadow = true; this.group.add(ml);
+    // a park útjai külön, kicsit előrébb tolva rajzolódnak (a csatlakozásnál ne villogjon)
+    const pa = asph.clone(); pa.polygonOffset = true; pa.polygonOffsetFactor = -1; pa.polygonOffsetUnits = -2; this.parkAsphalt = pa;
+    const pa2 = asph.clone(); pa2.polygonOffset = true; pa2.polygonOffsetFactor = -1; pa2.polygonOffsetUnits = -4; this.parkAsphalt2 = pa2;
+    const add = (g, mt) => { const m = new THREE.Mesh(g, mt); m.receiveShadow = true; this.group.add(m); };
+    add(mergeGeometries(geos.slice(0, 2)), asph); add(geos[3], pa); add(geos[2], pa2);
+    add(mergeGeometries(lines.slice(0, 2)), lineM);
+    const pl = lineM.clone(); pl.polygonOffset = true; pl.polygonOffsetFactor = -1; pl.polygonOffsetUnits = -6; add(mergeGeometries(lines.slice(2)), pl);
   }
 
   // ---------- rámpák ----------
@@ -468,36 +461,13 @@ export class World {
     this.ramps.push(r); return r;
   }
   buildRamps() {
-    const T = this.track, L = T.len;
-    const onTrack = (s, o) => { const p = T.pointAt(s), t = T.tangentAt(s); return this.addRamp({ x: p.x, z: p.z, yaw: Math.atan2(t.x, t.z), base: this.heightAt(p.x, p.z) - 0.05, ...o }); };
-    onTrack(L * 0.1, { type: 'kicker', w: 4.2, H: 1.6, L: 6 });
-    onTrack(L * 0.25, { type: 'table', w: 4.5, H: 2.4, L1: 9, L2: 9, L3: 10 });
-    onTrack(L * 0.63, { type: 'kicker', w: 4.2, H: 2.2, L: 7.5 });
-    onTrack(L * 0.63 + 20, { type: 'land', w: 4.5, H: 2.2, L: 11 });
-    onTrack(L * 0.8, { type: 'kicker', w: 4.2, H: 1.3, L: 5 });
-    onTrack(L * 0.9, { type: 'table', w: 4.5, H: 1.6, L1: 6, L2: 5, L3: 7 });
-    // ugratópark (sík, 0 m magasan), a rámpák nyugat felé (−x) néznek
-    const P = JUMPPARK, W = -Math.PI / 2, E = Math.PI / 2, N = Math.PI, S = 0;
-    const A = (o) => this.addRamp({ base: 0, stunt: true, ...o });
-    A({ type: 'kicker', x: -122, z: 40, yaw: W, w: 2.6, H: 1.0, L: 4.5 });
-    A({ type: 'kicker', x: -122, z: 56, yaw: W, w: 3.0, H: 1.8, L: 6.5 });
-    A({ type: 'kicker', x: -122, z: 74, yaw: W, w: 3.4, H: 2.8, L: 8.5 });
-    A({ type: 'kicker', x: -140, z: 98, yaw: W, w: 3.4, H: 2.4, L: 8 });
-    A({ type: 'land', x: -170, z: 98, yaw: W, w: 4, H: 2.4, L: 11 });
-    A({ type: 'table', x: -190, z: 60, yaw: E, w: 3.8, H: 2.2, L1: 8, L2: 8, L3: 9 });
-    A({ type: 'kicker', x: -160, z: 118, yaw: E, w: 3.2, H: 1.6, L: 6 });
-    A({ type: 'kicker', x: -200, z: 34, yaw: N, w: 3.5, H: 3.6, L: 10 });
-    this.addRamp({ type: 'mound', x: -160, z: 72, Rm: 13, H: 4.5, base: 0 });
-    this.addRamp({ type: 'mound', x: -178, z: 40, Rm: 6, H: 1.4, base: 0 });
-    this.addRamp({ type: 'mound', x: -190, z: 46, Rm: 6, H: 1.4, base: 0 });
-    this.addRamp({ type: 'mound', x: -178, z: 52, Rm: 6, H: 1.4, base: 0 });
+    const E = Math.PI / 2, S = 0;
     // néhány ugrató a mezőn és a domb lábánál
     this.addRamp({ type: 'kicker', x: -44, z: 150, yaw: S, w: 3.5, H: 1.8, L: 7 });
     this.addRamp({ type: 'mound', x: 92, z: 30, Rm: 9, H: 2.6 });
     this.addRamp({ type: 'kicker', x: 250, z: 20, yaw: E, w: 3.5, H: 2.0, L: 7 });
     // gyűjtött rámpa-háló
     this.buildRampMesh();
-    this.trackGates();
   }
   buildRampMesh() {
     const pos = [], col = [], c = new THREE.Color(), dirt = new THREE.Color('#a8794a'), dirt2 = new THREE.Color('#9a6c40');
@@ -542,14 +512,6 @@ export class World {
     g.computeVertexNormals();
     this.rampMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
     const m = new THREE.Mesh(g, this.rampMat); m.castShadow = true; m.receiveShadow = true; this.group.add(m);
-  }
-  // rajt/cél és ellenőrzőpontok a tereppályán
-  trackGates() {
-    const T = this.track, n = 6; this.gates = [];
-    for (let k = 0; k < n; k++) {
-      const s = (k / n) * T.len + (k === 0 ? 0 : 0), p = T.pointAt(s), t = T.tangentAt(s);
-      this.gates.push({ k, s, x: p.x, z: p.z, fx: t.x, fz: t.z, yaw: Math.atan2(t.x, t.z), y: this.heightAt(p.x, p.z), w: TRACK_HW + 1 });
-    }
   }
 
   // ---------- víz: tó, pocsolya ----------
@@ -616,8 +578,6 @@ export class World {
     this.water = new THREE.Mesh(this.waterDisk(LAKE.r + 30, 3.2), this.waterMaterial(true)); this.lakeMat = this.water.material;
     this.water.position.set(LAKE.x, WATER, LAKE.z); this.water.renderOrder = 2;
     this.group.add(this.water);
-    const P = this.puddlePos, pm = this.waterMaterial(false, { x: P.x, z: P.z, r: 8 }); this.puddleMat = pm;
-    const pd = new THREE.Mesh(this.waterDisk(9, 1.5), pm); pd.position.set(P.x, P.y, P.z); pd.renderOrder = 2; this.group.add(pd);
   }
 
   // ---------- ég, felhők ----------
@@ -676,11 +636,11 @@ export class World {
     const chunkOf = (x, z) => clamp(Math.floor((z + HALF) / CH), 0, NC - 1) * NC + clamp(Math.floor((x + HALF) / CH), 0, NC - 1);
     const rnd = mulberry32(99);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    const blocked = (x, z, r) => this.roadDist(x, z) < RW + 3 + r || this.trackDist(x, z) < TRACK_HW + 4 + r || this.trailDist(x, z) < 4 + r ||
+    const blocked = (x, z, r) => this.roadDist(x, z) < RW + 3 + r || Math.abs(this.fenceDist(x, z)) < 4 + r ||
       this.railDist(x, z) < 6 + r || inRect(x, z, STN_FLAT, 4 + r) ||
-      inRect(x, z, TOWN, 6) || inRect(x, z, JUMPPARK, 5) || dist(x, z, HOME) < HOME.r + 2 || dist(x, z, HELIPAD) < HELIPAD.r + 8 || dist(x, z, LAKE) < LAKE.r + 4 ||
+      inRect(x, z, TOWN, 6) || dist(x, z, HOME) < HOME.r + 2 || dist(x, z, HELIPAD) < HELIPAD.r + 8 || dist(x, z, LAKE) < LAKE.r + 4 ||
       Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4 || dist(x, z, this.hillTop) < 14 || this.onRamp(x, z) ||
-      Math.hypot(x - this.puddlePos.x, z - this.puddlePos.z) < 12;
+      DINO_ZONES.some((Z) => dist(x, z, Z) < Z.r * 0.7);
     this.treeSpots = [];
     const tg = new Map(), TG = 10;
     const crowded = (x, z, d) => {
@@ -863,6 +823,10 @@ export class World {
       for (let i = 0; i <= R.n; i++) { const q = R.pts[i % R.n]; i ? ctx.lineTo(P(q.x), P(q.z)) : ctx.moveTo(P(q.x), P(q.z)); }
       ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a3330'; ctx.lineWidth = Math.max(2.5, 3.2 * k); ctx.setLineDash([]); ctx.stroke();
       ctx.strokeStyle = '#f4f1ea'; ctx.lineWidth = Math.max(1.2, 1.4 * k); ctx.setLineDash([5 * k * 1.6, 5 * k * 1.6]); ctx.stroke(); ctx.setLineDash([]); }
+    // a dínópark kerítése (barna vonal, a kapunál nyitott)
+    { const k = size / SIZE, P = DINOPARK, G = this.dinoGate, X = (x) => (x + HALF) * k;
+      ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = Math.max(2, 2.2 * k); ctx.setLineDash([]); ctx.beginPath();
+      ctx.moveTo(X(P.x1), X(G.z - 10)); ctx.lineTo(X(P.x1), X(P.z0)); ctx.lineTo(X(P.x0), X(P.z0)); ctx.lineTo(X(P.x0), X(P.z1)); ctx.lineTo(X(P.x1), X(P.z1)); ctx.lineTo(X(P.x1), X(G.z + 10)); ctx.stroke(); }
     // helikopter-leszálló: szürke kör fehér H-val
     { const k = size / SIZE, cx = (HELIPAD.x + HALF) * k, cy = (HELIPAD.z + HALF) * k, r = HELIPAD.r * k;
       ctx.fillStyle = '#5b6066'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();

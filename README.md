@@ -1,6 +1,6 @@
 # Monstervölgy
 
-3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban a rendőr-, a tűzoltó- és a mentőautót, a vasútállomáson a zöld szuperexpresszt, a ház melletti leszállóról pedig a helikoptert is vezetheti. Napszak és évszak is váltható.
+3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban a rendőr-, a tűzoltó- és a mentőautót, a vasútállomáson a zöld szuperexpresszt, a ház melletti leszállóról pedig a helikoptert is vezetheti. Nyugaton egy kerítéssel körbevett Dínóparkban békés dinoszauruszok élnek, amelyek között autóval is át lehet hajtani. Napszak és évszak is váltható.
 
 Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telepítésre. A kezdőképernyőre téve az első betöltés után internet nélkül is működik.
 
@@ -15,19 +15,19 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Kerékfalva vasútállomás** a város északi szélén: nyitott peron (tető és épület nélkül) padokkal, oszlopos órával, lámpákkal és „Kerékfalva” táblákkal. Ha a vonat a peron mellett megáll: „Kerékfalva állomás” és ding-dong.
 - **Fénysorompó** ott, ahol a ház felől jövő országút keresztezi a sínt: ha jön a vonat, a két piros fény felváltva villog (alattuk a fehér fény), szól a csengő, és lecsukódik a sorompó; utána felnyílik, és lassan villog a fehér fény. Csukott sorompónál az autó és a gyalogos sem mehet át („Jön a vonat, várj!”). Éjjel a vonatnak fényszórója és világító ablakai vannak.
 - **Ház:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
-- **Ugratópark** a ház mellett nyugatra: kis, közepes és óriás ugrató, asztalugrató, szakadékugrás (felhajtó és leérkező rámpa), nagy földkupac és buckák, zászlófüzérekkel.
-- **Tereppálya** északnyugaton: kb. 570 méteres földút ugratókkal, asztalugratókkal, szakadékugrással, hullámos „whoops” szakasszal, sáros pocsolyával, gumifalakkal és lelátóval. A START kapun áthajtva indul az idő; az 1–5. zászlós kapun sorban kell átmenni, aztán újra a célon. A legjobb köridőt megjegyzi a játék.
+- **Dínópark** a ház mögött nyugatra (ott, ahol korábban az ugratópark és a tereppálya volt): magas, oszlopos villanykerítéssel körbevett dzsungel pálmafákkal, páfrányokkal és sziklákkal. A ház felől jövő úton a nagy, fatornyos **DÍNÓPARK** kapuhoz érsz (éjjel fáklyák égnek rajta), azon át egy kb. 900 méteres körút vezet végig a parkon, autóval, monsterrel, gyalog is be lehet járni.
+- **Dinoszauruszok a Dínóparkban:** 1 Tyrannosaurus rex, 4 Velociraptor, 3 Brachiosaurus, 3 Triceratops, 2 Stegosaurus, 2 Ankylosaurus és 4 Parasaurolophus, fölöttük 3 Pteranodon köröz. Mind békés: sétálnak, legelnek, nézelődnek, időnként megszólalnak (mindegyik faj másképp), a nagyoknak dobban a lépése. Ha jármű vagy a versenyző közel megy hozzájuk, kényelmesen odébb állnak; nekik menni nem lehet, a jármű megáll előttük. Ha közel érsz egy fajhoz, a játék kiírja a nevét és egy érdekességet róla. A nagy térképen kis ikonok mutatják, hol vannak.
 - **Kerékfalva**, a kisváros, az országút végén: utcák felezővonallal, járdák, **zebrák**, **közlekedési lámpák** (autós és gyalogos is, váltakozva), utcai lámpák, városháza óratoronnyal és szökőkúttal, templom, iskola sportpályával, panelházak játszótérrel, üzletsor (pékség, fagyizó, virágbolt, újságos), családi házak.
 - **Rendőrség, tűzoltóság, kórház** a saját autójával: **rendőrautó**, **tűzoltóautó** (létrával, hat kerékkel) és **mentőautó**. Más autó nincs a városban. A versenyző bármelyikbe beülhet, és a **Sziréna** gombbal bekapcsolhatja a kék villogót és a szirénát (mindhárom autó másképp szól). Kiszálláskor a sziréna magától lekapcsol. Szirénával a piros lámpánál is át lehet hajtani; sziréna nélkül a játék szól, ha piros volt.
 - **Hangok:** minden járműnek saját, mély motorhangja van, ami alapjáraton is szól, amíg a versenyző a járműben ül. Gázadásra a fordulat lassan emelkedik, az automata váltó korán vált, így a hang nem lesz magas. A monster V8-asan döcög, és gázelvételkor pukkan a kipufogója; a tűzoltóautó és a markoló dízelesen kattog, a markoló lánctalpa csörög. Menet közben nincs szélzúgás. A versenyző lépése talajonként másképp szól: fűben puhán, földön és homokon ropogva, járdán koppanva, házban a padlón, télen a hóban csikorogva.
-- **Feldönthető apróságok:** ha nekik mész, az utcai lámpák, a közlekedési lámpák, a padok, a gumifalak, a szalmabálák, a strandernyők és a postaláda kidőlnek vagy elrepülnek, a jármű nem akad el bennük. Ha messzebbre mész (kb. 70 méter, és már nem látod őket közelről), visszakerülnek a helyükre. A kisebb sziklákon a járművek átdöccennek, csak a nagyok állítják meg őket.
+- **Feldönthető apróságok:** ha nekik mész, az utcai lámpák, a közlekedési lámpák, a padok, a strandernyők és a postaláda kidőlnek vagy elrepülnek, a jármű nem akad el bennük. Ha messzebbre mész (kb. 70 méter, és már nem látod őket közelről), visszakerülnek a helyükre. A kisebb sziklákon a járművek átdöccennek, csak a nagyok állítják meg őket.
 - **Járókelők** sétálnak a járdán, zöldnél átkelnek a zebrán. Elütni nem lehet őket: ha jármű közeledik, nagyot ugranak félre, utána integetnek.
 - **Kék bálna a tóban:** méretarányos, 25 méteres kék bálna úszik körbe a tó mély részén. Időnként felbukkan, a háta kilátszik a vízből, és kb. 9 méter magasra fúj (hallani is); utána orral lebukik, a farokúszója kiemelkedik, és lemerül. Kb. minden második-harmadik alkalommal kiugrik a vízből, a levegőben oldalra fordul, és nagy csobbanással esik vissza. Ha a versenyző a tóhoz ér, a bálna hamar felbukkan. Télen, amikor a tó befagy, a jég alatt marad. A térképen 🐋 jelöli.
 - **Táj:** lankás dombok, amelyekre minden jármű könnyen felmegy; erdők, fák és bokrok (a bokrokon a járművek átmennek), tó stranddal és vízimentő-toronnyal, sziklás vidék, nagy domb kilátóval a tetején.
 - **A pálya széle:** körben havas hegyek, a várostól és a vasúttól is jó messze. A hegyekre nem lehet felmenni: a jármű és a versenyző a hegy lábánál megáll, és kiírja: „Ez a pálya széle!”, mellette behajtani tilos táblával.
 - **Napszakok:** reggel, nappal, este, éjszaka (csillagok, hold, világító ablakok és utcai lámpák, fényszóró, éjjel kék fény a szirénáknál), vagy folyamatosan telő idő (1 perc = 1 óra).
 - **Évszakok:** tavasz, nyár, ősz (hulló levelek), tél (hó a tájon, a tetőkön és a járdán, havazás, befagyott tó).
-- **Aranycsillagok:** 35 darab van elrejtve. Némelyik egy ugrató fölött lebeg a levegőben, azt csak repülés közben lehet elkapni. A menüben a **Gyűjtemény** mutatja a csillagokat, a legjobb köridőt és a leghosszabb ugrást.
+- **Aranycsillagok:** 35 darab van elrejtve. Némelyik egy ugrató fölött vagy magasan a levegőben lebeg (például a Dínópark kapuja fölött és a Brachiosaurusok mellett), azokat csak repülés közben vagy helikopterrel lehet elkapni. Több csillag a Dínóparkban van. A menüben a **Gyűjtemény** mutatja a csillagokat és a leghosszabb ugrást.
 
 ## Irányítás
 
@@ -50,7 +50,7 @@ A menüben az **Irányítás** pontban kétféle irányítás közül lehet vál
 | Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |
-| Gyors utazás | Menü (☰): Haza, Tereppálya, Ugratópark, Kerékfalva, Vasútállomás (helikopterrel a Haza a leszállóra visz). Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
+| Gyors utazás | Menü (☰): Haza, Dínópark (a kapu elé visz), Kerékfalva, Vasútállomás (helikopterrel a Haza a leszállóra visz). Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
 | Napszak, évszak | Menü (☰): a 🌗 és az évszak gomb váltogat. |
 | Gépen | W A S D vagy a nyilak, E: sziréna, F: a középső gomb. |
 
@@ -74,7 +74,7 @@ A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefo
 
 ## Mentés
 
-A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a legjobb köridő, a legnagyobb ugrás, a járművek helye, a napszak, az évszak és a választott irányítás automatikusan mentődik a telefonra. A mentés ahhoz a címhez tartozik, ahol a játék fut (**a Safari és a kezdőképernyős ikon külön tárol**). A címlapon az **Új játék** törli a mentést (a hang, a grafika és az irányítás beállítása megmarad).
+A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a legnagyobb ugrás, a járművek helye, a napszak, az évszak és a választott irányítás automatikusan mentődik a telefonra. A mentés ahhoz a címhez tartozik, ahol a játék fut (**a Safari és a kezdőképernyős ikon külön tárol**). A címlapon az **Új játék** törli a mentést (a hang, a grafika és az irányítás beállítása megmarad).
 
 ## Frissítés
 
@@ -99,12 +99,14 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 
 | Modul | Tartalom |
 | --- | --- |
-| `world.js` | Terep, országút, tereppálya, rámpák, tó, fák, ütközők, térkép |
+| `world.js` | Terep, országút, a Dínópark körútja és dzsungele, rámpák, tó, fák, ütközők, térkép |
 | `town.js` | Kerékfalva: utcák, zebrák, lámpák, épületek, gyalogos-útvonalak; postaláda |
 | `cars.js` | Járműfizika (rugózás, repülés, landolás, lánctalpas fordulás) és az öt közúti jármű modellje, a markoló karjának mozgása |
 | `peds.js` | Járókelők (séta, zebrán átkelés, félreugrás) |
 | `rider.js` | Az autóversenyző (séta, futás, ugrás, ülés, vezetés, fekvés) |
-| `props.js` | Pályakapuk, lelátó, kilátó, strand, táblák, aranycsillagok |
+| `props.js` | Kilátó, strand, útjelző táblák, aranycsillagok |
+| `dinopark.js` | A Dínópark kerítése, kapuja fáklyákkal, pálmafák, páfrányok, sziklák |
+| `dinos.js` | A dinoszauruszok és a pteranodonok modellje, járása és viselkedése (legelés, kitérés, hangok) |
 | `rail.js` | Vasúti pálya (zúzottkő, sínek, talpfák), Kerékfalva állomás, fénysorompó |
 | `whale.js` | A kék bálna modellje és viselkedése a tóban (felbukkanás, fújás, lemerülés, kiugrás, csobbanás) |
 | `heli.js` | A helikopter modellje és repülése (fel/le, lebegés, magassági korlát, leszállás bárhol, ütközés), a helikopter-leszálló szélzsákkal |

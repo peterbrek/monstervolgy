@@ -2,19 +2,17 @@ import * as THREE from 'three';
 import { mulberry32, clamp } from './noise.js';
 import { lam, bunting } from './deco.js';
 import { mergeStatic } from './util.js';
-import { JUMPPARK, LAKE, REG, HOME, HALF, EDGE } from './world.js';
+import { LAKE, REG, HOME, HALF, EDGE, DINO_ZONES } from './world.js';
 
 const B = (g, w, h, d, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
 const C = (g, rt, rb, h, seg, m, x, y, z) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
 
-// Kellékek: pályakapuk, lelátó, gumifalak, kilátó, strand, útjelző táblák, aranycsillagok.
+// Kellékek: kilátó, strand, útjelző táblák, aranycsillagok.
 export class Props {
   constructor(scene, world, atlas, knock) {
     this.world = world; this.atlas = atlas; this.knock = knock;
     const g = this.group = new THREE.Group(); scene.add(g);
     this.rnd = mulberry32(5150);
-    this.buildTrack();
-    this.buildPark();
     this.buildHill();
     this.buildBeach();
     this.buildSigns();
@@ -28,76 +26,6 @@ export class Props {
     this.group.add(a); this.group.add(b2); return h * s.aspect;
   }
   post(x, z, h, m = lam('#7a5236')) { const y = this.world.heightAt(x, z); C(this.group, 0.07, 0.08, h, 6, m, x, y + h / 2, z); this.world.addCircle(x, z, 0.12, 99); return y; }
-
-  // ---------- tereppálya ----------
-  buildTrack() {
-    const W = this.world, g = this.group, T = W.track;
-    const red = lam('#e8453c'), wh = lam('#f4f1ea'), dark = lam('#2b2d33'), yel = lam('#f2c33a');
-    // rajt/cél kapu
-    const G0 = W.gates[0], nx = G0.fz, nz = -G0.fx, wd = G0.w + 1.2;
-    for (const s of [-1, 1]) {
-      const x = G0.x + nx * s * wd, z = G0.z + nz * s * wd, y = W.heightAt(x, z);
-      B(g, 0.9, 6.2, 0.9, s < 0 ? red : wh, x, y + 3.1, z, G0.yaw); W.addCircle(x, z, 0.65, 99);
-    }
-    { const y = G0.y + 6.0; const bar = B(g, wd * 2 + 1, 1.3, 0.4, dark, G0.x, y, G0.z, G0.yaw); void bar;
-      // kockás csík
-      for (let k = 0; k < 16; k++) for (let r = 0; r < 2; r++) { const u = -wd + (k + 0.5) * (wd * 2 / 16); B(g, wd * 2 / 16, 0.3, 0.44, (k + r) % 2 ? wh : dark, G0.x + nx * u, y - 0.85 - r * 0.3 + 0.0, G0.z + nz * u, G0.yaw); }
-      this.sign('START  •  CÉL', G0.x - G0.fx * 0.22, y + 0.05, G0.z - G0.fz * 0.22, G0.yaw + Math.PI, 0.9, { bg: '#2b2d33', fg: '#ffd23a', border: '#ffd23a' });
-      // a rajtvonal
-      const lg = []; for (let k = 0; k < 12; k++) for (let r = 0; r < 2; r++) if ((k + r) % 2) { const u = -G0.w + (k + 0.5) * (G0.w * 2 / 12); const p = new THREE.PlaneGeometry(G0.w * 2 / 12, 0.6); p.rotateX(-Math.PI / 2); p.rotateY(G0.yaw); p.translate(G0.x + nx * u + G0.fx * (r - 0.5) * 0.6, W.heightAt(G0.x + nx * u, G0.z + nz * u) + 0.06, G0.z + nz * u + G0.fz * (r - 0.5) * 0.6); lg.push(p); }
-      for (const p of lg) { const m = new THREE.Mesh(p, wh); m.receiveShadow = true; g.add(m); }
-    }
-    // ellenőrzőpontok: két zászlórúd
-    this.flags = [];
-    W.gates.forEach((Gk, k) => {
-      if (k === 0) return;
-      const nx2 = Gk.fz, nz2 = -Gk.fx;
-      for (const s of [-1, 1]) {
-        const x = Gk.x + nx2 * s * (Gk.w + 0.8), z = Gk.z + nz2 * s * (Gk.w + 0.8), y = this.post(x, z, 4.2, wh);
-        const f = B(g, 0.05, 0.8, 1.2, k % 2 ? yel : red, x, y + 3.7, z + 0, Gk.yaw); f.position.x -= Gk.fx * 0.6; f.position.z -= Gk.fz * 0.6;
-        this.sign(String(k), x, y + 2.6, z, Gk.yaw + Math.PI, 0.7, { bg: '#ffffff', fg: '#2b2d33', border: '#2b2d33', width: 64 });
-      }
-    });
-    // gumifalak a kanyarok külső ívén
-    for (let s = 6; s < T.len; s += 9) {
-      const t0 = T.tangentAt(s), t1 = T.tangentAt(s + 8), turn = t0.x * t1.z - t0.z * t1.x;
-      if (Math.abs(turn) < 0.06) continue;
-      const p = T.pointAt(s), side = turn > 0 ? 1 : -1, nx3 = t0.z * side, nz3 = -t0.x * side;
-      for (let q = 0; q < 2; q++) {
-        const x = p.x + nx3 * (11.5 + q * 0.95) + t0.x * q * 0.6, z = p.z + nz3 * (11.5 + q * 0.95) + t0.z * q * 0.6, y = W.heightAt(x, z);
-        if (W.onRamp(x, z) || W.trackDist(x, z) < 9.5) continue;
-        this.knock.add(q ? 'tireR' : 'tireW', x, z, 0, null, y);
-      }
-    }
-    // lelátó a rajt mellett
-    { const s0 = 30, p = T.pointAt(s0), t = T.tangentAt(s0), nx4 = t.z, nz4 = -t.x, off = 20, cx = p.x + nx4 * off, cz = p.z + nz4 * off, y = W.heightAt(cx, cz), ry = Math.atan2(nx4, nz4);
-      const gr = new THREE.Group(); gr.position.set(cx, y, cz); gr.rotation.y = ry; g.add(gr);
-      const seats = ['#2f8fd6', '#f2c33a', '#e8453c', '#43a85a'];
-      for (let r = 0; r < 4; r++) { B(gr, 14, 0.5 + r * 0.6, 1.4, lam('#9aa0a8'), 0, (0.5 + r * 0.6) / 2, r * 1.3); B(gr, 13.6, 0.18, 0.5, lam(seats[r]), 0, 0.5 + r * 0.6 + 0.09, r * 1.3 - 0.2); }
-      for (const sx of [-6.8, 6.8]) B(gr, 0.2, 4.6, 0.2, lam('#6b7078'), sx, 2.3, 4.6);
-      const rf = B(gr, 15, 0.2, 5.8, lam('#e8453c'), 0, 4.6, 2.2); rf.rotation.x = -0.12;
-      this.world.addBox(cx + nx4 * 2.0, cz + nz4 * 2.0, 7.2, 3.0, ry, 99);
-      this.sign('TEREPPÁLYA', cx + nx4 * 4.7 - nx4 * 0.25, y + 3.8, cz + nz4 * 4.7, ry + Math.PI, 0.8, { bg: '#ffffff', fg: '#b14a1a', border: '#b14a1a', icon: '🏁' });
-    }
-  }
-
-  // ---------- ugratópark ----------
-  buildPark() {
-    const W = this.world, g = this.group, P = JUMPPARK, wh = lam('#f4f1ea');
-    // bejárati kapu a ház felől
-    const ex = P.x1 + 1, ez = 84;
-    for (const s of [-1, 1]) { const y = W.heightAt(ex, ez + s * 7); B(g, 0.5, 4.6, 0.5, lam(s < 0 ? '#e8453c' : '#2f8fd6'), ex, y + 2.3, ez + s * 7); W.addCircle(ex, ez + s * 7, 0.4, 99); }
-    B(g, 0.3, 1.2, 15, lam('#2b2d33'), ex, W.heightAt(ex, ez) + 4.4, ez);
-    this.sign('UGRATÓPARK', ex + 0.18, W.heightAt(ex, ez) + 4.4, ez, Math.PI / 2, 0.9, { bg: '#2b2d33', fg: '#ff8a1f', border: '#ff8a1f', icon: '🚀' });
-    // zászlófüzérek a park szélén
-    const poles = [[P.x0 + 2, P.z0 + 2], [P.x0 + 2, P.z1 - 2], [(P.x0 + P.x1) / 2, P.z0 + 1], [(P.x0 + P.x1) / 2, P.z1 - 1], [P.x1 - 2, P.z0 + 2], [P.x1 - 2, P.z1 - 2]];
-    for (const [x, z] of poles) this.post(x, z, 5, wh);
-    const pts = (a, b) => [[a[0], W.heightAt(a[0], a[1]) + 4.8, a[1]], [b[0], W.heightAt(b[0], b[1]) + 4.8, b[1]]];
-    bunting(g, pts(poles[0], poles[2]), { sag: 1.2, step: 1.4, size: 0.6 }); bunting(g, pts(poles[2], poles[4]), { sag: 1.2, step: 1.4, size: 0.6, seed: 5 });
-    bunting(g, pts(poles[1], poles[3]), { sag: 1.2, step: 1.4, size: 0.6, seed: 7 }); bunting(g, pts(poles[3], poles[5]), { sag: 1.2, step: 1.4, size: 0.6, seed: 9 });
-    // szalmabálák a szélén
-    for (let k = 0; k < 10; k++) { const x = P.x0 + 6 + k * 9, z = P.z1 + 2.5; if (Math.abs(x - ex) < 9) continue; this.knock.add('hay', x, z, 0, null, W.heightAt(x, z)); }
-  }
 
   // ---------- kilátó a dombtetőn ----------
   buildHill() {
@@ -136,8 +64,7 @@ export class Props {
   buildSigns() {
     const W = this.world, x = -30, z = 98, y = this.post(x, z, 3.2, lam('#cfd3d8'));
     this.sign('Kerékfalva →', x + 0.1, y + 2.8, z, -Math.PI / 2, 0.45, { bg: '#ffffff', fg: '#1d3a8a', border: '#1d3a8a' });
-    this.sign('← Ugratópark', x + 0.1, y + 2.3, z, -Math.PI / 2, 0.45, { bg: '#ffffff', fg: '#b14a1a', border: '#b14a1a' });
-    this.sign('↑ Tereppálya', x + 0.1, y + 1.8, z, -Math.PI / 2, 0.45, { bg: '#ffffff', fg: '#3a7a2a', border: '#3a7a2a' });
+    this.sign('← Dínópark', x + 0.1, y + 2.3, z, -Math.PI / 2, 0.45, { bg: '#ffffff', fg: '#3a7a2a', border: '#3a7a2a' });
     const x2 = 166, z2 = 6, y2 = this.post(x2 + 6, z2, 3.0, lam('#cfd3d8'));
     this.sign('↓ Strand', x2 + 6.1, y2 + 2.6, z2, -Math.PI / 2, 0.45, { bg: '#ffffff', fg: '#2f6fb8', border: '#2f6fb8' });
     void W; void HOME;
@@ -145,21 +72,23 @@ export class Props {
 
   // ---------- aranycsillagok ----------
   buildStars(scene) {
-    const W = this.world, T = W.track, L = T.len;
+    const W = this.world, L = W.parkLoop;
     const at = (x, z, h = 1.4) => ({ x, z, y: W.groundAt(x, z) + h });
-    const onT = (f, h) => { const p = T.pointAt(f * L); return at(p.x, p.z, h); };
+    const onL = (f, h = 1.4) => { const p = L.pointAt(f * L.len); return at(p.x, p.z, h); };
+    const Z = Object.fromEntries(DINO_ZONES.map((z) => [z.k, z]));
+    const G = W.dinoGate;
     const list = [
-      // ugratópark: a nagy ugrások íve fölött
-      at(-148, 74, 8.5), at(-155, 98, 7.0), at(-172, 60, 5.8), at(-160, 72, 2.2), at(-200, 6, 8.0), at(-140, 40, 5.2), at(-178, 118, 5.8),
-      // tereppálya
-      onT(0.1 + 9 / L, 5.6), onT(0.25 + 22 / L, 5.8), onT(0.63 + 13 / L, 7.0), onT(0.47, 1.4), onT(0.54, 1.2), onT(0.75, 1.4), onT(0.9 + 16 / L, 5.2),
+      // dínópark: a kapu fölött (helikopterrel), a dínók tisztásain, a park útján, magasan a brachiosaurusok fölött
+      at(G.x, G.z, 13.6), at(Z.trike.x + 8, Z.trike.z - 6), at(Z.stego.x - 6, Z.stego.z + 8), at(Z.raptor.x, Z.raptor.z), at(Z.para.x - 10, Z.para.z + 4), at(Z.ankylo.x + 4, Z.ankylo.z - 6),
+      at(Z.trex.x + 12, Z.trex.z + 6), at(Z.brachio.x, Z.brachio.z, 22), at(Z.brachio.x + 20, Z.brachio.z + 14),
+      onL(0.12), onL(0.33), onL(0.52), onL(0.71), onL(0.9),
       // Kerékfalva
       at(130, -64, 1.4), at(100, -80, 1.4), at(218, -140, 1.4), at(250, -130, 1.4), at(70, -128, 1.4), at(190, -128, 1.4), at(160, -170, 1.4),
       // domb, kilátó
       at(W.hillTop.x + 7, W.hillTop.z + 4, 1.4), at(W.hillTop.x - 40, W.hillTop.z + 38, 1.4), at(W.hillTop.x + 50, W.hillTop.z + 30, 1.4),
       // tó, sziklák, rétek, erdők
       at(176, 104, 1.4), at(150, 105, 1.4), at(REG.rocks.x, REG.rocks.z, 1.6), at(REG.rocks.x - 30, REG.rocks.z + 25, 1.6),
-      at(-44, 166, 1.4), at(92, 30, 1.4), at(264, 20, 1.4), at(-110, 10, 1.4), at(30, 200, 1.4), at(-260, 140, 1.4), at(-90, -60, 1.4),
+      at(-44, 166, 1.4), at(92, 30, 1.4), at(264, 20, 1.4), at(-96, 10, 1.4), at(30, 200, 1.4), at(-260, 140, 1.4), at(-90, -60, 1.4),
     ].filter((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) < EDGE - 8);
     this.stars = list.map((p, i) => ({ id: i, ...p, taken: false }));
     const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.32 : 0.75; if (i) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
