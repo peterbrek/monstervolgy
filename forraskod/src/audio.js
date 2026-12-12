@@ -283,6 +283,9 @@ export class Sound {
     this.set(V.low.frequency, 28 + rpm * 22, 0.2); this.set(V.lg.gain, 0.05 * rpm + 0.02 * L, 0.2);
     this.set(V.g.gain, vol, 0.1);
   }
+  // bálna: fújás (hosszú „pffff”) és nagy csobbanás
+  whaleBlow(vol = 1) { if (!this.ctx || vol < 0.02) return; this.burst({ f: 700, q: 0.4, type: 'lowpass', dur: 1.4, vol: 0.26 * vol }); this.burst({ f: 2600, q: 0.5, dur: 0.9, vol: 0.08 * vol, at: 0.05 }); }
+  bigSplash(vol = 1) { if (!this.ctx || vol < 0.02) return; this.burst({ f: 380, q: 0.6, type: 'lowpass', dur: 1.4, vol: 0.42 * vol }); this.burst({ f: 1500, q: 0.4, dur: 1.0, vol: 0.18 * vol, at: 0.04 }); this.tone({ f: 90, f2: 45, dur: 0.5, vol: 0.18 * vol }); }
   // beszálláskor: az indítómotor felbúg
   heliStart() { if (!this.ctx) return; this.tone({ f: 260, f2: 820, dur: 2.4, vol: 0.025, type: 'triangle' }); this.burst({ f: 2200, q: 0.6, type: 'highpass', dur: 0.4, vol: 0.03 }); }
   horn(kind = 'police') {

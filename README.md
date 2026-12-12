@@ -22,6 +22,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Hangok:** minden járműnek saját, mély motorhangja van, ami alapjáraton is szól, amíg a versenyző a járműben ül. Gázadásra a fordulat lassan emelkedik, az automata váltó korán vált, így a hang nem lesz magas. A monster V8-asan döcög, és gázelvételkor pukkan a kipufogója; a tűzoltóautó és a markoló dízelesen kattog, a markoló lánctalpa csörög. Menet közben nincs szélzúgás. A versenyző lépése talajonként másképp szól: fűben puhán, földön és homokon ropogva, járdán koppanva, házban a padlón, télen a hóban csikorogva.
 - **Feldönthető apróságok:** ha nekik mész, az utcai lámpák, a közlekedési lámpák, a padok, a gumifalak, a szalmabálák, a strandernyők és a postaláda kidőlnek vagy elrepülnek, a jármű nem akad el bennük. Ha messzebbre mész (kb. 70 méter, és már nem látod őket közelről), visszakerülnek a helyükre. A kisebb sziklákon a járművek átdöccennek, csak a nagyok állítják meg őket.
 - **Járókelők** sétálnak a járdán, zöldnél átkelnek a zebrán. Elütni nem lehet őket: ha jármű közeledik, nagyot ugranak félre, utána integetnek.
+- **Kék bálna a tóban:** méretarányos, 25 méteres kék bálna úszik körbe a tó mély részén. Időnként felbukkan, a háta kilátszik a vízből, és kb. 9 méter magasra fúj (hallani is); utána orral lebukik, a farokúszója kiemelkedik, és lemerül. Kb. minden második-harmadik alkalommal kiugrik a vízből, a levegőben oldalra fordul, és nagy csobbanással esik vissza. Ha a versenyző a tóhoz ér, a bálna hamar felbukkan. Télen, amikor a tó befagy, a jég alatt marad. A térképen 🐋 jelöli.
 - **Táj:** lankás dombok, amelyekre minden jármű könnyen felmegy; erdők, fák és bokrok (a bokrokon a járművek átmennek), tó stranddal és vízimentő-toronnyal, sziklás vidék, nagy domb kilátóval a tetején.
 - **A pálya széle:** körben havas hegyek, a várostól és a vasúttól is jó messze. A hegyekre nem lehet felmenni: a jármű és a versenyző a hegy lábánál megáll, és kiírja: „Ez a pálya széle!”, mellette behajtani tilos táblával.
 - **Napszakok:** reggel, nappal, este, éjszaka (csillagok, hold, világító ablakok és utcai lámpák, fényszóró, éjjel kék fény a szirénáknál), vagy folyamatosan telő idő (1 perc = 1 óra).
@@ -105,6 +106,7 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | `rider.js` | Az autóversenyző (séta, futás, ugrás, ülés, vezetés, fekvés) |
 | `props.js` | Pályakapuk, lelátó, kilátó, strand, táblák, aranycsillagok |
 | `rail.js` | Vasúti pálya (zúzottkő, sínek, talpfák), Kerékfalva állomás, fénysorompó |
+| `whale.js` | A kék bálna modellje és viselkedése a tóban (felbukkanás, fújás, lemerülés, kiugrás, csobbanás) |
 | `heli.js` | A helikopter modellje és repülése (fel/le, lebegés, magassági korlát, leszállás bárhol, ütközés), a helikopter-leszálló szélzsákkal |
 | `train.js` | A zöld szuperexpressz modellje és mozgása a sínen (fékezés akadály előtt, megálló) |
 | `knock.js` | Feldönthető tárgyak (lámpák, padok, gumifalak, bálák, ernyők, postaláda): elrepülnek, később visszaállnak |

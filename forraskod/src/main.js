@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { World, HOME, HOUSE, GARAGE, TOWN, XL, ZL, RW, JUMPPARK, SPAWN, SIZE, HALF, WATER, WORLD_VERSION, EDGE, STATION } from './world.js';
+import { World, HOME, HOUSE, GARAGE, TOWN, XL, ZL, RW, JUMPPARK, SPAWN, SIZE, HALF, WATER, WORLD_VERSION, EDGE, STATION, LAKE } from './world.js';
 import { Town, buildHome } from './town.js';
 import { House } from './house.js';
 import { Env, SEASONS, TOD_PRESETS } from './env.js';
@@ -12,6 +12,7 @@ import { Knockables } from './knock.js';
 import { Railway } from './rail.js';
 import { Train } from './train.js';
 import { Heli, Helipad, HELI } from './heli.js';
+import { Whale } from './whale.js';
 import { Sound } from './audio.js';
 import { canvasTexture } from './geom.js';
 import { lowpolyfy } from './lowpoly.js';
@@ -44,7 +45,7 @@ const R = { mode: 'loading', x: SPAWN.monster.x + 3, z: SPAWN.monster.z, yaw: 0,
 const input = { jx: 0, jy: 0, m: 0, keys: {}, tapA: false, left: false, right: false, gas: false, back: false, up: false, down: false };
 const ctlMode = () => (S && S.ctl) || 'btn';
 const cam = { yaw: Math.PI, pitch: 0.3, dist: 9, target: new THREE.Vector3(SPAWN.monster.x, 2, SPAWN.monster.z), user: 9, shake: 0, zoom: 1 };
-let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
+let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, whale, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
 const cars = []; let monster = null;
 const ICO = { monster: '🛻', police: '🚓', fire: '🚒', ambulance: '🚑', digger: '🚜', train: '🚆', heli: '🚁' };
 let parts = {}, time = 0, hudT = 0, saveT = 0, autoQ = { t: 0, n: 0, acc: 0 }, pixelRatio = 1;
@@ -127,6 +128,7 @@ function init() {
   for (const k of ['police', 'fire', 'ambulance', 'digger']) cars.push(new Car(scene, world, k, SPAWN[k]));
   train = new Train(scene, world, SPAWN.train); train.others = cars; cars.push(train);
   helipad = new Helipad(scene, world); heli = new Heli(scene, world, SPAWN.heli); cars.push(heli);
+  whale = new Whale(scene, world);
   walker = new THREE.Group(); scene.add(walker);
   driver = new Driver(walker);
   peds = new Peds(scene, world, town, 42);
@@ -148,6 +150,7 @@ function init() {
   const star = canvasTexture(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 6 : 30; c.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } c.fill(); });
   parts.dust = new Particles(scene, dot, 360);
   parts.star = new Particles(scene, star, 160, true);
+  parts.spray = new Particles(scene, dot, 520);
   arrow = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.4, 12), new THREE.MeshStandardMaterial({ color: '#ff8a2a', emissive: '#c24a00', emissiveIntensity: 0.7 }));
   arrow.rotation.x = Math.PI; arrow.visible = false; scene.add(arrow);
   lowpolyfy(scene);
@@ -159,7 +162,7 @@ function init() {
   setupInput();
   setupUI();
   addEventListener('resize', onResize); onResize();
-  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
+  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
   update(0.016); post.render();
   $('loading').style.opacity = '0'; setTimeout(() => $('loading').classList.add('hide'), 500);
   showTitle();
@@ -596,6 +599,7 @@ function helpModal() {
     <li><b>Tereppálya:</b> a START kapun áthajtva indul az idő. Menj át sorban az 1–5. zászlós kapun, aztán újra a célon.</li>
     <li><b>Ugratópark:</b> a ház mellett, nyugatra. Kis, közepes és óriás ugratók, asztalugrató, szakadékugrás.</li>
     <li><b>Aranycsillagok:</b> ${props.stars.length} darab van elrejtve. Némelyik a levegőben lebeg egy ugrató fölött.</li>
+    <li><b>Bálna:</b> a tóban egy 25 méteres kék bálna úszik. Időnként felbukkan és fúj, farokkal merül le, néha kiugrik a vízből. A térképen 🐋 jelöli.</li>
     <li><b>Helikopter:</b> a ház mellett, a leszállón vár. A <b>▲ Fel</b> és <b>▼ Le</b> gombbal emelkedik és süllyed, a Gáz előre visz, a nyilakkal fordul. Bárhol leszállhatsz (vízre nem), legfeljebb ${HELI.CEIL} méter magasra repülhetsz.</li>
     <li><b>Vonat:</b> a zöld szuperexpressz Kerékfalva megállójában vár (menü: Vasútállomás). Nem kell kormányozni: Gáz és Hátra pedál. Mindkét végén van vezetőfülke: a másik végén beszállva a másik irányba indul. Ha senki sem vezeti, magától megáll. Ahol az út keresztezi a sínt, a sorompó lecsukódik, ha jön a vonat.</li>
     <li><b>Markoló:</b> a ház mellett parkol. Lánctalpas, helyben is megfordul, a <b>Markolás</b> gombra földet merít és kiönti.</li>
@@ -652,6 +656,7 @@ function mapMarkers(ctx, toS, big) {
   const W = ctx.canvas.width, k = big ? 1 : 1;
   for (const s of props.stars) if (!s.taken) { const [x, y] = toS(s.x, s.z); ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = '#7a5200'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, big ? 7 : 5, 0, TAU); ctx.fill(); ctx.stroke(); }
   const ico = ICO;
+  { const [x, y] = toS(whale.x, whale.z); ctx.font = `${big ? 26 : 18}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🐋', x, y); }
   ctx.font = `${big ? 34 : 22}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const c of cars) if (c !== R.car) { const [x, y] = toS(c.x, c.z); if (x > -20 && y > -20 && x < W + 20 && y < W + 20) ctx.fillText(ico[c.kind], x, y); }
   ctx.textBaseline = 'alphabetic'; void k;
@@ -770,6 +775,7 @@ function update(dt) {
   for (const c of cars) { c.setNight(env.night); c.updateLights(time); }
   train.pref = onFoot ? { x: R.x, z: R.z } : null; train.driven = driving && R.car === train;
   heli.driven = driving && R.car === heli; heli.ice = env.cur.ice > 0.5; helipad.update(time); helipad.setNight(env.night);
+  whaleUpdate(dt);
   railUpdate(dt, driving, onFoot);
   if (driving) { const c = R.car; R.x = c.x; R.z = c.z; R.yaw = c.yaw; R.v = c.speed; }
   input.tapA = false;
@@ -891,6 +897,20 @@ function carEvents(car, x0, z0, dt) {
   lightCheck(car);
 }
 const surfCol = (x, z) => { const s = world.surfaceAt(x, z); return COL[s] || COL.grass; };
+// bálna a tóban: hangok a távolság szerint, első találkozáskor üzenet
+function whaleUpdate(dt) {
+  if (!whale.emit) whale.emit = (p, vx, vy, vz, life, size, col, grav, grow) => parts.spray.emit(p, vx, vy, vz, life, size, col, grav, grow);
+  const near = Math.hypot(R.x - LAKE.x, R.z - LAKE.z) < LAKE.r + 70;
+  const ev = whale.update(dt, time, near, env.cur.ice > 0.5);
+  if (!ev.length) return;
+  const d = Math.hypot(camera.position.x - whale.x, camera.position.z - whale.z), vol = clamp(1 - d / 200, 0, 1);
+  for (const e of ev) {
+    if (e.type === 'blow') { sound.whaleBlow(vol); if (d < 130) msgOnce('whale', 'Nézd, ott fúj a bálna! 🐋', 90); }
+    if (e.type === 'leap') { sound.bigSplash(vol * 0.6); if (d < 160) msgOnce('whaleJump', 'Kiugrott a bálna! 🐋💦', 30); }
+    if (e.type === 'splash') sound.bigSplash(vol);
+    if (e.type === 'fluke') sound.splash();
+  }
+}
 // a rotor leszorító szele alacsonyan port (vízen permetet) kavar
 function heliDust(dt) {
   const h = heli; if (!h.air || h.rpm < 0.9 || h.alt > 9) return;
