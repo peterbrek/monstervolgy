@@ -25,7 +25,8 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Kék bálna a tóban:** méretarányos, 25 méteres kék bálna úszik körbe a tó mély részén. Időnként felbukkan, a háta kilátszik a vízből, és kb. 9 méter magasra fúj (hallani is); utána orral lebukik, a farokúszója kiemelkedik, és lemerül. Kb. minden második-harmadik alkalommal kiugrik a vízből, a levegőben oldalra fordul, és nagy csobbanással esik vissza. Ha a versenyző a tóhoz ér, a bálna hamar felbukkan. Télen, amikor a tó befagy, a jég alatt marad. A térképen 🐋 jelöli.
 - **Táj:** lankás dombok, amelyekre minden jármű könnyen felmegy; erdők, fák és bokrok (a bokrokon a járművek átmennek), tó stranddal és vízimentő-toronnyal, sziklás vidék, nagy domb kilátóval a tetején.
 - **A pálya széle:** körben havas hegyek, a várostól és a vasúttól is jó messze. A hegyekre nem lehet felmenni: a jármű és a versenyző a hegy lábánál megáll, és kiírja: „Ez a pálya széle!”, mellette behajtani tilos táblával.
-- **Napszakok:** reggel, nappal, este, éjszaka (csillagok, hold, világító ablakok és utcai lámpák, fényszóró, éjjel kék fény a szirénáknál), vagy folyamatosan telő idő (1 perc = 1 óra).
+- **Képi stílus:** festett hatású, a Firewatch című játék hangulatát idéző látvány. A távolabbi tájat színes pára tölti ki, ezért a dombok és a hegyek rétegesen, egyre halványabban rajzolódnak ki egymás mögött; az ég sima színátmenet nagy, ragyogó nappal; a napfény meleg, az árnyékok hűvös, lilás-kékes tónusúak, a nyári rét arany-olajzöld. A színek napszakonként változnak: reggel rózsaszínes-barackos, nappal kékeszöld, este narancsos naplemente, szürkületkor lilás, éjjel mélykék.
+- **Napszakok:** reggel, nappal, este, éjszaka (csillagok, hold, világító ablakok és utcai lámpák, fényszóró, éjjel kék fény a szirénáknál), vagy folyamatosan telő idő (1 perc = 1 óra). A játék alapból **esti naplementével** indul. A Reggel és az Este gomb minden évszakban akkorra állítja az órát, amikor a nap a naplementés magasságban jár (télen korábban esteledik), évszakváltáskor pedig megmarad a választott napszak.
 - **Évszakok:** tavasz, nyár, ősz (hulló levelek), tél (hó a tájon, a tetőkön és a járdán, havazás, befagyott tó).
 - **Aranycsillagok:** 35 darab van elrejtve. Némelyik egy ugrató fölött vagy magasan a levegőben lebeg (például a Dínópark kapuja fölött és a Brachiosaurusok mellett), azokat csak repülés közben vagy helikopterrel lehet elkapni. Több csillag a Dínóparkban van. A menüben a **Gyűjtemény** mutatja a csillagokat és a leghosszabb ugrást.
 
@@ -70,7 +71,7 @@ Hang csak akkor szól, ha a telefon nincs némítva.
 
 ## Grafika és sebesség
 
-A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefonon a *Normál* az alapértelmezett. Ha a játék akadozik, magától csökkenti a felbontást, szükség esetén *Gyors* módra vált.
+A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefonon a *Normál* az alapértelmezett. Ha a játék akadozik, magától csökkenti a felbontást, szükség esetén *Gyors* módra vált. A rétegzett színes pára *Normál* és *Szép* grafikán teljes; *Gyors* módban egyszerűbb köd veszi át a színeit, így a festett hangulat ott is megmarad, csak kevésbé rétegzett.
 
 ## Mentés
 
@@ -112,5 +113,7 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | `heli.js` | A helikopter modellje és repülése (fel/le, lebegés, magassági korlát, leszállás bárhol, ütközés), a helikopter-leszálló szélzsákkal |
 | `train.js` | A zöld szuperexpressz modellje és mozgása a sínen (fékezés akadály előtt, megálló) |
 | `knock.js` | Feldönthető tárgyak (lámpák, padok, gumifalak, bálák, ernyők, postaláda): elrepülnek, később visszaállnak |
-| `house.js`, `env.js`, `grass.js`, `trees.js`, `deco.js`, `audio.js`, `post.js` | Ház, napszak/évszak, fű, fák, díszek, hangok, utófeldolgozás (a Vágtavölgyből átvéve és átalakítva) |
+| `env.js` | Napszak és évszak: a festett stílus napszak szerinti palettái (ég, pára, fények, tó), nap, hold, csillagok, hó, falevél |
+| `post.js` | Utófeldolgozás: rétegzett színes légköri pára a mélység és a magasság szerint, meleg fény / hűvös árnyék színezés, ragyogás, színkorrekció |
+| `house.js`, `grass.js`, `trees.js`, `deco.js`, `audio.js` | Ház, fű, fák, díszek, hangok (a Vágtavölgyből átvéve és átalakítva) |
 | `main.js` | Játékmenet, kamera, irányítás, menük, mentés |

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { World, HOME, HOUSE, GARAGE, TOWN, XL, ZL, RW, DINOPARK, SPAWN, SIZE, HALF, WATER, WORLD_VERSION, EDGE, STATION, LAKE } from './world.js';
 import { Town, buildHome } from './town.js';
 import { House } from './house.js';
-import { Env, SEASONS, TOD_PRESETS } from './env.js';
+import { Env, SEASONS, TOD_PRESETS, presetHour } from './env.js';
+const TOD_EVE = presetHour('este', 'nyar'); // alapból esti naplemente
 import { Grass } from './grass.js';
 import { Driver, SUITS } from './rider.js';
 import { Car, KINDS, MONSTER_COLORS } from './cars.js';
@@ -33,11 +34,11 @@ const KEY = 'monstervolgy.v1';
 const DEFAULT = () => ({
   name: 'Dübörgő', color: 'zold', suit: 'piros', helmet: '#ffffff', hair: 'barna',
   stars: [], best: null, bestJump: { dist: 0, air: 0 }, sound: true, quality: isTouch ? 'normal' : 'szep',
-  tod: 10, todAuto: false, season: 'nyar', day: 1, cars: {}, worldV: WORLD_VERSION, tut: {}, ctl: 'btn', ctlV: 2,
+  tod: TOD_EVE, todAuto: false, styleV: 1, season: 'nyar', day: 1, cars: {}, worldV: WORLD_VERSION, tut: {}, ctl: 'btn', ctlV: 2,
 });
 let S = null;
 function load() {
-  try { const s = localStorage.getItem(KEY); if (!s) return null; const d = DEFAULT(), o = JSON.parse(s); const r = { ...d, ...o, tut: { ...d.tut, ...(o.tut || {}) }, bestJump: { ...d.bestJump, ...(o.bestJump || {}) } }; if (r.worldV !== WORLD_VERSION) { r.stars = []; r.cars = {}; r.worldV = WORLD_VERSION; } if (o.ctlV !== 2 || (r.ctl !== 'joy' && r.ctl !== 'btn')) { r.ctl = 'btn'; r.ctlV = 2; } /* egyszer mindenki a gombos irányításra áll át */ return r; }
+  try { const s = localStorage.getItem(KEY); if (!s) return null; const d = DEFAULT(), o = JSON.parse(s); const r = { ...d, ...o, tut: { ...d.tut, ...(o.tut || {}) }, bestJump: { ...d.bestJump, ...(o.bestJump || {}) } }; if (r.worldV !== WORLD_VERSION) { r.stars = []; r.cars = {}; r.worldV = WORLD_VERSION; } if (o.ctlV !== 2 || (r.ctl !== 'joy' && r.ctl !== 'btn')) { r.ctl = 'btn'; r.ctlV = 2; } /* egyszer mindenki a gombos irányításra áll át */ if (o.styleV !== 1) { r.tod = presetHour('este', r.season); r.todAuto = false; r.styleV = 1; } /* a festett stílussal egyszer mindenki az esti naplementével indul */ return r; }
   catch (e) { console.error(e); return null; }
 }
 function save() { if (!S) return; if (cars.length) for (const c of cars) S.cars[c.kind] = c.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
@@ -165,7 +166,7 @@ function init() {
   setupInput();
   setupUI();
   addEventListener('resize', onResize); onResize();
-  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, dinopark: () => dinopark, dinos: () => dinos, env: () => env, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
+  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, dinopark: () => dinopark, dinos: () => dinos, env: () => env, presetHour, setIndoors, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
   update(0.016); post.render();
   $('loading').style.opacity = '0'; setTimeout(() => $('loading').classList.add('hide'), 500);
   showTitle();
@@ -444,11 +445,11 @@ function fridge() {
 }
 function sleep() {
   fadeFlash(1.6);
-  setTimeout(() => { S.day++; setTod(7.5, S.todAuto); toast('Jó reggelt! ☀️ Indulhat a dübörgés!', 'gold'); save(); }, 700);
+  setTimeout(() => { S.day++; setTod(presetHour('reggel', S.season), S.todAuto); toast('Jó reggelt! ☀️ Indulhat a dübörgés!', 'gold'); save(); }, 700);
 }
 function fadeFlash(dur = 0.8) { const f = $('fade'); f.style.transition = 'none'; f.style.opacity = '1'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = `opacity ${dur}s`; f.style.opacity = '0'; })); }
 function setTod(h, auto) { S.tod = ((h % 24) + 24) % 24; if (auto !== undefined) S.todAuto = auto; }
-function setSeason(k) { S.season = k; env.setSeason(k); grass.last.set(1e9, 1e9); save(); }
+function setSeason(k) { const tk = todKey(); S.season = k; env.setSeason(k); if (!S.todAuto && tk !== 'auto') setTod(presetHour(tk, k)); grass.last.set(1e9, 1e9); save(); } // a napszak-gomb állása évszakváltáskor is megmarad
 
 // ---------- piros lámpa ----------
 function lightCheck(car) {
@@ -502,7 +503,7 @@ function setupUI() {
     if (a === 'look') lookModal();
     if (a === 'coll') collectionModal();
     if (a === 'map') { closeModal(); openBigMap(); }
-    if (a === 'tod') { const i = (TOD_PRESETS.findIndex((t) => t.k === todKey()) + 1) % TOD_PRESETS.length, t = TOD_PRESETS[i]; if (t.auto) S.todAuto = true; else setTod(t.h, false); save(); openMenu(); }
+    if (a === 'tod') { const i = (TOD_PRESETS.findIndex((t) => t.k === todKey()) + 1) % TOD_PRESETS.length, t = TOD_PRESETS[i]; if (t.auto) S.todAuto = true; else setTod(presetHour(t.k, S.season), false); save(); openMenu(); }
     if (a === 'season') { const ks = Object.keys(SEASONS); setSeason(ks[(ks.indexOf(S.season) + 1) % ks.length]); openMenu(); }
     if (a === 'sound') { S.sound = !S.sound; sound.setOn(S.sound); save(); openMenu(); }
     if (a === 'q') { const o = ['gyors', 'normal', 'szep']; S.quality = o[(o.indexOf(S.quality) + 1) % 3]; applyQuality(S.quality); save(); openMenu(); }
@@ -512,7 +513,7 @@ function setupUI() {
 }
 function modal(html) { $('modalBox').innerHTML = html; $('modal').classList.remove('hide'); R.paused = true; }
 function closeModal() { $('modal').classList.add('hide'); R.paused = false; }
-function todKey() { if (S.todAuto) return 'auto'; let best = TOD_PRESETS[0], bd = 99; for (const t of TOD_PRESETS) if (!t.auto) { const dd = Math.abs(((S.tod - t.h + 36) % 24) - 12); if (dd < bd) { bd = dd; best = t; } } return best.k; }
+function todKey() { if (S.todAuto) return 'auto'; let best = TOD_PRESETS[0], bd = 99; for (const t of TOD_PRESETS) if (!t.auto) { const dd = Math.abs(((S.tod - presetHour(t.k, S.season) + 36) % 24) - 12); if (dd < bd) { bd = dd; best = t; } } return best.k; }
 function openMenu() {
   const qn = { gyors: 'Gyors', normal: 'Normál', szep: 'Szép' }[S.quality] || 'Normál', tk = TOD_PRESETS.find((t) => t.k === todKey());
   const far = (c, d = 25) => Math.hypot(c.x - SPAWN[c.kind].x, c.z - SPAWN[c.kind].z) > d;
@@ -776,7 +777,9 @@ function update(dt) {
   const pev = peds.update(dt, time, cars, onFoot ? { x: R.x, z: R.z } : null, camera.position, sound.ctx ? sound : null);
   if (pev && driving) msgOnce('peds', 'Hoppá! A járókelők félreugranak. 😄', 60);
   for (const k in parts) parts[k].update(dt);
-  env.update(dt, time, S ? S.tod : 10.5, focus, camera, R.mode === 'house');
+  env.postFw = !!post.fw;
+  env.update(dt, time, S ? S.tod : TOD_EVE, focus, camera, R.mode === 'house');
+  post.setPalette(env.fw, env.sunDir);
   lightsUpdate();
   // következő kapu jelzése
   arrow.visible = false;
