@@ -1,6 +1,6 @@
 # Monstervölgy
 
-3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban a rendőr-, a tűzoltó- és a mentőautót, a vasútállomáson a zöld szuperexpresszt, a ház melletti leszállóról pedig a helikoptert is vezetheti. Nyugaton egy kerítéssel körbevett Dínóparkban békés dinoszauruszok élnek, amelyek között autóval is át lehet hajtani. Napszak és évszak is váltható.
+3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly, festett hatású (a Firewatch hangulatát idéző) stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban a rendőr-, a tűzoltó- és a mentőautót, a vasútállomáson a zöld szuperexpresszt, a ház melletti leszállóról pedig a helikoptert is vezetheti. Nyugaton egy kerítéssel körbevett Dínóparkban békés dinoszauruszok élnek, amelyek között autóval is át lehet hajtani. Napszak és évszak is váltható.
 
 Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telepítésre. A kezdőképernyőre téve az első betöltés után internet nélkül is működik.
 
