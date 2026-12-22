@@ -231,6 +231,7 @@ export class World {
     h = lerp(Math.min(h, 1.0), h, smoothstep(LAKE.r + 22, LAKE.r + 80, dl0));
     const dl = dl0 + nD(x * 0.03, z * 0.03) * 6;
     h = lerp(-4.2, h, smoothstep(LAKE.r * 0.35, LAKE.r + 22, dl));
+    h -= 8 * (1 - smoothstep(LAKE.r * 0.2, LAKE.r * 0.85, dl)); // a tó közepe mély (búvárkodás, bálna); a partvonal nem változik
     // sík részek: otthon, kisváros
     h = lerp(0, h, smoothstep(HOME.r, HOME.r + 40, dist(x, z, HOME)));
     h = lerp(h, TOWN.y, rectMask(x, z, TOWN, 34));

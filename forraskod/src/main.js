@@ -14,6 +14,7 @@ import { Car, KINDS, MONSTER_COLORS } from './cars.js';
 import { Peds } from './peds.js';
 import { Props } from './props.js';
 import { Xmas, GIFT_N } from './xmas.js';
+import { LakeLife } from './lakelife.js';
 import { Knockables } from './knock.js';
 import { Railway } from './rail.js';
 import { Train } from './train.js';
@@ -57,7 +58,7 @@ const R = { mode: 'loading', x: SPAWN.monster.x + 3, z: SPAWN.monster.z, yaw: 0,
 const input = { jx: 0, jy: 0, m: 0, keys: {}, tapA: false, left: false, right: false, gas: false, back: false, up: false, down: false };
 const ctlMode = () => (S && S.ctl) || 'btn';
 const cam = { yaw: Math.PI, pitch: 0.3, dist: 9, target: new THREE.Vector3(SPAWN.monster.x, 2, SPAWN.monster.z), user: 9, shake: 0, zoom: 1 };
-let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, whale, dinopark, dinos, xmas, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
+let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, whale, dinopark, dinos, xmas, lakeLife, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
 const cars = []; let monster = null;
 const ICO = { monster: '🛻', police: '🚓', fire: '🚒', ambulance: '🚑', digger: '🚜', train: '🚆', heli: '🚁' };
 let parts = {}, time = 0, seasonChk = 20, hudT = 0, saveT = 0, autoQ = { t: 0, n: 0, acc: 0 }, pixelRatio = 1;
@@ -135,6 +136,7 @@ function init() {
   dinopark = new DinoPark(scene, world, atlas);
   dinos = new Dinos(scene, world);
   xmas = new Xmas(scene, world, town, props.stars);
+  lakeLife = new LakeLife(scene, world);
   grass = new Grass(world, scene, 'high'); grass.setQuality(q);
   // járművek
   const mc = MONSTER_COLORS[(S && S.color) || 'zold'][1];
@@ -286,14 +288,14 @@ const camRel = (jx, jy) => { const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw
 const groundY = (x, z) => (house && house.onFloor(x, z)) ? house.floorY() : world.groundAt(x, z);
 // a gyalogos talpának magassága: úszva a vízben (a feje kint), korcsolyán a jég tetején
 const ICE_Y = WATER + 0.04;
-const footBase = () => R.swim ? WATER - 1.0 : R.skate ? ICE_Y + 0.06 : groundY(R.x, R.z);
+const footBase = () => R.dive ? R.dy - 0.915 : R.swim ? WATER - 1.0 : R.skate ? ICE_Y + 0.06 : groundY(R.x, R.z);
 const lakeDepth = (x, z) => (R.mode === 'house' || (house && house.onFloor(x, z))) ? -9 : WATER - world.heightAt(x, z);
 function footWater(dt) {
   // vízben: úszás (mély víz), télen a befagyott tavon korcsolyázás
   const frozen = env.cur.ice > 0.5, d = lakeDepth(R.x, R.z);
-  const swim = !frozen && R.mode === 'foot' && d > (R.swim ? 0.85 : 1.0), skate = frozen && R.mode === 'foot' && d > (R.skate ? -0.05 : 0.04);
+  const swim = R.dive || (!frozen && R.mode === 'foot' && d > (R.swim ? 0.85 : 1.0)), skate = frozen && R.mode === 'foot' && d > (R.skate ? -0.05 : 0.04);
   if (swim !== !!R.swim) {
-    R.swim = swim; driver.setHelmet(!swim && R.mode !== 'house');
+    R.swim = swim; driver.setHelmet(!swim && R.mode !== 'house'); if (!swim) driver.setScuba(false);
     if (swim) { sound.splashIn(); for (let i = 0; i < 16; i++) parts.spray.emit(tmpV.set(R.x, WATER + 0.1, R.z), (Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 3, 0.9, 0.35, COL.water, -9, 0.6); msgOnce('swim', 'Úszol! 🏊 Az Előre gombbal úszol tovább.', 60); }
   }
   if (skate !== !!R.skate) {
@@ -330,13 +332,43 @@ function skateUpdate(dt, k, jx, jy, m) {
     const st = Math.floor((driver.skph || 0) * 2); if (R.push > 0.5 && st !== R.lastStep) { R.lastStep = st; sound.skatePush(0.8); }
   }
 }
+// búvárkodás: a mély vízben a ▼ Le gombbal lemerül (búvárruha, maszk, palack, uszony), a víz alatt szabadon úszik
+const DIVE_MIN = 2.2;
+function diveUI() { const on = R.mode === 'foot' && (R.dive || (R.swim && lakeDepth(R.x, R.z) > DIVE_MIN)); if (on !== !!R.diveUI) { R.diveUI = on; document.body.classList.toggle('dive', on); if (on && !R.dive) msgOnce('candive', 'Itt már mély a víz: a ▼ Le gombbal lemerülhetsz! 🤿', 120); } }
+function diveUpdate(dt, k, jx, jy, m) {
+  const K = input.keys, up = input.up || K.Space || K.PageUp, dn = input.down || K.KeyC || K.PageDown;
+  let vt = 0;
+  if (!k && ctlMode() === 'btn') { R.yaw += ((input.left ? 1 : 0) - (input.right ? 1 : 0)) * 1.7 * dt; vt = input.gas ? 2.2 : input.back ? -0.7 : 0; }
+  else if (m > 0.12) { R.yaw = dampAngle(R.yaw, camRel(jx, jy), 3, dt); vt = lerp(0.6, 2.2, clamp((m - 0.12) / 0.6, 0, 1)); }
+  R.v = damp(R.v, vt, 2.5, dt);
+  R.dvy = damp(R.dvy || 0, (up ? 1.5 : 0) - (dn ? 1.5 : 0), 3, dt);
+  let nx = R.x + Math.sin(R.yaw) * R.v * dt, nz = R.z + Math.cos(R.yaw) * R.v * dt, ny = R.dy + R.dvy * dt;
+  const bN = world.heightAt(nx, nz) + 0.5;
+  if (bN > WATER - 0.25 || Math.max(Math.abs(nx), Math.abs(nz)) > EDGE - 0.5) { nx = R.x; nz = R.z; ny = Math.max(ny, R.dy + 0.6 * dt); } // a part felé emelkedik
+  ny = Math.max(ny, world.heightAt(nx, nz) + 0.5); ny = Math.min(ny, WATER - 0.3);
+  // a bálna testét nem lehet átúszni
+  { const dx = nx - whale.x, dz = nz - whale.z, sy = Math.sin(whale.yaw), cy = Math.cos(whale.yaw), al = dx * sy + dz * cy;
+    if (Math.abs(al) < 12.5) { const lat = dx * cy - dz * sy, vy = ny - whale.y, r = 2.1 * Math.sqrt(1 - (al / 12.8) ** 2) + 0.45, dd = Math.hypot(lat, vy);
+      if (dd < r) { const kk = r / Math.max(dd, 0.05), nl = lat * kk, nv = (dd < 0.05 ? r : vy * kk); nx = whale.x + al * sy + nl * cy; nz = whale.z + al * cy - nl * sy; ny = Math.min(WATER - 0.3, whale.y + nv); } } }
+  R.x = nx; R.z = nz; R.dy = ny;
+  // buborékok
+  if ((R.bubT = (R.bubT || 0) - dt) < 0) { R.bubT = 2.2 + Math.random(); sound.bubbles(0.8); const h = driver.head.getWorldPosition(tmpV2); for (let i = 0; i < 7; i++) parts.spray.emit(tmpV.set(h.x + (Math.random() - 0.5) * 0.15, h.y + 0.1, h.z + (Math.random() - 0.5) * 0.15), (Math.random() - 0.5) * 0.3, 0.8 + Math.random() * 0.6, (Math.random() - 0.5) * 0.3, Math.min(2.2, (WATER - h.y) / 1.2), 0.07 + Math.random() * 0.06, COL.water, 1.5, 0.2); }
+  // feljutott a felszínre
+  if (R.dy >= WATER - 0.32 && R.dvy > 0.2) { R.dive = false; R.dvy = 0; sound.splashIn(); for (let i = 0; i < 10; i++) parts.spray.emit(tmpV.set(R.x, WATER + 0.1, R.z), (Math.random() - 0.5) * 2, 1 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.8, 0.3, COL.water, -9, 0.6); }
+}
 function footUpdate(dt) {
   if (R.pose) { R.v = 0; R.pose.t += dt; return; }
-  footWater(dt);
+  footWater(dt); diveUI();
   const k = readKeys(), WALK = 2.2, RUN = 5.6;
   let jx = input.sx, jy = input.sy, m = input.sm;
   if (k) { const d = Math.hypot(k.x, k.y); jx = k.x / d * 0.75; jy = k.y / d * 0.75; m = 0.75; }
   if (R.skate) { skateUpdate(dt, k, jx, jy, m); footCollect(); return; }
+  if (R.swim && !R.dive && (input.down || input.keys.KeyC || input.keys.PageDown) && lakeDepth(R.x, R.z) > DIVE_MIN) {
+    R.dive = true; R.dy = WATER - 0.35; R.dvy = -1.2; driver.setScuba(true); sound.splashIn();
+    for (let i = 0; i < 12; i++) parts.spray.emit(tmpV.set(R.x, WATER + 0.1, R.z), (Math.random() - 0.5) * 2, 1 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.8, 0.3, COL.water, -9, 0.6);
+    msgOnce('dive', 'Búvárruhában vagy! 🤿 Előre: úszás, ▲ Fel / ▼ Le: fel és le. Keresd meg a bálnát! 🐋', 120);
+  }
+  if (R.dive) { diveUpdate(dt, k, jx, jy, m); footCollect(); return; }
   let vt = 0;
   if (!k && ctlMode() === 'btn') {
     R.yaw += ((input.left ? 1 : 0) - (input.right ? 1 : 0)) * (R.swim ? 1.6 : 2.3) * dt;
@@ -386,6 +418,7 @@ function goFoot(x, z, yaw) {
   sirenOff(R.car);
   driver.attach(walker); driver.root.visible = true;
   R.mode = 'foot'; R.pose = null; R.car = null; R.x = x; R.z = z; R.yaw = yaw; R.v = 0; R.vy = 0; R.air = 0; R.walkT = 0;
+  if (R.swim || R.dive || R.skate) { R.swim = R.dive = R.skate = false; driver.setScuba(false); driver.setSkates(false); driver.setHelmet(true); }
   const p = { x, z }; world.resolve(p, 0.32, 0, 'foot'); R.x = p.x; R.z = p.z;
   $('hud').className = 'foot'; $('title').classList.add('hide');
   setButtons(); cam.user = 9;
@@ -438,7 +471,7 @@ function enterCar(car) {
   if (R.mode === 'drive') return;
   leaveHouse();
   if (car.board) car.board(R.x, R.z); // vonat: a közelebbi vezetőfülkébe
-  if (R.skate) { R.skate = false; driver.setSkates(false); } if (R.swim) { R.swim = false; driver.setHelmet(true); }
+  if (R.skate) { R.skate = false; driver.setSkates(false); } if (R.swim) { R.swim = false; R.dive = false; driver.setHelmet(true); driver.setScuba(false); } if (R.diveUI) { R.diveUI = false; document.body.classList.remove('dive'); }
   R.mode = 'drive'; R.car = car; R.pose = null; R.v = 0; R.thrS = 0;
   driver.attach(car.seat); driver.root.visible = true;
   cam.yaw = car.yaw + (car.D.camYaw || 0); cam.pitch = car.D.camPitch || 0.32; cam.user = 9; cam.zoom = 1;
@@ -768,11 +801,11 @@ function msgOnce(key, txt, cool = 4, cls = '') { if ((R.msgCool[key] ?? -1e9) + 
 
 function updateHud() {
   const drive = R.mode === 'drive', car = R.car;
-  $('vname').textContent = drive ? (car === monster ? `🛻 ${S.name}` : `${ICO[car.kind]} ${car.D.name}`) : R.mode === 'house' ? '🏡 Otthon' : R.swim ? '🏊 Úszik' : R.skate ? '⛸️ Korcsolyázik' : '🚶 Gyalog';
-  $('speed').innerHTML = `${Math.round(drive ? car.speed * 3.6 : Math.abs(R.v) * 3.6)}<small>km/h</small>${drive && car === heli ? `<small class="alt">↑ ${Math.round(car.air ? car.alt : 0)} m</small>` : ''}`;
+  $('vname').textContent = drive ? (car === monster ? `🛻 ${S.name}` : `${ICO[car.kind]} ${car.D.name}`) : R.mode === 'house' ? '🏡 Otthon' : R.dive ? '🤿 Búvárkodik' : R.swim ? '🏊 Úszik' : R.skate ? '⛸️ Korcsolyázik' : '🚶 Gyalog';
+  $('speed').innerHTML = `${Math.round(drive ? car.speed * 3.6 : Math.abs(R.v) * 3.6)}<small>km/h</small>${drive && car === heli ? `<small class="alt">↑ ${Math.round(car.air ? car.alt : 0)} m</small>` : R.mode === 'foot' && R.dive ? `<small class="alt">↓ ${Math.max(0, Math.round(WATER - R.dy))} m</small>` : ''}`;
   $('starN').textContent = `${S.stars.length}/${props.stars.length}`;
   if (S.season === 'tel') $('giftN').textContent = `${S.gifts.length}/${xmas.gifts.length}`;
-  $('gaitlbl').textContent = drive ? (car === heli ? (car.air ? 'Repül' : car.rpm < 0.92 ? 'Rotor pörög…' : '') : car.air > 0.3 ? 'Repülés! 🚀' : car.vf < -0.5 ? 'Tolat' : '') : R.mode === 'house' ? '' : R.swim ? (Math.abs(R.v) > 0.2 ? 'Úszás' : 'Lebeg') : R.skate ? (R.push > 0.5 ? 'Lendületet vesz' : Math.abs(R.v) > 0.5 ? 'Siklik' : '') : R.v > 2.6 ? 'Futás' : R.v > 0.2 ? 'Séta' : R.v < -0.2 ? 'Hátrál' : '';
+  $('gaitlbl').textContent = drive ? (car === heli ? (car.air ? 'Repül' : car.rpm < 0.92 ? 'Rotor pörög…' : '') : car.air > 0.3 ? 'Repülés! 🚀' : car.vf < -0.5 ? 'Tolat' : '') : R.mode === 'house' ? '' : R.dive ? (Math.abs(R.v) > 0.2 ? 'Víz alatt úszik' : 'Lebeg a víz alatt') : R.swim ? (Math.abs(R.v) > 0.2 ? 'Úszás' : 'Lebeg') : R.skate ? (R.push > 0.5 ? 'Lendületet vesz' : Math.abs(R.v) > 0.5 ? 'Siklik' : '') : R.v > 2.6 ? 'Futás' : R.v > 0.2 ? 'Séta' : R.v < -0.2 ? 'Hátrál' : '';
   // környezeti gombok
   const ctxEl = $('ctx'); let html = '';
   const Bt = (c, label, a = '', cls = '') => `<button class="cbtn ${cls}" data-c="${c}" data-a="${a}">${label}</button>`;
@@ -856,10 +889,10 @@ function update(dt) {
       if (P.kind === 'lie' && Math.random() < dt * 0.6) parts.star.emit(tmpV.set(P.x, fy + P.y + 0.5, P.z - 0.6), 0.1, 0.35, 0, 2.2, 0.12, new THREE.Color('#cfe0ff'), 0, 0.8);
     } else {
       const gy = R.mode === 'house' ? house.floorY() : footBase();
-      walker.position.set(R.x, gy + 0.915 + R.air + (R.swim ? Math.sin(time * 2.2) * 0.03 : 0), R.z); walker.rotation.set(0, R.yaw, 0); driver.root.rotation.set(R.swim ? 1.22 : 0, 0, 0);
-      if (R.swim && Math.random() < dt * 3) parts.spray.emit(tmpV.set(R.x + Math.sin(R.yaw) * 0.6, WATER + 0.04, R.z + Math.cos(R.yaw) * 0.6), (Math.random() - 0.5) * 0.4, 0.3, (Math.random() - 0.5) * 0.4, 0.8, 0.3, COL.water, -1, 1.2);
+      walker.position.set(R.x, gy + 0.915 + R.air + (R.swim && !R.dive ? Math.sin(time * 2.2) * 0.03 : 0), R.z); walker.rotation.set(0, R.yaw, 0); driver.root.rotation.set(R.dive ? 1.5 - clamp(R.dvy || 0, -1.5, 1.5) * 0.35 : R.swim ? 1.22 : 0, 0, 0);
+      if (R.swim && !R.dive && Math.random() < dt * 3) parts.spray.emit(tmpV.set(R.x + Math.sin(R.yaw) * 0.6, WATER + 0.04, R.z + Math.cos(R.yaw) * 0.6), (Math.random() - 0.5) * 0.4, 0.3, (Math.random() - 0.5) * 0.4, 0.8, 0.3, COL.water, -1, 1.2);
     }
-    driver.updateFoot(dt, { v: R.air > 0 ? 0 : R.v, pose: P ? P.kind : R.swim ? 'swim' : R.skate ? 'skate' : 'stand', air: clamp(R.air * 1.4, 0, 1), push: R.push, lean: R.lean });
+    driver.updateFoot(dt, { v: R.air > 0 ? 0 : R.v, pose: P ? P.kind : R.dive ? 'dive' : R.swim ? 'swim' : R.skate ? 'skate' : 'stand', air: clamp(R.air * 1.4, 0, 1), push: R.push, lean: R.lean });
     walker.updateMatrixWorld(true);
   }
   updateCamera(dt);
@@ -877,6 +910,9 @@ function update(dt) {
   env.postFw = !!post.fw;
   env.update(dt, time, S ? S.tod : TOD_EVE, focus, camera, R.mode === 'house');
   post.setPalette(env.fw, env.sunDir);
+  { const under = camera.position.y < WATER - 0.02 && lakeDepth(camera.position.x, camera.position.z) > 0 && env.cur.ice < 0.5;
+    post.setUnder(under, time, WATER);
+    if (under && !post.fw && scene.fog) { scene.fog.color.set('#1f6a78'); scene.fog.near = 0.5; scene.fog.far = 26; } }
   lightsUpdate();
   // következő kapu jelzése
   arrow.visible = false;
@@ -984,7 +1020,11 @@ function dinoUpdate(dt, driving) {
 function whaleUpdate(dt) {
   if (!whale.emit) whale.emit = (p, vx, vy, vz, life, size, col, grav, grow) => parts.spray.emit(p, vx, vy, vz, life, size, col, grav, grow);
   const near = Math.hypot(R.x - LAKE.x, R.z - LAKE.z) < LAKE.r + 70;
-  const ev = whale.update(dt, time, near, env.cur.ice > 0.5);
+  const diving = R.mode === 'foot' && !!R.dive;
+  const ev = whale.update(dt, time, near, env.cur.ice > 0.5, diving);
+  // víz alatt hallani a bálna énekét
+  if (diving && (R.songT = (R.songT || 4) - dt) < 0) { R.songT = 7 + Math.random() * 5; const dw = Math.hypot(R.x - whale.x, R.z - whale.z); sound.whaleSong(clamp(1 - dw / 70, 0.15, 1)); if (dw < 25) msgOnce('whaleNear', 'Itt úszik melletted a bálna! 🐋 Hallod, ahogy énekel?', 90); }
+  lakeLife.update(dt, time, diving ? { x: R.x, y: R.dy, z: R.z } : null, Math.hypot(camera.position.x - LAKE.x, camera.position.z - LAKE.z) < LAKE.r + 60 && env.cur.ice < 0.5);
   if (!ev.length) return;
   const d = Math.hypot(camera.position.x - whale.x, camera.position.z - whale.z), vol = clamp(1 - d / 200, 0, 1);
   for (const e of ev) {
@@ -1049,7 +1089,7 @@ function updateCamera(dt) {
     if (cam.user > 1.3 && (c.speed > 0.8 || ((c.kind === 'digger' || c.kind === 'heli') && Math.abs(c.yawRate || 0) > 0.1))) { cam.yaw = dampAngle(cam.yaw, c.yaw + (D.camYaw || 0), 1.9 * clamp(c.speed / 5, 0.3, 1), dt); cam.pitch = damp(cam.pitch, c.air > 0.3 ? 0.4 : D.camPitch || 0.3, 1.2, dt); }
     cam.target.x = damp(cam.target.x, tgt.x, 12, dt); cam.target.z = damp(cam.target.z, tgt.z, 12, dt); cam.target.y = damp(cam.target.y, tgt.y, c.air > 0 ? 5 : 8, dt);
   } else if (R.mode === 'foot') {
-    tgt = tmpV3.set(R.x, R.swim ? WATER + 0.7 : footBase() + 1.4 + R.air * 0.5, R.z);
+    tgt = tmpV3.set(R.x, R.dive ? R.dy + 0.35 : R.swim ? WATER + 0.7 : footBase() + 1.4 + R.air * 0.5, R.z);
     dist = 4.2 * (portrait ? 1.3 : 1) * cam.zoom;
     if (cam.user > 1.3 && (R.v > 0.5 || ctlMode() === 'btn')) { cam.yaw = dampAngle(cam.yaw, R.yaw, ctlMode() === 'btn' ? 2.4 : 1.6, dt); cam.pitch = damp(cam.pitch, 0.26, 1.2, dt); }
     cam.target.x = damp(cam.target.x, tgt.x, 12, dt); cam.target.z = damp(cam.target.z, tgt.z, 12, dt); cam.target.y = damp(cam.target.y, tgt.y, 7, dt);
@@ -1075,6 +1115,7 @@ function updateCamera(dt) {
   { const fov = R.mode === 'house' ? (portrait ? 80 : 70) : (portrait ? 64 : 56); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = damp(camera.fov, fov, 6, dt); camera.updateProjectionMatrix(); } }
   const gyc = world.groundAt(camera.position.x, camera.position.z) + 0.6;
   if (camera.position.y < gyc) camera.position.y = gyc;
+  if (R.mode === 'foot' && R.dive && R.dy < WATER - 0.9) camera.position.y = Math.min(camera.position.y, WATER - 0.2); // lemerülve a kamera is a víz alatt marad
   if (cam.shake > 0) { cam.shake -= dt; camera.position.y += (Math.random() - 0.5) * cam.shake * 0.5; camera.position.x += (Math.random() - 0.5) * cam.shake * 0.3; }
   camera.lookAt(cam.target);
   if (R.mode === 'title' && !portrait) camera.setViewOffset(innerWidth, innerHeight, Math.min(230, innerWidth * 0.24), 0, innerWidth, innerHeight);

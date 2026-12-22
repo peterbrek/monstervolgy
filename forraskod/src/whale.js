@@ -33,7 +33,7 @@ const place = (g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => g.
 
 // a tó mély részén körbejáró pálya
 const PATH = { x: 169, z: 150, a: 20, b: 16 };
-const SURF = WATER - 0.68, DEEP = WATER - 2.35; // a középvonal magassága: felszínen (a háta kilátszik) és a mélyben
+const SURF = WATER - 0.68, DEEP = WATER - 4.8, DIVE = WATER - 3.3; // DIVE: ha búvár van a vízben, ilyen mélyen, lassan úszik // a középvonal magassága: felszínen (a háta kilátszik) és a mélyben
 const smooth = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 
 export class Whale {
@@ -66,14 +66,15 @@ export class Whale {
   pathAt(th) { return { x: PATH.x + PATH.a * Math.cos(th), z: PATH.z + PATH.b * Math.sin(th), dx: -PATH.a * Math.sin(th), dz: PATH.b * Math.cos(th) }; }
   go(state, dur) { this.state = state; this.t = 0; this.dur = dur; }
   // near: a játékos közel van a tóhoz; ice: be van fagyva
-  update(dt, time, near, ice) {
+  update(dt, time, near, ice, diver = false) {
     this.events.length = 0;
     this.t += dt;
     const S = this.state, t = this.t;
     let yT = DEEP, pT = 0, rT = 0, flexT = 0, vT = 3;
     if (S === 'deep') {
       if (near && this.dur - t > 5) this.dur = t + 5; // ha odaér a játékos, hamar felbukkan
-      if (t >= this.dur && !ice) { this.count++; if (this.count % 3 === 0 || Math.random() < 0.25) this.go('breach', 4.2); else this.go('rise', 2.2); }
+      if (diver) { yT = DIVE; vT = 1.6; }
+      if (t >= this.dur && !ice && !diver) { this.count++; if (this.count % 3 === 0 || Math.random() < 0.25) this.go('breach', 4.2); else this.go('rise', 2.2); }
     } else if (S === 'rise') {
       yT = SURF; pT = 0.06;
       if (t >= this.dur) { this.go('surf', 11 + Math.random() * 4); this.blowT = 0.3; }
@@ -90,7 +91,7 @@ export class Whale {
       if (t >= this.dur) this.go('deep', 12 + Math.random() * 8);
     } else if (S === 'breach') {
       // kiugrás: ferdén kirepül, a levegőben oldalra fordul, és nagy csobbanással visszaesik
-      const y0 = DEEP - 1, v0 = 11.3, yc = y0 + v0 * t - 4.9 * t * t;
+      const y0 = DEEP - 1, v0 = 13.2, yc = y0 + v0 * t - 4.9 * t * t;
       this.y = yc; this.pitch = 0.95 - 0.58 * t; this.roll = Math.min(1.5, t * 0.7); vT = 4.5;
       const prev = y0 + v0 * (t - dt) - 4.9 * (t - dt) * (t - dt);
       if (prev < WATER && yc >= WATER) this.events.push({ type: 'leap' });

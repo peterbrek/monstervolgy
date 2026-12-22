@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { EDGE, HOME } from './world.js';
+import { EDGE, HOME, WATER } from './world.js';
 
 // Karácsony télen: a völgyben elrejtett ajándékok (gyűjthetők, mint a csillagok) és nagy, kivilágított fenyőfa Kerékfalva főterén.
 // Az ajándékok minden télen újra elbújnak; a megtaláltak a ház karácsonyfája alá kerülnek.
@@ -30,7 +30,7 @@ export class Xmas {
     this.gifts = cand.slice(0, GIFT_N).map(([x0, z0, h], i) => {
       let x = x0, z = z0;
       if (!h) for (let k = 0; k < 60 && blocked(x, z); k++) { const a = k * 2.4, r = 2 + k * 0.8; x = x0 + Math.cos(a) * r; z = z0 + Math.sin(a) * r; }
-      return { id: i, x, z, y: W.groundAt(x, z) + (h || 0.75), taken: false, pop: 0 };
+      return { id: i, x, z, y: (h ? Math.max(W.groundAt(x, z), WATER) : W.groundAt(x, z)) + (h || 0.75), taken: false, pop: 0 };
     });
     const box = new THREE.BoxGeometry(1, 0.9, 1);
     const rib = mergeGeometries([new THREE.BoxGeometry(1.03, 0.93, 0.2), new THREE.BoxGeometry(0.2, 0.93, 1.03), (() => { const g = new THREE.TorusGeometry(0.17, 0.06, 4, 8); g.rotateY(Math.PI / 4); g.translate(-0.12, 0.6, 0); return g; })(), (() => { const g = new THREE.TorusGeometry(0.17, 0.06, 4, 8); g.rotateY(Math.PI / 4); g.translate(0.12, 0.6, 0); return g; })()].map((g) => (g.index ? g.toNonIndexed() : g)));

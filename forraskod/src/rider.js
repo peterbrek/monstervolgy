@@ -87,6 +87,18 @@ export class Driver {
     // haj
     { const hh = new THREE.SphereGeometry(0.096, 9, 4, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.32); const k = mesh(hh, M.hair, HG); k.position.set(0, 0.078, -0.014); }
     this.pony = new THREE.Group(); // nincs copf (az animáció csak ezt a csoportot forgatja)
+    // búvárfelszerelés (csak lemerülve látszik): maszk, légzőcső, palack a hátán
+    { const sc = this.scuba = []; const yel = flat('#f2c21a', { roughness: 0.35 }), blk = flat('#15181c', { roughness: 0.5 }), gl = flat('#9fd8ee', { roughness: 0.1, metalness: 0.1, emissive: '#3a7a9a', emissiveIntensity: 0.25 });
+      const mk = new THREE.Group(); HG.add(mk); sc.push(mk);
+      { const f = mesh(new THREE.BoxGeometry(0.15, 0.062, 0.035), blk, mk); f.position.set(0, 0.075, 0.09); const g = mesh(new THREE.BoxGeometry(0.128, 0.046, 0.01), gl, mk, false); g.position.set(0, 0.076, 0.109);
+        const st = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.009, 3, 16), blk); st.rotation.x = Math.PI / 2; st.position.set(0, 0.076, 0.0); st.scale.set(1, 1.08, 1); mk.add(st);
+        const mp = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.04, 6), blk, mk); mp.rotation.x = Math.PI / 2; mp.position.set(0, 0.03, 0.1); }
+      const tk = new THREE.Group(); this.torso.add(tk); sc.push(tk);
+      { const c = mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.42, 10), yel, tk); c.position.set(0, 0.2, -0.16); const top = mesh(new THREE.SphereGeometry(0.068, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), yel, tk); top.position.set(0, 0.41, -0.16);
+        const v = mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.06, 6), blk, tk); v.position.set(0, 0.47, -0.16);
+        for (const sx of [-1, 1]) { const b = mesh(new THREE.BoxGeometry(0.03, 0.02, 0.2), blk, tk); b.position.set(sx * 0.11, 0.3, -0.06); }
+        const hose = mesh(new THREE.TorusGeometry(0.12, 0.012, 4, 10, Math.PI * 0.9), blk, tk); hose.rotation.y = Math.PI / 2; hose.position.set(0.06, 0.45, -0.04); }
+      for (const o of sc) o.visible = false; }
     // karok
     const UA = [[0, 0.052, 0.052], [0.5, 0.045, 0.044], [1, 0.039, 0.038]], FA = [[0, 0.04, 0.039], [0.5, 0.037, 0.034], [1, 0.03, 0.027]];
     this.arms = [];
@@ -117,7 +129,12 @@ export class Driver {
       { const steel = flat('#d9dee4', { roughness: 0.25, metalness: 0.7 }); const bl = mesh(new THREE.BoxGeometry(0.012, 0.03, 0.27), steel, sk); bl.position.set(0, -0.098, 0.04);
         const tip = mesh(new THREE.BoxGeometry(0.012, 0.03, 0.04), steel, sk); tip.position.set(0, -0.086, 0.18); tip.rotation.x = -0.6;
         for (const zz of [-0.03, 0.1]) { const st = mesh(new THREE.BoxGeometry(0.03, 0.05, 0.03), steel, sk); st.position.set(0, -0.07, zz); } }
-      this.legs.push({ s, plane, th, kn, ft, sk });
+      // uszony (búvárkodáskor)
+      const fin = new THREE.Group(); fin.visible = false; ft.add(fin);
+      { const fm = flat('#f2c21a', { roughness: 0.4, side: THREE.DoubleSide }), g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([-0.05, 0, -0.02, 0.05, 0, -0.02, 0.09, 0, 0.36, -0.05, 0, -0.02, 0.09, 0, 0.36, -0.09, 0, 0.36], 3)); g.computeVertexNormals();
+        const p = mesh(g, fm, fin); p.position.set(0, -0.045, 0.06); const sh = mesh(new THREE.BoxGeometry(0.085, 0.05, 0.12), flat('#15181c', 0.5), fin); sh.position.set(0, -0.03, 0.04); }
+      this.legs.push({ s, plane, th, kn, ft, sk, fin });
     }
     this.lean = 0.1; this.rise = 0; this.time = 0;
     this._v = new THREE.Vector3(); this._w = new THREE.Vector3(); this._h = new THREE.Vector3(); this._f = new THREE.Vector3(); this._d = new THREE.Vector3(); this._p = new THREE.Vector3(); this._k = new THREE.Vector3(); this._fe = new THREE.Vector3(); this._u = new THREE.Vector3(); this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._e = new THREE.Euler();
@@ -127,6 +144,13 @@ export class Driver {
   attach(parent) { parent.add(this.root); this.root.position.set(0, 0, 0); this.root.rotation.set(0, 0, 0); }
   setHelmet(on) { this.helmetG.visible = on; this.hairTop.visible = !on; this.hairFringe.visible = !on; }
   setSkates(on) { for (const L of this.legs) L.sk.visible = on; }
+  // búvárruha: sötét neoprén, maszk, palack, uszony; kikapcsolva visszaáll az overál színe
+  setScuba(on) {
+    if (on === !!this.scubaOn) return; this.scubaOn = on;
+    for (const o of this.scuba) o.visible = on; for (const L of this.legs) L.fin.visible = on;
+    if (on) { this._suit = this.m.jacket.color.getHex(); this.m.jacket.color.set('#1d2a38'); this.m.breeches.color.set('#1d2a38'); }
+    else if (this._suit !== undefined) { this.m.jacket.color.setHex(this._suit); this.m.breeches.color.setHex(this._suit); }
+  }
 
   // kétcsontos láb IK a gyökér koordinátáiban: H csípő, F boka, pole a térd iránya
   legTo(L, H, F, pole, footPitch = 0) {
@@ -205,6 +229,15 @@ export class Driver {
       this.arms.forEach((A, i) => { const a = (ph + i * Math.PI) % TAU; A.plane.rotation.set(0, 0, A.s * (0.12 + 0.2 * Math.max(0, Math.sin(a)))); A.up.rotation.set(a - Math.PI, 0, 0); A.fo.rotation.set(a < Math.PI ? -0.25 : -0.9, 0, 0); });
       this.legs.forEach((L, i) => { const H = this._h.set(L.s * 0.11, hipY, 0); const F = this._f.set(L.s * 0.12, hipY - 0.8, Math.sin(ph * 3 + i * Math.PI) * 0.14 - 0.05); this.legTo(L, H, F, this._v.set(L.s * 0.05, 0, 1), 0.9); });
       this.pony.rotation.x = 1.2;
+    } else if (pose === 'dive') {
+      // búvárúszás: karok a test mellett, uszonyos lábtempó (a gyökér forgatását a hívó adja)
+      this.dvph = (this.dvph || 0) + dt * (0.35 + v * 0.35);
+      const ph = this.dvph * TAU, idle = 1 - smoothstep(0.1, 0.6, v);
+      this.pelvis.position.set(0, 0, 0);
+      this.torso.rotation.set(0, Math.sin(ph) * 0.05, 0); this.head.rotation.set(-0.9, 0, 0);
+      this.arms.forEach((A) => { const scull = Math.sin(this.time * 2.2 + A.s) * 0.35 * idle; A.plane.rotation.set(0, 0, A.s * (0.14 + 0.25 * idle)); A.up.rotation.set(0.12 - 0.5 * idle + scull, 0, 0); A.fo.rotation.set(-0.15 - 0.5 * idle, 0, 0); });
+      this.legs.forEach((L, i) => { const H = this._h.set(L.s * 0.1, hipY, 0); const F = this._f.set(L.s * 0.1, hipY - 0.8, Math.sin(ph + i * Math.PI) * (0.2 - 0.1 * idle) - 0.04); this.legTo(L, H, F, this._v.set(L.s * 0.04, 0, 1), 1.2); });
+      this.pony.rotation.x = 1.3;
     } else if (pose === 'skate') {
       // korcsolyázás: guggolva, a lökő láb oldalra-hátra nyúlik, a karok ellentétesen lengenek
       const push = clamp(st.push || 0, 0, 1);
