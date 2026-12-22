@@ -31,6 +31,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #speed{font-weight:900;font-size:26px;line-height:1.05}
 #speed small{font-size:12px;font-weight:800;color:#777;margin-left:3px}
 #starsP{position:absolute;left:calc(10px + var(--sal));top:calc(104px + var(--sat));padding:6px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}
+#giftsP{position:absolute;left:calc(10px + var(--sal));top:calc(142px + var(--sat));padding:6px 12px;font-weight:800;font-size:14px;display:none;gap:6px;align-items:center}
 #tr{position:absolute;right:calc(10px + var(--sar));top:calc(10px + var(--sat));display:flex;gap:8px;align-items:flex-start}
 #mini{width:116px;height:116px;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.25);border:3px solid #fff;background:#7a9}
 .round{width:46px;height:46px;border-radius:50%;background:var(--pan);box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:22px;font-weight:800}
@@ -135,6 +136,7 @@ body.ctl-btn #btnA{width:78px;height:78px;font-size:14px}
     <div id="speed">0<small>km/h</small></div>
   </div>
   <div id="starsP" class="panel">⭐ <span id="starN">0/0</span></div>
+  <div id="giftsP" class="panel">🎁 <span id="giftN">0/0</span></div>
   <div id="tr"><canvas id="mini" width="232" height="232"></canvas><button id="btnMenu" class="round" aria-label="Menü">☰</button></div>
   <div id="toast"></div>
   <div id="ctx"></div>

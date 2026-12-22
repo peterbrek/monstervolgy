@@ -14,7 +14,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Vonat:** zöld, áramvonalas szuperexpressz (a LEGO 60337 mintájára): két vezérlőkocsi és egy középső kocsi, kanyarban kocsinként követik a sínt. Magától nem megy: csak akkor indul, ha a versenyző beül és elviszi, és ott marad, ahol kiszállt. Mindkét végén van vezetőfülke: a versenyző abba ül be, amelyikhez közelebb áll, és arra indul a vonat. Ha senki sem vezeti (például a menüből hazautazott a versenyző), a vonat magától lefékez és megáll. Nem kell kormányozni, csak **Gáz** és **Hátra** (erős fék, 150 km/h-ról kb. 6 másodperc alatt megáll; ha megállt, és tovább nyomod, lassan tolat), kb. 150 km/h-ig gyorsul. Villanymotor-zúgás és sínillesztés-kattogás; a sorompó előtt magától dudál. Ha jármű áll a sínen, magától megáll előtte.
 - **Kerékfalva vasútállomás** a város északi szélén: nyitott peron (tető és épület nélkül) padokkal, oszlopos órával, lámpákkal és „Kerékfalva” táblákkal. Ha a vonat a peron mellett megáll: „Kerékfalva állomás” és ding-dong.
 - **Fénysorompó** ott, ahol a ház felől jövő országút keresztezi a sínt: ha jön a vonat, a két piros fény felváltva villog (alattuk a fehér fény), szól a csengő, és lecsukódik a sorompó; utána felnyílik, és lassan villog a fehér fény. Csukott sorompónál az autó és a gyalogos sem mehet át („Jön a vonat, várj!”). Éjjel a vonatnak fényszórója és világító ablakai vannak.
-- **Ház:** nappali kanapéval és tévével, konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
+- **Ház:** nappali kanapéval, tévével és kandallóval (ősszel és télen lobog benne a tűz), konyha, fürdőszoba, hálószoba. Az ajtón egyszerűen be lehet sétálni. Le lehet ülni, fürödni, lefeküdni és **reggelig aludni**, a hűtőből pedig enni.
 - **Dínópark** a ház mögött nyugatra (ott, ahol korábban az ugratópark és a tereppálya volt): magas, oszlopos villanykerítéssel körbevett dzsungel pálmafákkal, páfrányokkal és sziklákkal. A ház felől jövő úton a nagy, fatornyos **DÍNÓPARK** kapuhoz érsz (éjjel fáklyák égnek rajta), azon át egy kb. 900 méteres körút vezet végig a parkon, autóval, monsterrel, gyalog is be lehet járni.
 - **Dinoszauruszok a Dínóparkban:** 1 Tyrannosaurus rex, 4 Velociraptor, 3 Brachiosaurus, 3 Triceratops, 2 Stegosaurus, 2 Ankylosaurus és 4 Parasaurolophus, fölöttük 3 Pteranodon köröz. Mind békés: sétálnak, legelnek, nézelődnek, időnként megszólalnak (mindegyik faj másképp), a nagyoknak dobban a lépése. Ha jármű vagy a versenyző közel megy hozzájuk, kényelmesen odébb állnak; nekik menni nem lehet, a jármű megáll előttük. Ha közel érsz egy fajhoz, a játék kiírja a nevét és egy érdekességet róla. A nagy térképen kis ikonok mutatják, hol vannak.
 - **Kerékfalva**, a kisváros, az országút végén: utcák felezővonallal, járdák, **zebrák**, **közlekedési lámpák** (autós és gyalogos is, váltakozva), utcai lámpák, városháza óratoronnyal és szökőkúttal, templom, iskola sportpályával, panelházak játszótérrel, üzletsor (pékség, fagyizó, virágbolt, újságos), családi házak.
@@ -27,8 +27,9 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **A pálya széle:** körben havas hegyek, a várostól és a vasúttól is jó messze. A hegyekre nem lehet felmenni: a jármű és a versenyző a hegy lábánál megáll, és kiírja: „Ez a pálya széle!”, mellette behajtani tilos táblával.
 - **Képi stílus:** festett hatású, a Firewatch című játék hangulatát idéző látvány. A távolabbi tájat színes pára tölti ki, ezért a dombok és a hegyek rétegesen, egyre halványabban rajzolódnak ki egymás mögött; az ég sima színátmenet nagy, ragyogó nappal; a napfény meleg, az árnyékok hűvös, lilás-kékes tónusúak, a nyári rét arany-olajzöld. A színek napszakonként változnak: reggel rózsaszínes-barackos, nappal kékeszöld, este narancsos naplemente, szürkületkor lilás, éjjel mélykék.
 - **Napszakok:** reggel, nappal, este, éjszaka (csillagok, hold, világító ablakok és utcai lámpák, fényszóró, éjjel kék fény a szirénáknál), vagy folyamatosan telő idő (1 perc = 1 óra). A játék alapból **esti naplementével** indul. A Reggel és az Este gomb minden évszakban akkorra állítja az órát, amikor a nap a naplementés magasságban jár (télen korábban esteledik), évszakváltáskor pedig megmarad a választott napszak.
-- **Évszakok:** tavasz, nyár, ősz (hulló levelek), tél (hó a tájon, a tetőkön és a járdán, havazás, befagyott tó).
-- **Aranycsillagok:** 35 darab van elrejtve. Némelyik egy ugrató fölött vagy magasan a levegőben lebeg (például a Dínópark kapuja fölött és a Brachiosaurusok mellett), azokat csak repülés közben vagy helikopterrel lehet elkapni. Több csillag a Dínóparkban van. A menüben a **Gyűjtemény** mutatja a csillagokat és a leghosszabb ugrást.
+- **Évszakok:** tavasz, nyár, ősz (hulló levelek), tél (hó a tájon, a tetőkön és a járdán, havazás, befagyott tó). Alapból a **naptár szerinti** évszak van (december–február tél, március–május tavasz, június–augusztus nyár, szeptember–november ősz), és hónapváltáskor magától átvált. A menüben másik évszak is választható; a 📅 jelű állás visszaállít a naptár szerintire.
+- **Karácsony (télen):** a völgyben **24 ajándék** van elrejtve (a térképen piros négyzetek, egy magasan a tó fölött lebeg, azt helikopterrel lehet elkapni). Felvételkor csengettyűs szán-hang szól, a kijelzőn 🎁 számláló mutatja, hány van meg, a megtalált ajándékok pedig otthon a karácsonyfa alá kerülnek. Minden télen újra elbújnak. A ház nappalijában feldíszített, pislákoló izzós karácsonyfa áll ajándékokkal, a kandalló párkányán fenyőág-füzér, gyertyák és három mikulászokni lóg; a ház elején színes fényfüzér, az ajtó fölött koszorú. Kerékfalva főterén, a városháza előtt nagy, kivilágított fenyőfa áll csillaggal és ajándékokkal.
+- **Aranycsillagok:** 35 darab van elrejtve. Némelyik egy ugrató fölött vagy magasan a levegőben lebeg (például a Dínópark kapuja fölött és a Brachiosaurusok mellett), azokat csak repülés közben vagy helikopterrel lehet elkapni. Több csillag a Dínóparkban van. A menüben a **Gyűjtemény** mutatja a csillagokat, télen az ajándékokat és a leghosszabb ugrást.
 
 ## Irányítás
 
@@ -52,7 +53,7 @@ A menüben az **Irányítás** pontban kétféle irányítás közül lehet vál
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |
 | Gyors utazás | Menü (☰): Haza, Dínópark (a kapu elé visz), Kerékfalva, Vasútállomás (helikopterrel a Haza a leszállóra visz). Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
-| Napszak, évszak | Menü (☰): a 🌗 és az évszak gomb váltogat. |
+| Napszak, évszak | Menü (☰): a napszak és az évszak gomb váltogat. Az évszak gomb 📅 állásában a naptár szerinti évszak van. |
 | Gépen | W A S D vagy a nyilak, E: sziréna, F: a középső gomb. |
 
 ## Cím
@@ -75,7 +76,7 @@ A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefo
 
 ## Mentés
 
-A monster neve és színe, a versenyző kinézete, a megtalált csillagok, a legnagyobb ugrás, a járművek helye, a napszak, az évszak és a választott irányítás automatikusan mentődik a telefonra. A mentés ahhoz a címhez tartozik, ahol a játék fut (**a Safari és a kezdőképernyős ikon külön tárol**). A címlapon az **Új játék** törli a mentést (a hang, a grafika és az irányítás beállítása megmarad).
+A monster neve és színe, a versenyző kinézete, a megtalált csillagok és (az adott télen) ajándékok, a legnagyobb ugrás, a járművek helye, a napszak, az évszak és a választott irányítás automatikusan mentődik a telefonra. A mentés ahhoz a címhez tartozik, ahol a játék fut (**a Safari és a kezdőképernyős ikon külön tárol**). A címlapon az **Új játék** törli a mentést (a hang, a grafika és az irányítás beállítása megmarad).
 
 ## Frissítés
 
@@ -112,8 +113,10 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | `whale.js` | A kék bálna modellje és viselkedése a tóban (felbukkanás, fújás, lemerülés, kiugrás, csobbanás) |
 | `heli.js` | A helikopter modellje és repülése (fel/le, lebegés, magassági korlát, leszállás bárhol, ütközés), a helikopter-leszálló szélzsákkal |
 | `train.js` | A zöld szuperexpressz modellje és mozgása a sínen (fékezés akadály előtt, megálló) |
+| `xmas.js` | Karácsony télen: a völgyben elrejtett ajándékok (gyűjtés, lebegés) és a főtéri nagy, kivilágított fenyőfa |
 | `knock.js` | Feldönthető tárgyak (lámpák, padok, gumifalak, bálák, ernyők, postaláda): elrepülnek, később visszaállnak |
 | `env.js` | Napszak és évszak: a festett stílus napszak szerinti palettái (ég, pára, fények, tó), nap, hold, csillagok, hó, falevél |
 | `post.js` | Utófeldolgozás: rétegzett színes légköri pára a mélység és a magasság szerint, meleg fény / hűvös árnyék színezés, ragyogás, színkorrekció |
-| `house.js`, `grass.js`, `trees.js`, `deco.js`, `audio.js` | Ház, fű, fák, díszek, hangok (a Vágtavölgyből átvéve és átalakítva) |
+| `house.js` | A ház kívül-belül, bútorok, kandalló lobogó tűzzel; télen karácsonyfa ajándékokkal, mikulászoknik, fényfüzér, koszorú |
+| `grass.js`, `trees.js`, `deco.js`, `audio.js` | Fű, fák, díszek, hangok (a Vágtavölgyből átvéve és átalakítva) |
 | `main.js` | Játékmenet, kamera, irányítás, menük, mentés |

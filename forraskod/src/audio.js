@@ -108,6 +108,11 @@ export class Sound {
       o.connect(f); f.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.16); }
   }
   coin() { this.tone({ f: 988, dur: 0.12, vol: 0.18, type: 'triangle' }); this.tone({ f: 1319, dur: 0.3, vol: 0.18, type: 'triangle', at: 0.09 }); }
+  // csengettyűs szán-hang és vidám dallam (ajándék)
+  jingle() {
+    for (let i = 0; i < 10; i++) { const at = i * 0.045 + Math.random() * 0.02; this.tone({ f: 2600 + Math.random() * 1400, dur: 0.12, vol: 0.045, type: 'triangle', at }); this.burst({ f: 6500, q: 3, type: 'bandpass', dur: 0.05, vol: 0.05, at }); }
+    [784, 988, 1175, 1568].forEach((f, i) => this.tone({ f, dur: 0.22, vol: 0.13, type: 'triangle', at: 0.12 + i * 0.09 }));
+  }
   success() { [523, 659, 784, 1047].forEach((f, i) => this.tone({ f, dur: 0.25, vol: 0.15, type: 'triangle', at: i * 0.1 })); }
   fail() { this.tone({ f: 300, f2: 180, dur: 0.35, vol: 0.15, type: 'square' }); }
   thud() { this.tone({ f: 130, f2: 70, dur: 0.18, vol: 0.24 }); this.burst({ f: 300, q: 0.7, dur: 0.15, vol: 0.25 }); }
