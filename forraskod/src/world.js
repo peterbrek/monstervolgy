@@ -71,7 +71,7 @@ const PARK_SPUR = [[-52, 77], [-72, 75], [-96, 70], [-112, 68], [-130, 66]];
 const COL = {
   grassA: new THREE.Color('#6fa846'), grassB: new THREE.Color('#9cc658'), dry: new THREE.Color('#c2b968'),
   forest: new THREE.Color('#4f8c3c'), dirt: new THREE.Color('#b78a57'), dirt2: new THREE.Color('#a57a4a'), dirtL: new THREE.Color('#cfa877'),
-  sand: new THREE.Color('#e6d3a0'), jungle: new THREE.Color('#4f9a3a'), mud: new THREE.Color('#7f6a48'), rock: new THREE.Color('#8f8a82'),
+  sand: new THREE.Color('#e6d3a0'), jungle: new THREE.Color('#4f9a3a'), mud: new THREE.Color('#7f6a48'), lakeDeep: new THREE.Color('#2a6a78'), rock: new THREE.Color('#8f8a82'),
   rock2: new THREE.Color('#aaa59b'), snow: new THREE.Color('#f2f4f7'), gravel: new THREE.Color('#a9a294'), town: new THREE.Color('#8d9a7c'), yard: new THREE.Color('#a8a08e'),
 };
 
@@ -338,6 +338,7 @@ export class World {
     out.lerp(COL.forest, this.forestAt(x, z) * 0.75);
     if (h < WATER + 0.9) out.lerp(COL.sand, smoothstep(WATER + 0.9, WATER + 0.2, h));
     if (h < WATER - 0.3) out.lerp(COL.mud, smoothstep(WATER - 0.3, WATER - 1.4, h));
+    if (h < WATER - 1.2) out.lerp(COL.lakeDeep, smoothstep(WATER - 1.2, WATER - 9, h) * 0.75); // mélyben kékesebb meder (az átlátszó vízen át látszik a mélység)
     out.lerp(n1 > 0.5 ? COL.rock : COL.rock2, smoothstep(0.5, 0.8, slope) * 0.9);
     const dr = dist(x, z, REG.rocks); out.lerp(COL.rock2, (1 - smoothstep(REG.rocks.r * 0.4, REG.rocks.r, dr)) * smoothstep(0.45, 0.7, nE(x * 0.05, z * 0.05)) * 0.8);
     out.lerp(COL.rock, smoothstep(24, 32, h));
@@ -545,7 +546,7 @@ export class World {
           col *= 0.82 + 0.3*max(dot(n, uSun), 0.0);
           float sp = pow(max(dot(reflect(-uSun, n), v), 0.0), 40.0);
           col += vec3(1.0,0.96,0.86)*sp*0.55*(1.0-uIce);
-          float a = clamp(0.78 + deep*0.17 + fr*0.2, 0.0, 0.97);
+          float a = clamp(0.3 + deep*0.22 + fr*0.5, 0.0, 0.9); // átlátszó: felülről belátni, lapos szögben tükröz
           if (uIce > 0.0) { float cr = step(0.93, fract(sin(dot(floor(vW.xz*0.45), vec2(12.9898,78.233)))*43758.5453));
             vec3 ice = mix(vec3(0.74,0.86,0.93), vec3(0.93,0.96,0.99), smoothstep(uLake.z*0.95, uLake.z*0.6, dc)*0.5 + fr*0.4) * (0.94 + 0.08*max(dot(n, uSun), 0.0)) - cr*0.08;
             col = mix(col, ice, uIce); a = mix(a, 0.97, uIce); }

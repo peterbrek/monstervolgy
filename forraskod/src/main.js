@@ -334,7 +334,7 @@ function skateUpdate(dt, k, jx, jy, m) {
 }
 // búvárkodás: a mély vízben a ▼ Le gombbal lemerül (búvárruha, maszk, palack, uszony), a víz alatt szabadon úszik
 const DIVE_MIN = 2.2;
-function diveUI() { const on = R.mode === 'foot' && (R.dive || (R.swim && lakeDepth(R.x, R.z) > DIVE_MIN)); if (on !== !!R.diveUI) { R.diveUI = on; document.body.classList.toggle('dive', on); if (on && !R.dive) msgOnce('candive', 'Itt már mély a víz: a ▼ Le gombbal lemerülhetsz! 🤿', 120); } }
+function diveUI() { const on = !!(R.mode === 'foot' && (R.dive || (R.swim && lakeDepth(R.x, R.z) > DIVE_MIN))); if (on !== !!R.diveUI) { R.diveUI = on; document.body.classList.toggle('dive', on); if (on && !R.dive) msgOnce('candive', 'Itt már mély a víz: a ▼ Le gombbal lemerülhetsz! 🤿', 120); } }
 function diveUpdate(dt, k, jx, jy, m) {
   const K = input.keys, up = input.up || K.Space || K.PageUp, dn = input.down || K.KeyC || K.PageDown;
   let vt = 0;
