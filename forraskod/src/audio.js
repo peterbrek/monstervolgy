@@ -108,6 +108,13 @@ export class Sound {
       o.connect(f); f.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.16); }
   }
   coin() { this.tone({ f: 988, dur: 0.12, vol: 0.18, type: 'triangle' }); this.tone({ f: 1319, dur: 0.3, vol: 0.18, type: 'triangle', at: 0.09 }); }
+  // úszás: karcsapás csobbanása, beugrás a vízbe
+  swimStroke(vol = 1) { if (!this.ctx) return; const R = Math.random; this.burst({ f: 900 + R() * 500, q: 0.6, dur: 0.22, vol: 0.09 * vol }); this.burst({ f: 2600 + R() * 800, q: 0.9, dur: 0.12, vol: 0.04 * vol, at: 0.05 }); }
+  splashIn() { if (!this.ctx) return; this.burst({ f: 700, q: 0.5, dur: 0.45, vol: 0.22 }); this.burst({ f: 2200, q: 0.7, dur: 0.3, vol: 0.1, at: 0.05 }); this.tone({ f: 180, f2: 90, dur: 0.25, vol: 0.08 }); }
+  // korcsolya: siklás sercegése, lökés, fékezés
+  skateGlide(vol = 1) { if (!this.ctx || vol < 0.03) return; this.burst({ f: 5200 + Math.random() * 1500, q: 1.4, type: 'bandpass', dur: 0.32, vol: 0.035 * vol }); }
+  skatePush(vol = 1) { if (!this.ctx) return; this.burst({ f: 3800, q: 1.1, type: 'bandpass', dur: 0.4, vol: 0.07 * vol }); this.burst({ f: 7000, q: 2, type: 'bandpass', dur: 0.25, vol: 0.03 * vol, at: 0.05 }); }
+  skateStop(vol = 1) { if (!this.ctx) return; for (let i = 0; i < 5; i++) this.burst({ f: 2500 + Math.random() * 2500, q: 0.8, dur: 0.12, vol: 0.06 * vol, at: i * 0.06 }); }
   // csengettyűs szán-hang és vidám dallam (ajándék)
   jingle() {
     for (let i = 0; i < 10; i++) { const at = i * 0.045 + Math.random() * 0.02; this.tone({ f: 2600 + Math.random() * 1400, dur: 0.12, vol: 0.045, type: 'triangle', at }); this.burst({ f: 6500, q: 3, type: 'bandpass', dur: 0.05, vol: 0.05, at }); }

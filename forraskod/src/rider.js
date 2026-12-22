@@ -112,7 +112,12 @@ export class Driver {
       const ft = new THREE.Group(); ft.position.y = -0.4; kn.add(ft);
       mesh(footGeo, M.boots, ft);
       const heel = mesh(new THREE.BoxGeometry(0.05, 0.03, 0.04), M.boots, ft); heel.position.set(0, -0.052, -0.03);
-      this.legs.push({ s, plane, th, kn, ft });
+      // korcsolya: penge két tartóval (csak a jégen látszik)
+      const sk = new THREE.Group(); sk.visible = false; ft.add(sk);
+      { const steel = flat('#d9dee4', { roughness: 0.25, metalness: 0.7 }); const bl = mesh(new THREE.BoxGeometry(0.012, 0.03, 0.27), steel, sk); bl.position.set(0, -0.098, 0.04);
+        const tip = mesh(new THREE.BoxGeometry(0.012, 0.03, 0.04), steel, sk); tip.position.set(0, -0.086, 0.18); tip.rotation.x = -0.6;
+        for (const zz of [-0.03, 0.1]) { const st = mesh(new THREE.BoxGeometry(0.03, 0.05, 0.03), steel, sk); st.position.set(0, -0.07, zz); } }
+      this.legs.push({ s, plane, th, kn, ft, sk });
     }
     this.lean = 0.1; this.rise = 0; this.time = 0;
     this._v = new THREE.Vector3(); this._w = new THREE.Vector3(); this._h = new THREE.Vector3(); this._f = new THREE.Vector3(); this._d = new THREE.Vector3(); this._p = new THREE.Vector3(); this._k = new THREE.Vector3(); this._fe = new THREE.Vector3(); this._u = new THREE.Vector3(); this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._e = new THREE.Euler();
@@ -121,6 +126,7 @@ export class Driver {
 
   attach(parent) { parent.add(this.root); this.root.position.set(0, 0, 0); this.root.rotation.set(0, 0, 0); }
   setHelmet(on) { this.helmetG.visible = on; this.hairTop.visible = !on; this.hairFringe.visible = !on; }
+  setSkates(on) { for (const L of this.legs) L.sk.visible = on; }
 
   // kétcsontos láb IK a gyökér koordinátáiban: H csípő, F boka, pole a térd iránya
   legTo(L, H, F, pole, footPitch = 0) {
@@ -150,6 +156,7 @@ export class Driver {
     const lift = run ? 0.2 : 0.09, hipY = -0.03;
     const feetZ = [0, 0];
     this.pelvis.rotation.set(0, 0, 0); this.torso.rotation.set(0, 0, 0); this.head.rotation.set(0, 0, 0);
+    if (pose !== 'skate') this.root.position.y = 0;
     let bob = 0;
     if (pose === 'stand') {
       bob = (run ? 0.045 : 0.02) * Math.cos(2 * TAU * this.wph) * amp - (run ? 0.05 : 0.0) * amp;
@@ -189,6 +196,30 @@ export class Driver {
       });
       if (drive) { this.torso.rotation.x = 0.02; this.head.rotation.x = -0.05; }
       this.pony.rotation.x = bath ? 1.2 : 0.2;
+    } else if (pose === 'swim') {
+      // gyorsúszás: a test hasra fordítva (a gyökér forgatását a hívó adja), karok körbe, lábak csapkodnak
+      this.swph = (this.swph || 0) + dt * (0.35 + v * 0.32);
+      const ph = this.swph * TAU;
+      this.pelvis.position.set(0, 0, 0);
+      this.torso.rotation.set(0, Math.sin(ph) * 0.3, 0); this.head.rotation.set(-0.85, -Math.sin(ph) * 0.2, 0);
+      this.arms.forEach((A, i) => { const a = (ph + i * Math.PI) % TAU; A.plane.rotation.set(0, 0, A.s * (0.12 + 0.2 * Math.max(0, Math.sin(a)))); A.up.rotation.set(a - Math.PI, 0, 0); A.fo.rotation.set(a < Math.PI ? -0.25 : -0.9, 0, 0); });
+      this.legs.forEach((L, i) => { const H = this._h.set(L.s * 0.11, hipY, 0); const F = this._f.set(L.s * 0.12, hipY - 0.8, Math.sin(ph * 3 + i * Math.PI) * 0.14 - 0.05); this.legTo(L, H, F, this._v.set(L.s * 0.05, 0, 1), 0.9); });
+      this.pony.rotation.x = 1.2;
+    } else if (pose === 'skate') {
+      // korcsolyázás: guggolva, a lökő láb oldalra-hátra nyúlik, a karok ellentétesen lengenek
+      const push = clamp(st.push || 0, 0, 1);
+      this.skph = (this.skph || 0) + dt * (0.45 + v * 0.06) * (0.25 + 0.75 * push);
+      const side = Math.sin(this.skph * TAU), crouch = 0.07 + 0.07 * push + Math.min(0.05, v * 0.008);
+      this.root.position.y = -crouch;
+      this.pelvis.position.set(side * 0.05 * push, 0, 0);
+      this.torso.rotation.set(0.2 + 0.25 * clamp(v / 5, 0, 1), 0, (st.lean || 0) * 0.25); this.head.rotation.x = -this.torso.rotation.x * 0.8;
+      this.legs.forEach((L, i) => {
+        const k = Math.max(0, (i === 0 ? side : -side)) * push, H = this._h.set(L.s * 0.11, hipY, 0);
+        const F = this._f.set(L.s * (0.11 + 0.3 * k), hipY - 0.835 + crouch + 0.03 * k * k, 0.04 - 0.28 * k);
+        this.legTo(L, H, F, this._v.set(L.s * 0.15, 0, 1), 0);
+      });
+      this.arms.forEach((A) => { const sw = side * A.s * 0.55 * push; A.plane.rotation.set(0, 0, A.s * (0.3 + 0.15 * (1 - push))); A.up.rotation.set(-0.25 - sw, 0, 0); A.fo.rotation.set(-0.35, 0, 0); });
+      this.pony.rotation.x = 0.4 + v * 0.06;
     } else if (pose === 'lie') {
       this.pelvis.position.set(0, 0, 0); this.head.rotation.x = 0.12;
       this.legs.forEach((L) => { const H = this._h.set(L.s * 0.11, hipY, 0); const F = this._f.set(L.s * 0.13, hipY - 0.82, 0.02); this.legTo(L, H, F, this._v.set(0, 0, 1), -1.1); });

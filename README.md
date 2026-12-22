@@ -22,6 +22,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Hangok:** minden járműnek saját, mély motorhangja van, ami alapjáraton is szól, amíg a versenyző a járműben ül. Gázadásra a fordulat lassan emelkedik, az automata váltó korán vált, így a hang nem lesz magas. A monster V8-asan döcög, és gázelvételkor pukkan a kipufogója; a tűzoltóautó és a markoló dízelesen kattog, a markoló lánctalpa csörög. Menet közben nincs szélzúgás. A versenyző lépése talajonként másképp szól: fűben puhán, földön és homokon ropogva, járdán koppanva, házban a padlón, télen a hóban csikorogva.
 - **Feldönthető apróságok:** ha nekik mész, az utcai lámpák, a közlekedési lámpák, a padok, a strandernyők és a postaláda kidőlnek vagy elrepülnek, a jármű nem akad el bennük. Ha messzebbre mész (kb. 70 méter, és már nem látod őket közelről), visszakerülnek a helyükre. A kisebb sziklákon a járművek átdöccennek, csak a nagyok állítják meg őket.
 - **Járókelők** sétálnak a járdán, zöldnél átkelnek a zebrán. Elütni nem lehet őket: ha jármű közeledik, nagyot ugranak félre, utána integetnek.
+- **Úszás és korcsolyázás a tavon:** gyalog be lehet sétálni a tóba; a sekély vízben a versenyző lassabban gázol (csobog a víz), ahol már mély, ott leveszi a sisakját, és gyorsúszásban úszik (karcsapásonként csobbanás és vízpermet, a feje kint van a vízből). Kiúszva a parton újra feltesz a sisakot, és sétál tovább. Télen, amikor a tó befagy, a jégre lépve korcsolyát kap: az Előre gombbal lendületet vesz (kb. 27 km/h-ig), elengedve hosszan siklik, kanyarban kicsit kicsúszik, a Hátra gombbal fékez (szikrázik a jégforgács), megállva lassan hátrafelé csúszik. A jégről lelépve újra gyalog megy. Ilyenkor a bálna a jég alatt marad, nem bukkan fel.
 - **Kék bálna a tóban:** méretarányos, 25 méteres kék bálna úszik körbe a tó mély részén. Időnként felbukkan, a háta kilátszik a vízből, és kb. 9 méter magasra fúj (hallani is); utána orral lebukik, a farokúszója kiemelkedik, és lemerül. Kb. minden második-harmadik alkalommal kiugrik a vízből, a levegőben oldalra fordul, és nagy csobbanással esik vissza. Ha a versenyző a tóhoz ér, a bálna hamar felbukkan. Télen, amikor a tó befagy, a jég alatt marad. A térképen 🐋 jelöli.
 - **Táj:** lankás dombok, amelyekre minden jármű könnyen felmegy; erdők, fák és bokrok (a bokrokon a járművek átmennek), tó stranddal és vízimentő-toronnyal, sziklás vidék, nagy domb kilátóval a tetején.
 - **A pálya széle:** körben havas hegyek, a várostól és a vasúttól is jó messze. A hegyekre nem lehet felmenni: a jármű és a versenyző a hegy lábánál megáll, és kiírja: „Ez a pálya széle!”, mellette behajtani tilos táblával.
@@ -52,7 +53,8 @@ A menüben az **Irányítás** pontban kétféle irányítás közül lehet vál
 | Be- és kiszállás | Megállva: **Kiszállok**. Egy jármű ajtaja mellett: **Beülök**. |
 | Ha elakadt | Ha a jármű beszorult vagy nagyon megdőlt: **Talpra állítom**. |
 | Ház | Gyalog sétálj be az ajtón. A bútorok mellett: **Leülök**, **Lefekszem**, **Fürdés**, **Hűtő**. |
-| Gyors utazás | Menü (☰): Haza, Dínópark (a kapu elé visz), Kerékfalva, Vasútállomás (helikopterrel a Haza a leszállóra visz). Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
+| Úszás, korcsolya | Gyalog sétálj be a tóba: mély vízben magától úszol, télen a jégen magától korcsolyázol. **Előre**: úszás / lendületvétel, **Hátra**: fék, **◀ ▶**: fordulás. |
+| Gyors utazás | Menü (☰): Haza, Dínópark (a kapu elé visz), Kerékfalva, Vasútállomás, Tó és strand (helikopterrel a Haza a leszállóra visz). Itt lehet a monstert és a többi járművet is visszaküldeni a helyére. |
 | Napszak, évszak | Menü (☰): a napszak és az évszak gomb váltogat. Az évszak gomb 📅 állásában a naptár szerinti évszak van. |
 | Gépen | W A S D vagy a nyilak, E: sziréna, F: a középső gomb. |
 
@@ -105,7 +107,7 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | `town.js` | Kerékfalva: utcák, zebrák, lámpák, épületek, gyalogos-útvonalak; postaláda |
 | `cars.js` | Járműfizika (rugózás, repülés, landolás, lánctalpas fordulás) és az öt közúti jármű modellje, a markoló karjának mozgása |
 | `peds.js` | Járókelők (séta, zebrán átkelés, félreugrás) |
-| `rider.js` | Az autóversenyző (séta, futás, ugrás, ülés, vezetés, fekvés) |
+| `rider.js` | Az autóversenyző (séta, futás, ugrás, ülés, vezetés, fekvés, úszás, korcsolyázás korcsolyapengékkel) |
 | `props.js` | Kilátó, strand, útjelző táblák, aranycsillagok |
 | `dinopark.js` | A Dínópark kerítése, kapuja fáklyákkal, pálmafák, páfrányok, sziklák |
 | `dinos.js` | A dinoszauruszok és a pteranodonok modellje, járása és viselkedése (legelés, kitérés, hangok) |
