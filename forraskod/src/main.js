@@ -15,6 +15,7 @@ import { Peds } from './peds.js';
 import { Props } from './props.js';
 import { Xmas, GIFT_N } from './xmas.js';
 import { LakeLife } from './lakelife.js';
+import { Crocs } from './crocs.js';
 import { Knockables } from './knock.js';
 import { Railway } from './rail.js';
 import { Train } from './train.js';
@@ -58,7 +59,7 @@ const R = { mode: 'loading', x: SPAWN.monster.x + 3, z: SPAWN.monster.z, yaw: 0,
 const input = { jx: 0, jy: 0, m: 0, keys: {}, tapA: false, left: false, right: false, gas: false, back: false, up: false, down: false };
 const ctlMode = () => (S && S.ctl) || 'btn';
 const cam = { yaw: Math.PI, pitch: 0.3, dist: 9, target: new THREE.Vector3(SPAWN.monster.x, 2, SPAWN.monster.z), user: 9, shake: 0, zoom: 1 };
-let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, whale, dinopark, dinos, xmas, lakeLife, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
+let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, whale, dinopark, dinos, xmas, lakeLife, crocs, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
 const cars = []; let monster = null;
 const ICO = { monster: '🛻', police: '🚓', fire: '🚒', ambulance: '🚑', digger: '🚜', train: '🚆', heli: '🚁' };
 let parts = {}, time = 0, seasonChk = 20, hudT = 0, saveT = 0, autoQ = { t: 0, n: 0, acc: 0 }, pixelRatio = 1;
@@ -137,6 +138,7 @@ function init() {
   dinos = new Dinos(scene, world);
   xmas = new Xmas(scene, world, town, props.stars);
   lakeLife = new LakeLife(scene, world);
+  crocs = new Crocs(scene, world);
   grass = new Grass(world, scene, 'high'); grass.setQuality(q);
   // járművek
   const mc = MONSTER_COLORS[(S && S.color) || 'zold'][1];
@@ -179,7 +181,7 @@ function init() {
   setupInput();
   setupUI();
   addEventListener('resize', onResize); onResize();
-  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, dinopark: () => dinopark, dinos: () => dinos, xmas: () => xmas, env: () => env, presetHour, setIndoors, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
+  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, dinopark: () => dinopark, dinos: () => dinos, xmas: () => xmas, crocs: () => crocs, env: () => env, presetHour, setIndoors, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
   update(0.016); post.render();
   $('loading').style.opacity = '0'; setTimeout(() => $('loading').classList.add('hide'), 500);
   showTitle();
@@ -695,6 +697,7 @@ function helpModal() {
     <li><b>Kerékfalva:</b> vannak közlekedési lámpák és zebrák. A járókelők zöldnél kelnek át; ha jármű jön, félreugranak.</li>
     <li><b>Dínópark:</b> a háztól nyugatra, a nagy kapun át. A kerítésen belül körút vezet, amin végig lehet autózni; a dínók békések, sétálnak, legelnek, néha megszólalnak. Ha közel mész, odébb állnak. (Menü: Dínópark.)</li>
     <li><b>Aranycsillagok:</b> ${props.stars.length} darab van elrejtve. Némelyik magasan a levegőben lebeg, azt csak repülve vagy ugratva lehet elkapni.</li>
+    <li><b>Krokodilok:</b> a tó partján napoznak tátott szájjal, aztán bemásznak a vízbe, és úsznak (csak a szemük és a hátuk látszik ki). Békések: kitérnek előled. Télen nincsenek kint.</li>
     <li><b>Tó:</b> gyalog besétálhatsz a vízbe, ahol mély, ott úszol (Előre gomb). Télen a tó befagy: a jégen korcsolyázol, az Előre gomb lendületet ad, a Hátra fékez; ilyenkor a bálna a jég alatt marad. A menüben a <i>Tó és strand</i> gomb odavisz.</li>
     <li><b>Évszak:</b> alapból a naptár szerinti (📅). A menüben az évszak gombbal másikat is választhatsz, a 📅 állás visszaállít a naptár szerintire.</li>
     <li><b>Karácsony (télen):</b> ${GIFT_N} ajándék van elrejtve a völgyben (a térképen piros pöttyök), egy magasan a tó fölött lebeg. A megtaláltak otthon a karácsonyfa alá kerülnek. A nappaliban kandalló ég, rajta mikulászoknik, Kerékfalva főterén nagy, kivilágított fenyőfa áll.</li>
@@ -758,6 +761,7 @@ function mapMarkers(ctx, toS, big) {
   const ico = ICO;
   { const [x, y] = toS(whale.x, whale.z); ctx.font = `${big ? 26 : 18}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🐋', x, y); }
   ctx.font = `${big ? 15 : 12}px system-ui`; for (const d of dinos.list) { const [x, y] = toS(d.x, d.z); ctx.fillText(d.S.ico, x, y); }
+  if (crocs.on) for (const c of crocs.list) { const [x, y] = toS(c.x, c.z); ctx.fillText('🐊', x, y); }
   ctx.font = `${big ? 34 : 22}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const c of cars) if (c !== R.car) { const [x, y] = toS(c.x, c.z); if (x > -20 && y > -20 && x < W + 20 && y < W + 20) ctx.fillText(ico[c.kind], x, y); }
   ctx.textBaseline = 'alphabetic'; void k;
@@ -1025,6 +1029,7 @@ function whaleUpdate(dt) {
   // víz alatt hallani a bálna énekét
   if (diving && (R.songT = (R.songT || 4) - dt) < 0) { R.songT = 7 + Math.random() * 5; const dw = Math.hypot(R.x - whale.x, R.z - whale.z); sound.whaleSong(clamp(1 - dw / 70, 0.15, 1)); if (dw < 25) msgOnce('whaleNear', 'Itt úszik melletted a bálna! 🐋 Hallod, ahogy énekel?', 90); }
   lakeLife.update(dt, time, diving ? { x: R.x, y: R.dy, z: R.z } : null, Math.hypot(camera.position.x - LAKE.x, camera.position.z - LAKE.z) < LAKE.r + 60 && env.cur.ice < 0.5);
+  crocUpdate(dt);
   if (!ev.length) return;
   const d = Math.hypot(camera.position.x - whale.x, camera.position.z - whale.z), vol = clamp(1 - d / 200, 0, 1);
   for (const e of ev) {
@@ -1033,6 +1038,21 @@ function whaleUpdate(dt) {
     if (e.type === 'splash') sound.bigSplash(vol);
     if (e.type === 'fluke') sound.splash();
   }
+}
+// krokodilok a tóparton: a gyalogos, a jármű és a búvár elől kitérnek
+const crocObs = [];
+function crocUpdate(dt) {
+  crocObs.length = 0;
+  if (R.mode === 'foot') crocObs.push({ x: R.x, z: R.z, water: !!R.swim });
+  for (const c of cars) if (!c.fly && !(c === heli && c.air)) crocObs.push({ x: c.x, z: c.z, water: false });
+  const ev = crocs.update(dt, time, crocObs, whale, env.cur.ice > 0.5, camera.position);
+  for (const e of ev) {
+    const dd = Math.hypot(camera.position.x - e.x, camera.position.z - e.z), v = clamp(1 - dd / 90, 0, 1);
+    if (e.type === 'hiss' && v > 0.05) sound.crocHiss(v);
+    if (e.type === 'splash' && v > 0.05) { sound.splash(); for (let i = 0; i < 10; i++) parts.spray.emit(tmpV.set(e.x, WATER + 0.1, e.z), (Math.random() - 0.5) * 2, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 2, 0.7, 0.3, COL.water, -9, 0.6); }
+  }
+  const n = crocs.nearest(R.x, R.z);
+  if (n && n.dist < 14 && R.mode !== 'house') msgOnce('croc', '🐊 Krokodilok! Békések: napoznak a parton, úsznak a tóban, és kitérnek előled.', 300);
 }
 // a rotor leszorító szele alacsonyan port (vízen permetet) kavar
 function heliDust(dt) {

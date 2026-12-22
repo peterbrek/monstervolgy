@@ -111,6 +111,8 @@ export class Sound {
   // úszás: karcsapás csobbanása, beugrás a vízbe
   swimStroke(vol = 1) { if (!this.ctx) return; const R = Math.random; this.burst({ f: 900 + R() * 500, q: 0.6, dur: 0.22, vol: 0.09 * vol }); this.burst({ f: 2600 + R() * 800, q: 0.9, dur: 0.12, vol: 0.04 * vol, at: 0.05 }); }
   splashIn() { if (!this.ctx) return; this.burst({ f: 700, q: 0.5, dur: 0.45, vol: 0.22 }); this.burst({ f: 2200, q: 0.7, dur: 0.3, vol: 0.1, at: 0.05 }); this.tone({ f: 180, f2: 90, dur: 0.25, vol: 0.08 }); }
+  // krokodil: hosszú, mély sziszegés
+  crocHiss(vol = 1) { if (!this.ctx) return; this.burst({ f: 3200, q: 0.5, type: 'bandpass', dur: 0.9, vol: 0.12 * vol }); this.tone({ f: 70, f2: 55, dur: 0.8, vol: 0.06 * vol, type: 'sawtooth' }); }
   // búvár: kilélegzett buborékok, a bálna éneke a víz alatt
   bubbles(vol = 1) { if (!this.ctx) return; for (let i = 0; i < 7; i++) { const f = 300 + Math.random() * 500; this.tone({ f, f2: f * 1.8, dur: 0.07, vol: 0.05 * vol, at: i * 0.07 + Math.random() * 0.04 }); } this.burst({ f: 500, q: 0.6, type: 'lowpass', dur: 0.5, vol: 0.07 * vol }); }
   whaleSong(vol = 1) {

@@ -127,7 +127,7 @@ function frame(t) {
   return { t, side, up };
 }
 
-function buildCreature(S, seed) {
+export function buildCreature(S, seed) {
   const B = new Builder(), rnd = mulberry32(seed);
   const C = Object.fromEntries(Object.entries(S.col).map(([k, v]) => [k, new THREE.Color(v)]));
   const jit = (c, a = 0.06) => c.clone().multiplyScalar(1 - a + rnd() * a * 2);
@@ -188,7 +188,7 @@ function buildCreature(S, seed) {
     for (const o of [-1, 1]) { const cg = new THREE.ConeGeometry(A.r[2] * 0.5, A.r[2] * 3, 4); cg.rotateX(Math.PI * 0.75); cg.translate(jp[2].x + o * A.r[2] * 0.6, jp[2].y - A.r[2], jp[2].z + A.r[2]); B.rigid(cg, '#e9e1cf', nm); }
   }
   // --- fej: szem, állkapocs, fogak
-  if (S.eye) { const [ex, ey, ez, er] = S.eye; for (const sd of [1, -1]) { const g = new THREE.SphereGeometry(er, 8, 6); g.translate(ex * sd, ey, ez); B.rigid(g, '#141414', 'head'); const g2 = new THREE.SphereGeometry(er * 0.45, 6, 4); g2.translate(ex * sd + sd * er * 0.55, ey + er * 0.35, ez + er * 0.4); B.rigid(g2, '#ffffff', 'head'); } }
+  if (S.eye) { const [ex, ey, ez, er] = S.eye; for (const sd of [1, -1]) { const g = new THREE.SphereGeometry(er, 8, 6); g.translate(ex * sd, ey, ez); B.rigid(g, S.eyeCol || '#141414', 'head'); if (S.eyeCol) { const pu = new THREE.BoxGeometry(er * 0.35, er * 1.3, er * 0.5); pu.translate(ex * sd + sd * er * 0.75, ey, ez + er * 0.3); B.rigid(pu, '#111111', 'head'); } const g2 = new THREE.SphereGeometry(er * 0.45, 6, 4); g2.translate(ex * sd + sd * er * 0.55, ey + er * 0.35, ez + er * 0.4); B.rigid(g2, '#ffffff', 'head'); } }
   if (S.jaw) {
     const Jw = S.jaw, jb = B.bone('jaw', new V3(0, Jw.y, Jw.z0), B.bones.head);
     const N = 6, rg = [];
@@ -228,6 +228,13 @@ function buildCreature(S, seed) {
     const pts = [new V3(0, 3.6, 3.6), new V3(0, 3.95, 3.0), new V3(0, 4.25, 2.3), new V3(0, 4.4, 1.75)];
     const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.12, 6, false); rgd(g, '#d8663a', 'head');
     const cap = new THREE.SphereGeometry(0.12, 6, 4); cap.translate(0, 4.4, 1.75); rgd(cap, '#d8663a', 'head');
+  }
+  if (S.scutes) {
+    // páncélpikkely-sorok a háton és a farkon (krokodil)
+    const sp = (z) => { let best = R[0]; for (const r of R) if (Math.abs(r.p.z - z) < Math.abs(best.p.z - z)) best = r; return best; };
+    const nb = (z) => z > 1.2 ? 'neck' : z > 0.5 ? 'chest' : z > -0.25 ? 'hip' : z > -0.75 ? 'tail1' : z > -1.25 ? 'tail2' : z > -1.7 ? 'tail3' : 'tail4';
+    for (let z = 1.15; z > -2.2; z -= 0.17) { const r = sp(z), rows = z > -0.3 ? [-0.6, -0.2, 0.2, 0.6] : [-0.35, 0.35], h = z > -0.3 ? 0.07 : 0.09 * (1 - (-z - 0.3) / 2.2) + 0.03;
+      for (const o of rows) { const g = new THREE.ConeGeometry(0.035 + h * 0.3, h, 4); g.translate(o * r.w * 0.8, r.p.y + r.ht * 0.95 + h * 0.35 - Math.abs(o) * 0.03, z); rgd(g, S.col.stripe, nb(z)); } }
   }
   // --- háló
   const geo = B.geometry();
