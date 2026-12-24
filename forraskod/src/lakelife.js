@@ -38,7 +38,7 @@ export class LakeLife {
     this.weed.instanceMatrix.needsUpdate = true;
   }
   // diver: {x, y, z} ha búvár van a vízben (a halak kitérnek előle)
-  update(dt, time, diver, near) {
+  update(dt, time, diver, near, shark = null) {
     if (!near) return;
     const W = this.world, m = this._m, q = this._q, e = this._e, v = this._v, s = this._s;
     for (const sc of this.schools) {
@@ -50,6 +50,7 @@ export class LakeLife {
       const sc = this.schools[f.si], wob = Math.sin(time * 1.3 + f.ph);
       let x = sc.x + f.ox + Math.sin(time * 0.7 + f.ph) * 0.6, y = sc.y + f.oy + wob * 0.2, z = sc.z + f.oz + Math.cos(time * 0.6 + f.ph) * 0.6;
       if (diver) { const dx = x - diver.x, dy = y - diver.y, dz = z - diver.z, d = Math.hypot(dx, dy, dz); if (d < 3.2 && d > 0.01) { const k = (3.2 - d) / d; x += dx * k; y += dy * k * 0.5; z += dz * k; } }
+      if (shark) { const dx = x - shark.x, dy = y - shark.y, dz = z - shark.z, d = Math.hypot(dx, dy, dz); if (d < 4.5 && d > 0.01) { const k = (4.5 - d) / d; x += dx * k; y += dy * k * 0.5; z += dz * k; } }
       y = Math.min(y, WATER - 0.35); y = Math.max(y, W.heightAt(x, z) + 0.3);
       const vx = x - f.x, vz = z - f.z; if (Math.abs(vx) + Math.abs(vz) > 1e-4) f.yaw = Math.atan2(vx, vz);
       f.x = x; f.y = y; f.z = z;

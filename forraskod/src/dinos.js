@@ -223,6 +223,7 @@ export function buildCreature(S, seed) {
     for (let i = 0; i < 12; i++) { const z = 1.2 - (i % 6) * 0.42, x = (i < 6 ? 0.35 : -0.35), g = new THREE.ConeGeometry(0.1, 0.18, 4); g.translate(x, 1.92, z); rgd(g, '#b8a578', z > 0.3 ? 'chest' : 'hip'); }
     for (const sd of [1, -1]) { const g = new THREE.ConeGeometry(0.07, 0.22, 4); g.rotateZ(-sd * 1.0); g.translate(sd * 0.48, 1.4, 2.4); rgd(g, '#dccca2', 'head'); }
   }
+  if (S.extra) S.extra(rgd); // fajra szabott kiegészítők (pl. a cápa uszonyai)
   if (S.crest) {
     // hosszú, hátrafelé ívelő cső a fején
     const pts = [new V3(0, 3.6, 3.6), new V3(0, 3.95, 3.0), new V3(0, 4.25, 2.3), new V3(0, 4.4, 1.75)];
