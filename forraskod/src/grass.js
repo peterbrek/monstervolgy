@@ -8,7 +8,7 @@ export class Grass {
     this.world = world;
     this.radius = quality === 'low' ? 34 : 52;
     this.cell = quality === 'low' ? 1.8 : 1.4;
-    const maxN = Math.ceil(Math.PI * (this.radius / this.cell) ** 2 * 1.02);
+    const maxN = Math.ceil(Math.PI * (this.radius / this.cell) ** 2 * 1.06);
     this.uniforms = { uTime: { value: 0 }, uCenter: { value: new THREE.Vector2() }, uRadius: { value: this.radius }, uHorse: { value: new THREE.Vector3(0, 0, -999) }, uSnow: { value: 0 }, uGrassTint: { value: new THREE.Color(1, 1, 1) } };
 
     // low-poly fűcsomó: 3 háromoldalú tüske
@@ -47,12 +47,12 @@ export class Grass {
     this.flowers.setColorAt(0, new THREE.Color());
     scene.add(this.flowers);
     this.fcols = ['#ffffff', '#f6e04a', '#e9548c', '#a77be0', '#ff8a3d', '#f4f1de', '#5d8ff0'].map((c) => new THREE.Color(c));
-    this.last = new THREE.Vector2(1e9, 1e9);
+    this.last = new THREE.Vector2(1e9, 1e9); this.tiles = new Map();
   }
 
   setQuality(q) {
     this.radius = q === 'gyors' ? 36 : 52; this.cell = q === 'gyors' ? 1.8 : 1.4;
-    this.uniforms.uRadius.value = this.radius; this.last.set(1e9, 1e9);
+    this.uniforms.uRadius.value = this.radius; this.reset();
   }
   patch(mat, windAmt) {
     mat.onBeforeCompile = (sh) => {
@@ -82,36 +82,67 @@ export class Grass {
     this.uniforms.uTime.value = time;
     this.uniforms.uCenter.value.set(px, pz);
     if (horse) this.uniforms.uHorse.value.set(horse.x, 1, horse.z); else this.uniforms.uHorse.value.set(0, 0, -999);
-    if (Math.hypot(px - this.last.x, pz - this.last.y) < 3) return;
+    if (Math.hypot(px - this.last.x, pz - this.last.y) < 3) { this.ahead(px, pz); return; }
     this.last.set(px, pz);
-    const W = this.world, R = this.radius, cs = this.cell, R2 = R * R;
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    const i0 = Math.floor((px - R) / cs), i1 = Math.ceil((px + R) / cs), j0 = Math.floor((pz - R) / cs), j1 = Math.ceil((pz + R) / cs);
-    let n = 0, nf = 0; const max = this.mesh.instanceMatrix.count, fmax = 2200;
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const R = this.radius, ts = TILE * this.cell, half = ts * 0.75; let n = 0, nf = 0;
+    const M = this.mesh.instanceMatrix.array, C = this.mesh.instanceColor.array, FM = this.flowers.instanceMatrix.array, FC = this.flowers.instanceColor.array, max = M.length / 16, fmax = FM.length / 16;
+    for (let tj = Math.floor((pz - R) / ts); tj <= (pz + R) / ts; tj++) for (let ti = Math.floor((px - R) / ts); ti <= (px + R) / ts; ti++) {
+      const d = Math.hypot((ti + 0.5) * ts - px, (tj + 0.5) * ts - pz); if (d > R + half) continue;
+      const T = this.tile(ti, tj);
+      n = put(T.m, T.c, M, C, n, max, px, pz, R, d < R - half); nf = put(T.fm, T.fc, FM, FC, nf, fmax, px, pz, R, d < R - half);
+    }
+    for (const [mesh, k] of [[this.mesh, n], [this.flowers, nf]]) {
+      mesh.count = k; if (!k) continue;
+      for (const [a, z] of [[mesh.instanceMatrix, 16], [mesh.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, k * z); a.needsUpdate = true; } // csak a használt rész megy fel a GPU-ra
+    }
+    if (this.tiles.size > 500) for (const [k, T] of this.tiles) if (Math.hypot(T.x - px, T.z - pz) > R * 2.5) this.tiles.delete(k);
+  }
+
+  // minden csempét elfelejt (évszak- vagy sűrűségváltás)
+  reset() { this.tiles.clear(); this.last.set(1e9, 1e9); }
+
+  // előre dolgozik: képkockánként legfeljebb egy, hamarosan látótávolságba érő csempét számol ki, így haladás közben nincs megtorpanás
+  ahead(px, pz) {
+    const R = this.radius + 14, ts = TILE * this.cell;
+    for (let tj = Math.floor((pz - R) / ts); tj <= (pz + R) / ts; tj++) for (let ti = Math.floor((px - R) / ts); ti <= (px + R) / ts; ti++) {
+      if (Math.hypot((ti + 0.5) * ts - px, (tj + 0.5) * ts - pz) < R && !this.tiles.has(ti + ',' + tj)) { this.tile(ti, tj); return; }
+    }
+  }
+
+  // egy TILE×TILE cellás csempe fűcsomói és virágai; a hely mindig ugyanazt adja, ezért megmarad a gyorsítótárban
+  tile(ti, tj) {
+    const key = ti + ',' + tj; let T = this.tiles.get(key); if (T) return T;
+    const W = this.world, cs = this.cell, m = _m, q = _q, s = _s, p = _p, c = _c, gm = [], gc = [], fm = [], fc = [];
+    for (let j = tj * TILE; j < (tj + 1) * TILE; j++) for (let i = ti * TILE; i < (ti + 1) * TILE; i++) {
       const hx = hash2(i, j), hz = hash2(i + 917, j - 331);
       const x = (i + hx) * cs, z = (j + hz) * cs;
-      const dx = x - px, dz = z - pz; if (dx * dx + dz * dz > R2) continue;
       const d = W.grassDensity(x, z); const hr = hash2(i * 3 + 7, j * 5 - 2);
       if (hr > d) continue;
       const y = W.heightAt(x, z);
       const sc = 0.65 + hash2(i - 41, j + 13) * 0.7 * (0.6 + d * 0.6);
-      p.set(x, y - 0.03, z); q.setFromAxisAngle(up, hash2(i + 5, j + 9) * 6.283); s.set(sc, sc * (0.8 + hr * 0.5), sc);
-      m.compose(p, q, s);
-      if (n < max) {
-        this.mesh.setMatrixAt(n, m);
-        W.gridColor(x, z, c); c.multiplyScalar(0.95 + hash2(i, j + 77) * 0.25);
-        this.mesh.setColorAt(n, c); n++;
-      }
-      if (nf < fmax && d > 0.5 && hash2(i + 333, j - 999) < 0.08 * d) {
-        const fs = 0.8 + hr * 0.6; s.set(fs, fs * (0.7 + hx), fs); m.compose(p, q, s);
-        this.flowers.setMatrixAt(nf, m);
+      p.set(x, y - 0.03, z); q.setFromAxisAngle(_up, hash2(i + 5, j + 9) * 6.283); s.set(sc, sc * (0.8 + hr * 0.5), sc);
+      m.compose(p, q, s); gm.push(...m.elements);
+      W.gridColor(x, z, c); c.multiplyScalar(0.95 + hash2(i, j + 77) * 0.25); gc.push(c.r, c.g, c.b);
+      if (d > 0.5 && hash2(i + 333, j - 999) < 0.08 * d) {
+        const fs = 0.8 + hr * 0.6; s.set(fs, fs * (0.7 + hx), fs); m.compose(p, q, s); fm.push(...m.elements);
         const pick = Math.floor(hash2(Math.floor(i / 9), Math.floor(j / 9)) * this.fcols.length);
-        this.flowers.setColorAt(nf, hash2(i, j - 5) < 0.75 ? this.fcols[pick] : this.fcols[(pick + 2) % this.fcols.length]); nf++;
+        const f = hash2(i, j - 5) < 0.75 ? this.fcols[pick] : this.fcols[(pick + 2) % this.fcols.length]; fc.push(f.r, f.g, f.b);
       }
     }
-    this.mesh.count = n; this.flowers.count = nf;
-    this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
-    this.flowers.instanceMatrix.needsUpdate = true; if (this.flowers.instanceColor) this.flowers.instanceColor.needsUpdate = true;
+    T = { x: (ti + 0.5) * TILE * cs, z: (tj + 0.5) * TILE * cs, m: new Float32Array(gm), c: new Float32Array(gc), fm: new Float32Array(fm), fc: new Float32Array(fc) };
+    this.tiles.set(key, T); return T;
   }
+}
+
+const TILE = 8, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
+// egy csempe példányai a közös tömbbe: a teljesen belül lévő egyben, a kör szélén lévő példányonként
+function put(sm, sc, M, C, n, max, px, pz, R, whole) {
+  const k = sm.length / 16; if (n + k > max) return n;
+  if (whole) { M.set(sm, n * 16); C.set(sc, n * 3); return n + k; }
+  for (let i = 0; i < k; i++) {
+    const o = i * 16, dx = sm[o + 12] - px, dz = sm[o + 14] - pz; if (dx * dx + dz * dz > R * R) continue;
+    for (let e = 0, t = n * 16; e < 16; e++) M[t + e] = sm[o + e];
+    C[n * 3] = sc[i * 3]; C[n * 3 + 1] = sc[i * 3 + 1]; C[n * 3 + 2] = sc[i * 3 + 2]; n++;
+  }
+  return n;
 }

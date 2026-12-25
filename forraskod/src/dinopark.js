@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Kit } from './cars.js';
 import { DINOPARK, DINO_ZONES, RW, WATER } from './world.js';
 import { mulberry32 } from './noise.js';
+import { splitByGrid } from './batch.js';
+import { mergeStatic } from './util.js';
 
 const WOOD = '#6e4a2c', WOOD2 = '#5a3a22', STONE = '#8d8a84', CABLE = '#2c2f33';
 const FENCE_H = 6.2, POST_STEP = 7;
@@ -54,7 +56,9 @@ export class DinoPark {
     const k = new Kit(); this.k = k;
     this.buildFence(k);
     this.buildGate(k);
-    const m = k.mesh(this.VC); m.castShadow = true; m.receiveShadow = true; this.group.add(m);
+    // a kerítés és a kapu szakaszonként, hogy csak a látható rész rajzolódjon
+    for (const g of splitByGrid(k.geo(), 90)) { const m = new THREE.Mesh(g, this.VC); m.castShadow = true; m.receiveShadow = true; this.group.add(m); }
+    { const sg = new THREE.Group(); for (const o of [...this.group.children]) if (o.isMesh && o.material === atlas.mat) sg.add(o); this.group.add(sg); mergeStatic(sg); }
     this.buildPlants();
   }
 
@@ -134,14 +138,20 @@ export class DinoPark {
     for (let t = 0; t < 6000 && ferns.length < 520; t++) { const x = P.x0 + rnd() * (P.x1 - P.x0), z = P.z0 + rnd() * (P.z1 - P.z0); if (ok(x, z, 1.5, 2, 0.6)) ferns.push({ x, z }); }
     for (let t = 0; t < 3000 && rocks.length < 40; t++) { const x = P.x0 + rnd() * (P.x1 - P.x0), z = P.z0 + rnd() * (P.z1 - P.z0); if (ok(x, z, 4, 6, 1.0) && free(x, z, 5) && rocks.every((p) => Math.hypot(p.x - x, p.z - z) > 18)) rocks.push({ x, z }); }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    const inst = (geo, list, scale, cast) => {
-      const im = new THREE.InstancedMesh(geo, this.plantMat, list.length);
-      list.forEach((o, i) => { const s = scale(); q.setFromAxisAngle(up, rnd() * Math.PI * 2); sc.set(s, s * (0.9 + rnd() * 0.25), s); p.set(o.x, W.heightAt(o.x, o.z) - 0.1, o.z); im.setMatrixAt(i, m.compose(p, q, sc)); o.s = s; });
-      im.castShadow = cast; im.receiveShadow = true; this.group.add(im); return im;
+    // a növények 75 méteres mezőkben: csak a látható és elég közeli mezők rajzolódnak ki
+    const inst = (geo, list, scale, far) => {
+      const cells = new Map(), all = [];
+      for (const o of list) { const s = scale(); q.setFromAxisAngle(up, rnd() * Math.PI * 2); sc.set(s, s * (0.9 + rnd() * 0.25), s); p.set(o.x, W.heightAt(o.x, o.z) - 0.1, o.z); o.s = s; o.m = m.compose(p, q, sc).clone(); all.push(o.m);
+        const k = Math.floor(o.x / 75) * 4096 + Math.floor(o.z / 75); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(o); }
+      for (const a of cells.values()) {
+        const im = new THREE.InstancedMesh(geo, this.plantMat, a.length); a.forEach((o, i) => im.setMatrixAt(i, o.m)); im.computeBoundingSphere(); im.receiveShadow = true; this.group.add(im);
+        const c = im.boundingSphere.center; W.chunks.push({ mesh: im, x: c.x, z: c.z, far });
+      }
+      return all;
     };
-    inst(palmGeo(), palms, () => 0.8 + rnd() * 0.45, true);
+    const pg = palmGeo(); W.allTrees.palm = inst(pg, palms, () => 0.8 + rnd() * 0.45, 400); W.addShadowProxy('palm', pg, this.plantMat);
     for (const o of palms) W.addCircle(o.x, o.z, 0.35 * o.s + 0.1, 50).tree = true;
-    inst(fernGeo(), ferns, () => 0.7 + rnd() * 0.8, false);
+    inst(fernGeo(), ferns, () => 0.7 + rnd() * 0.8, 190);
     // sziklák (a nagyobbak megállítják a járműveket)
     const rg = tint(new THREE.DodecahedronGeometry(1, 0), '#8d8a82');
     const ri = new THREE.InstancedMesh(rg, this.VC, rocks.length);

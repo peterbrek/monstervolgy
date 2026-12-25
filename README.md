@@ -77,7 +77,16 @@ Hang csak akkor szól, ha a telefon nincs némítva.
 
 ## Grafika és sebesség
 
-A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefonon a *Normál* az alapértelmezett. Ha a játék akadozik, magától csökkenti a felbontást, szükség esetén *Gyors* módra vált. A rétegzett színes pára *Normál* és *Szép* grafikán teljes; *Gyors* módban egyszerűbb köd veszi át a színeit, így a festett hangulat ott is megmarad, csak kevésbé rétegzett.
+A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefonon a *Normál* az alapértelmezett. Mindhárom módban ugyanaz a festett látvány van (rétegzett színes pára, ragyogó fények, fák árnyéka), a különbség a kép élességében, az élsimításban, az árnyékok finomságában és a fű sűrűségében van.
+
+A játék folyamatosan méri a képsebességet, és magától igazítja a 3D-s kép élességét: ha a telefon bírja, élesebb lesz, ha akadozna, finoman csökkenti (a gombok és feliratok mindig élesek maradnak). Ha a csökkentés nem segít, mert például az iPhone alacsony fogyasztású módja 30 képkockára korlátoz, visszaállítja a szép képet. Csak akkor vált alacsonyabb Grafika-fokozatra, ha a legkisebb felbontás is kevés.
+
+Amitől gyors:
+- Csak az rajzolódik ki, ami a képen látszik: a terep, a város, a sínek és a Dínópark növényzete darabokra van osztva, a messzi járókelők és a ház berendezése távolról kimarad.
+- A sok apró alkatrészből álló modellek (versenyző, járművek, vonat, ház) néhány rajzhívással készülnek.
+- Az árnyék a grafikus chip beépített mélység-összehasonlítását használja, a fák egyszerűsített árnyékvetőt kapnak; a kikapcsolt lámpák nem számolnak.
+- Az utófeldolgozás (ragyogás, pára, színek) egyetlen záró menetben történik.
+- A fű csempénként, előre kiszámolva készül, így haladás közben nincs megtorpanás.
 
 ## Mentés
 
@@ -124,7 +133,9 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | `xmas.js` | Karácsony télen: a völgyben elrejtett ajándékok (gyűjtés, lebegés) és a főtéri nagy, kivilágított fenyőfa |
 | `knock.js` | Feldönthető tárgyak (lámpák, padok, gumifalak, bálák, ernyők, postaláda): elrepülnek, később visszaállnak |
 | `env.js` | Napszak és évszak: a festett stílus napszak szerinti palettái (ég, pára, fények, tó), nap, hold, csillagok, hó, falevél |
-| `post.js` | Utófeldolgozás: rétegzett színes légköri pára a mélység és a magasság szerint, meleg fény / hűvös árnyék színezés, víz alatti nézet (kékeszöld pára, fényminta a fenéken), ragyogás, színkorrekció |
+| `post.js` | Utófeldolgozás egyetlen záró menetben: rétegzett színes légköri pára a mélység és a magasság szerint, meleg fény / hűvös árnyék színezés, víz alatti nézet (kékeszöld pára, fényminta a fenéken), ragyogás, színkorrekció; a grafikai fokozatok felbontása |
+| `gpu.js` | A 3D-motor shadereinek gyorsítása: árnyék hardveres mélység-összehasonlítással, kikapcsolt lámpák kihagyása; csak árnyékot vető hálók |
+| `batch.js` | Kevesebb rajzhívás: sok alkatrészes modellek egyben, nagy hálók darabolása területenként |
 | `house.js` | A ház kívül-belül, bútorok, kandalló lobogó tűzzel; télen karácsonyfa ajándékokkal, mikulászoknik, fényfüzér, koszorú |
 | `grass.js`, `trees.js`, `deco.js`, `audio.js` | Fű, fák, díszek, hangok (a Vágtavölgyből átvéve és átalakítva) |
 | `main.js` | Játékmenet, kamera, irányítás, menük, mentés |

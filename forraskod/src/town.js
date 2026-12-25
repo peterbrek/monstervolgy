@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mulberry32, clamp } from './noise.js';
 import { lam } from './deco.js';
 import { mergeStatic } from './util.js';
+import { splitMesh } from './batch.js';
+import { DECO_VC } from './deco.js';
 import { TOWN, XL, ZL, RW, SW, CURB } from './world.js';
 
 // Kerékfalva: utcák, járdák, zebrák, közlekedési lámpák, épületek, gyalogos-útvonalak.
@@ -32,12 +34,13 @@ export class Town {
     this.buildBlocks();
     this.buildPedGraph();
     mergeStatic(g);
+    for (const m of [...g.children]) if (m.isMesh && m.material === DECO_VC) splitMesh(m, 75); // városrészenként
   }
 
   // ---------- burkolat ----------
   buildGround() {
     const g = this.group, side = lam('#bdb8ad'), curb = lam('#9c978d'), grass = lam('#79a94e'), plaza = lam('#d8c9a8'), apron = lam('#8f9196');
-    this.sideMat = side; this.grassMat = grass;
+    this.sideMat = side; this.grassMat = grass; side.userData.keepMat = grass.userData.keepMat = true;
     const asph = this.world.asphaltMat;
     // úttest-darabok a kereszteződések között és a kereszteződések
     const quads = [];

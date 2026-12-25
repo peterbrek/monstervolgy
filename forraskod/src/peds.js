@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32, clamp, damp, dampAngle, wrapAngle } from './noise.js';
+import { sphereOf } from './batch.js';
 
 // Járókelők a járdán. Zebrán zöldnél kelnek át; ha jármű közeledik feléjük, félreugranak.
 const SKIN = ['#f4cfae', '#e8b48c', '#c98e62', '#8d5a3b', '#f1d4bd'];
@@ -35,7 +36,8 @@ export class Peds {
       for (const s of [0, 1]) { this.M.leg.setColorAt(i * 2 + s, c.set(pa)); this.M.arm.setColorAt(i * 2 + s, c.set(sh)); }
       this.list.push(p);
     }
-    for (const k in this.M) this.M[k].instanceColor.needsUpdate = true;
+    this.sphere = sphereOf(nodes, 8);
+    for (const k in this.M) { this.M[k].instanceColor.needsUpdate = true; this.M[k].boundingSphere = this.sphere; this.M[k].frustumCulled = true; }
     this._m = new THREE.Matrix4(); this._b = new THREE.Matrix4(); this._p = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._z = new THREE.Matrix4().makeScale(0, 0, 0);
     this.yelpT = 0;
   }
@@ -74,7 +76,9 @@ export class Peds {
   }
 
   update(dt, time, cars, player, camPos, sound) {
-    const W = this.world, T = this.town, nodes = T.nodes;
+    const W = this.world, T = this.town, nodes = T.nodes, far = this.sphere.center.distanceTo(camPos) > this.sphere.radius + 150;
+    for (const k in this.M) this.M[k].visible = !far;
+    if (far) return 0; // a városból nézve túl messze: nem látszanak, nem is számolnak
     this.yelpT -= dt;
     let events = 0;
     for (let i = 0; i < this.n; i++) {

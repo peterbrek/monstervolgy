@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Kit } from './cars.js';
 import { STATION, TOWN, RW, RAIL_TOP } from './world.js';
 import { clamp } from './noise.js';
+import { splitByGrid } from './batch.js';
 
 // Vasút: zúzottkő ágy, betonaljak, sínek; Kerékfalva megálló (peron, tető, padok, óra, állomásépület);
 // fénysorompó a ház felé vezető úton (két piros villogó, szabad jelzésnél lassan villogó fehér, félkaros sorompó).
@@ -21,6 +22,7 @@ export class Railway {
 
   // ---------- pálya ----------
   buildTrack() {
+    this.sleepers = [];
     const R = this.rail, L = R.len, N = Math.ceil(L / 2), f = {};
     const pos = [], col = [], c = new THREE.Color();
     const secs = [];
@@ -42,12 +44,15 @@ export class Railway {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, this.VC); m.receiveShadow = true; m.frustumCulled = false; this.group.add(m);
+    for (const g of splitByGrid(geo, 130)) { const m = new THREE.Mesh(g, this.VC); m.receiveShadow = true; this.group.add(m); }
     // betonaljak
-    const SP = 0.68, NS = Math.floor(L / SP), sl = new THREE.InstancedMesh(new THREE.BoxGeometry(2.5, 0.12, 0.24), new THREE.MeshLambertMaterial({ color: '#a19b92' }), NS);
+    const SP = 0.68, NS = Math.floor(L / SP), sg = new THREE.BoxGeometry(2.5, 0.12, 0.24), sm = this.sleeperMat = new THREE.MeshLambertMaterial({ color: '#a19b92' }), PER = 150;
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), s1 = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    for (let i = 0; i < NS; i++) { R.frameAt(i * SP, f); p.set(f.x, f.y + 0.39, f.z); q.setFromAxisAngle(up, Math.atan2(f.tx, f.tz)); M.compose(p, q, s1); sl.setMatrixAt(i, M); }
-    sl.receiveShadow = true; sl.frustumCulled = false; this.group.add(sl); this.sleeperMat = sl.material;
+    for (let a = 0; a < NS; a += PER) { // szakaszonként: a távoli talpfák (amelyek már nem látszanak) nem rajzolódnak ki
+      const n = Math.min(PER, NS - a), sl = new THREE.InstancedMesh(sg, sm, n);
+      for (let i = 0; i < n; i++) { R.frameAt((a + i) * SP, f); p.set(f.x, f.y + 0.39, f.z); q.setFromAxisAngle(up, Math.atan2(f.tx, f.tz)); M.compose(p, q, s1); sl.setMatrixAt(i, M); }
+      sl.computeBoundingSphere(); sl.receiveShadow = true; this.group.add(sl); const c = sl.boundingSphere.center; this.sleepers.push({ mesh: sl, x: c.x, z: c.z, far: 240 });
+    }
   }
 
   // ---------- megálló ----------
@@ -109,12 +114,13 @@ export class Railway {
 
   // ---------- fénysorompó ----------
   buildCrossing() {
+    this.cross = new THREE.Group(); this.group.add(this.cross);
     const X = this.world.xing, W = this.world;
     const T = { x: X.tx, z: X.tz }, D = { x: X.rtx, z: X.rtz };
     // burkolat a sínek között és mellett, az út teljes szélességében (a sín irányába fektetve)
     { const k = new Kit(), cosA = Math.abs(T.x * D.x + T.z * D.z), sinA = Math.sqrt(Math.max(0.2, 1 - cosA * cosA)), len = (2 * RW + 0.6) / sinA;
       k.box(4.6, 0.1, len, '#3a3c40', 0, 0, 0);
-      const m = k.mesh(this.VC); m.castShadow = false; m.position.set(X.x, X.y + 0.5, X.z); m.rotation.y = Math.atan2(T.x, T.z); this.group.add(m); }
+      const m = k.mesh(this.VC); m.castShadow = false; m.position.set(X.x, X.y + 0.5, X.z); m.rotation.y = Math.atan2(T.x, T.z); this.cross.add(m); }
     this.red = [0, 1].map(() => new THREE.MeshStandardMaterial({ color: '#5a1410', emissive: '#ff2a1a', emissiveIntensity: 0.05, flatShading: true }));
     this.white = new THREE.MeshStandardMaterial({ color: '#d8d8d0', emissive: '#ffffff', emissiveIntensity: 0.05, flatShading: true });
     this.arms = []; this.boxes = [];
@@ -125,7 +131,7 @@ export class Railway {
       let a = 4; for (; a < 20; a += 0.25) { const bx = X.x + D.x * k * a, bz = X.z + D.z * k * a; if (railD(bx + right.x * o, bz + right.z * o) > 4.8 && railD(bx - right.x * o, bz - right.z * o) > 4.8) break; }
       const px = X.x + D.x * k * a + right.x * o, pz = X.z + D.z * k * a + right.z * o, py = W.heightAt(px, pz);
       // oszlop: Szent András-kereszt, villogók, az autó felé fordítva
-      const post = new THREE.Group(); post.position.set(px, py, pz); post.rotation.y = Math.atan2(-v.x, -v.z); this.group.add(post);
+      const post = new THREE.Group(); post.position.set(px, py, pz); post.rotation.y = Math.atan2(-v.x, -v.z); this.cross.add(post);
       const pk = new Kit();
       pk.cyl(0.08, 0.09, 3.7, 8, '#f2f2ee', 0, 1.85, 0);
       for (let i = 0; i < 4; i++) pk.cyl(0.085, 0.095, 0.3, 8, '#d8231d', 0, 0.35 + i * 0.75, 0);
@@ -139,9 +145,9 @@ export class Railway {
       // sorompókar: a csukló az oszlop mellett, a kar az úton keresztben
       const hx = px + left.x * 0.45, hz = pz + left.z * 0.45;
       const hk = new Kit(); hk.box(0.36, 1.1, 0.36, '#cfd3d8', 0, 0.55, 0); hk.box(0.44, 0.3, 0.44, '#2b2d33', 0, 1.15, 0);
-      const housing = hk.mesh(this.VC); housing.position.set(hx, W.heightAt(hx, hz), hz); this.group.add(housing);
+      const housing = hk.mesh(this.VC); housing.position.set(hx, W.heightAt(hx, hz), hz); this.cross.add(housing);
       const yaw = Math.atan2(-left.z, left.x);
-      const og = new THREE.Group(); og.position.set(hx, W.heightAt(hx, hz) + 1.05, hz); og.rotation.y = yaw; this.group.add(og);
+      const og = new THREE.Group(); og.position.set(hx, W.heightAt(hx, hz) + 1.05, hz); og.rotation.y = yaw; this.cross.add(og);
       const ig = new THREE.Group(); og.add(ig);
       const ak = new Kit();
       for (let i = 0; i < Math.ceil(L); i++) { const l = Math.min(1, L - i); ak.box(l, 0.12, 0.1, i % 2 ? '#ffffff' : '#d8231d', 0.25 + i + l / 2, 0, 0); }

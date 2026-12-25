@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Kit } from './cars.js';
 import { damp } from './noise.js';
+import { sphereOf } from './batch.js';
 
 // Feldönthető apróságok: utcai lámpa, közlekedési lámpa, pad, gumifal, szalmabála, strandernyő, postaláda.
 // Ha jármű nekik megy, kidőlnek / elrepülnek; ha a játékos messzire jár, visszaállnak a helyükre.
@@ -75,9 +76,10 @@ export class Knockables {
     const c = new THREE.Color();
     for (const T of Object.values(this.types)) {
       if (!T.list.length) continue;
+      const sphere = sphereOf(T.list.map((it) => ({ x: it.hx, y: it.hy, z: it.hz })), 30); // ráhagyás: a kidőlt darabok elrepülhetnek
       for (const p of T.parts) {
         const im = new THREE.InstancedMesh(p.geo, p.mat, T.list.length);
-        im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
+        im.castShadow = true; im.receiveShadow = true; im.boundingSphere = sphere;
         if (p.tint) { T.list.forEach((it) => im.setColorAt(it.i, c.set(it.color || '#ffffff'))); }
         this.scene.add(im); T.meshes.push(im);
       }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { setShadowMap, enableShadowLayer } from './gpu.js'; // elsőként: a shaderek gyorsítása
 import { World, HOME, HOUSE, GARAGE, TOWN, XL, ZL, RW, DINOPARK, SPAWN, SIZE, HALF, WATER, WORLD_VERSION, EDGE, STATION, LAKE } from './world.js';
 import { Town, buildHome } from './town.js';
 import { House } from './house.js';
@@ -29,6 +30,7 @@ import { canvasTexture } from './geom.js';
 import { lowpolyfy } from './lowpoly.js';
 import { Post } from './post.js';
 import { SignAtlas } from './util.js';
+import { RigBatch } from './batch.js';
 import { DECO_VC } from './deco.js';
 import { clamp, lerp, damp, dampAngle, wrapAngle } from './noise.js';
 
@@ -63,7 +65,7 @@ const cam = { yaw: Math.PI, pitch: 0.3, dist: 9, target: new THREE.Vector3(SPAWN
 let post, renderer, scene, camera, world, town, props, knock, railway, train, heli, helipad, whale, dinopark, dinos, xmas, lakeLife, crocs, shark, grass, driver, sound, sun, hemi, mapCanvas, house, env, walker, peds, atlas, arrow, headLight, sirenLight;
 const cars = []; let monster = null;
 const ICO = { monster: '🛻', police: '🚓', fire: '🚒', ambulance: '🚑', digger: '🚜', train: '🚆', heli: '🚁' };
-let parts = {}, time = 0, seasonChk = 20, hudT = 0, saveT = 0, autoQ = { t: 0, n: 0, acc: 0 }, pixelRatio = 1;
+let parts = {}, time = 0, seasonChk = 20, hudT = 0, saveT = 0, rigs = [], driverRig = null;
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
 const SPOTS = {
   home: { x: SPAWN.monster.x, z: SPAWN.monster.z + 6, yaw: 0 },
@@ -75,7 +77,7 @@ const SPOTS = {
 // ---------- részecskék ----------
 class Particles {
   constructor(scene, tex, cap = 240, additive = false) {
-    this.cap = cap; this.i = 0;
+    this.cap = cap; this.i = 0; this.until = 0;
     this.pos = new Float32Array(cap * 3); this.col = new Float32Array(cap * 3); this.size = new Float32Array(cap); this.alpha = new Float32Array(cap);
     this.vel = new Float32Array(cap * 3); this.life = new Float32Array(cap); this.max = new Float32Array(cap).fill(1); this.grav = new Float32Array(cap); this.s0 = new Float32Array(cap); this.grow = new Float32Array(cap);
     const g = new THREE.BufferGeometry();
@@ -93,10 +95,12 @@ class Particles {
     const i = this.i = (this.i + 1) % this.cap;
     this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = p.y; this.pos[i * 3 + 2] = p.z;
     this.vel[i * 3] = vx; this.vel[i * 3 + 1] = vy; this.vel[i * 3 + 2] = vz;
+    this.until = Math.max(this.until, life + 0.1);
     this.life[i] = life; this.max[i] = life; this.s0[i] = size; this.grav[i] = grav; this.grow[i] = grow;
     this.col[i * 3] = color.r; this.col[i * 3 + 1] = color.g; this.col[i * 3 + 2] = color.b;
   }
   update(dt) {
+    if (this.until <= 0) { this.points.visible = false; return; } this.until -= dt; this.points.visible = true; // ha egy sem él: nem számol, nem rajzol
     for (let i = 0; i < this.cap; i++) {
       if (this.life[i] <= 0) { this.alpha[i] = 0; continue; }
       this.life[i] -= dt; const t = 1 - this.life[i] / this.max[i];
@@ -112,10 +116,12 @@ const COL = { dirt: new THREE.Color('#9b7a52'), grass: new THREE.Color('#7f8f55'
 // ---------- indítás ----------
 function init() {
   S = load();
-  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
+  // élsimítás a jelenet saját pufferében van, a vászonnak nem kell
+  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = !!window.__dev;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; enableShadowLayer(renderer);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1200);
   const q = (S && S.quality) || (isTouch ? 'normal' : 'szep');
@@ -124,7 +130,7 @@ function init() {
   scene.background = world.horizon;
   hemi = new THREE.HemisphereLight('#d9e9ff', '#6f7d48', 1.15); scene.add(hemi);
   sun = new THREE.DirectionalLight('#ffe8c4', 3.1); sun.castShadow = true;
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.camera.layers.enable(1);
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   scene.add(sun); scene.add(sun.target);
   atlas = new SignAtlas(1024, 40);
   knock = new Knockables(scene, world);
@@ -136,6 +142,7 @@ function init() {
   house = new House(scene, world, HOUSE);
   world.plantTrees(town.treeSpots);
   dinopark = new DinoPark(scene, world, atlas);
+  world.chunks.push(...railway.sleepers);
   dinos = new Dinos(scene, world);
   xmas = new Xmas(scene, world, town, props.stars);
   lakeLife = new LakeLife(scene, world);
@@ -175,6 +182,7 @@ function init() {
   arrow = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.4, 12), new THREE.MeshStandardMaterial({ color: '#ff8a2a', emissive: '#c24a00', emissiveIntensity: 0.7 }));
   arrow.rotation.x = Math.PI; arrow.visible = false; scene.add(arrow);
   lowpolyfy(scene);
+  buildRigs();
   mapCanvas = world.renderMap(400);
   { const ctx = mapCanvas.getContext('2d'), k = mapCanvas.width / SIZE; town.drawMap(ctx, (x, z) => [(x + HALF) * k, (z + HALF) * k], k);
     ctx.fillStyle = '#a5503a'; ctx.fillRect((HOUSE.x - 6 + HALF) * k, (HOUSE.z - 5 + HALF) * k, 12 * k, 10 * k); }
@@ -183,21 +191,35 @@ function init() {
   setupInput();
   setupUI();
   addEventListener('resize', onResize); onResize();
-  window.__mv = { R, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, dinopark: () => dinopark, dinos: () => dinos, xmas: () => xmas, crocs: () => crocs, shark: () => shark, env: () => env, presetHour, setIndoors, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
-  update(0.016); post.render();
+  // ha az iOS a háttérben elveszi, majd visszaadja a grafikát, az árnyéktérképet újra kell építeni
+  $('c').addEventListener('webglcontextrestored', () => { enableShadowLayer(renderer); sun.shadow.map = null; setShadowMap(renderer, sun, sun.shadow.mapSize.x); });
+  window.__mv = { R, gov, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, dinopark: () => dinopark, dinos: () => dinos, xmas: () => xmas, crocs: () => crocs, shark: () => shark, env: () => env, presetHour, setIndoors, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
+  update(0.016); post.compile(); post.render();
   $('loading').style.opacity = '0'; setTimeout(() => $('loading').classList.add('hide'), 500);
   showTitle();
   requestAnimationFrame(frame);
 }
 
+// a sok apró alkatrészből álló modellek egyetlen rajzhívással
+function buildRigs() {
+  const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, ...o });
+  const plain = (m) => m.isMeshStandardMaterial && !m.map && !m.transparent && m.metalness < 0.4;
+  const off = (m) => m.emissive.getHex() === 0;
+  driverRig = new RigBatch(scene, { root: driver.root, accept: plain, material: std({ roughness: 0.7, side: THREE.DoubleSide }), radius: 2.2, lift: 0 }); rigs.push(driverRig);
+  for (const c of cars) {
+    if (c === train) for (const u of c.units) rigs.push(new RigBatch(scene, { root: u.root, accept: (m) => m === c.VC, material: c.VC, radius: 11, lift: 2 }));
+    else rigs.push(new RigBatch(scene, { root: c.root, accept: (m, o) => plain(m) && off(m) && o.castShadow, material: c.VC, radius: c === heli ? 7 : c.D.len * 0.75 + 1 }));
+  }
+  rigs.push(new RigBatch(scene, { root: railway.cross, accept: (m) => m === railway.VC, material: railway.VC, radius: 1 }));
+  { const m = rigs[rigs.length - 1].mesh, X = world.xing; m.boundingSphere.set(new THREE.Vector3(X.x, X.y + 2, X.z), 24); rigs.pop(); } // a sorompó helyben marad
+}
+
 function applyQuality(q) {
   const dpr = window.devicePixelRatio || 1;
-  pixelRatio = q === 'gyors' ? 1 : q === 'normal' ? Math.min(dpr, 1.6) : Math.min(dpr, 2.2);
-  renderer.setPixelRatio(pixelRatio);
   if (grass) grass.setQuality(q);
-  if (post) post.setQuality(q);
-  const ms = q === 'gyors' ? 1024 : 2048;
-  if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  post.setQuality(q, dpr); gov.reset();
+  renderer.setPixelRatio(Math.min(dpr, post.Q.canvas));
+  setShadowMap(renderer, sun, q === 'gyors' ? 1024 : 2048);
   const e = q === 'gyors' ? 26 : 34; const c = sun.shadow.camera; c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.near = 10; c.far = 220; c.updateProjectionMatrix();
   onResize();
 }
@@ -206,10 +228,43 @@ function onResize() {
   renderer.setSize(innerWidth, innerHeight, false);
   if (post) post.resize();
   camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 64 : 56; camera.updateProjectionMatrix();
-  const sc = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+  pointScale();
+}
+// a részecskék mérete képpontban: a jelenet felbontásától függ
+function pointScale() {
+  const sc = post.h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   for (const k in parts) parts[k].u.uScale.value = sc;
   if (env) env.pU.uScale.value = sc;
 }
+
+// ---------- képsebesség-szabályozó ----------
+// Méri a képkockák idejét. Ha a telefon nem bírja, fokozatosan csökkenti a jelenet felbontását; ha van tartalék, élesít rajta.
+// Ha a csökkentés nem segít (pl. alacsony fogyasztású mód 30 képkockával), visszaállítja a szép képet, és békén hagyja.
+const gov = {
+  n: 0, acc: 0, skip: 0, slow: 1 / 52, okT: 0, noUp: 0, fails: 0, trial: null, bad: 0,
+  reset() { this.n = this.acc = this.okT = this.bad = 0; this.skip = 30; this.slow = 1 / 52; this.trial = null; this.noUp = this.fails = 0; },
+  set(r) { post.setScale(r); pointScale(); this.skip = 8; },
+  tick(raw) {
+    if (raw > 0.25 || document.hidden) { this.n = this.acc = 0; this.skip = 20; return; }
+    if (this.skip > 0) { this.skip--; return; }
+    this.acc += raw; this.n++; if (this.n < 50) return;
+    const avg = this.acc / this.n; this.n = this.acc = 0; if (this.noUp > 0) this.noUp -= avg * 50;
+    if (this.slow > 1 / 50 && avg < 1 / 52) { this.slow = 1 / 52; this.noUp = 5; } // vége az alacsony fogyasztású módnak
+    if (avg > this.slow) {
+      this.okT = 0;
+      if (this.trial && this.trial.up) { this.set(this.trial.from); this.trial = null; this.noUp = 60 * 3 ** Math.min(3, this.fails++); return; } // az élesítés sok volt
+      if (!this.trial) this.trial = { from: post.ratio, avg, steps: 0 };
+      if (this.trial.steps >= 3 && avg > this.trial.avg * 0.93) { this.set(this.trial.from); this.slow = Math.max(avg * 1.15, 1 / 52); this.trial = null; this.noUp = 1e9; return; } // nem a felbontáson múlik
+      if (post.ratio > post.minRatio + 0.01) { this.trial.steps++; this.set(post.ratio * 0.87); this.bad = 0; }
+      else if (avg > 1 / 32 && ++this.bad >= 3 && S && S.quality !== 'gyors') { S.quality = S.quality === 'szep' ? 'normal' : 'gyors'; applyQuality(S.quality); save(); toast('A grafikát gyorsabbra állítottam.'); }
+      return;
+    }
+    this.bad = 0; if (this.trial && !this.trial.up) this.trial = null;
+    if (this.trial && this.trial.up) { this.trial = null; this.okT = 0; }
+    this.okT += avg * 50;
+    if (this.okT > 5 && this.noUp <= 0 && avg < 1 / 57 && post.ratio < post.maxRatio - 0.01) { this.trial = { up: true, from: post.ratio }; this.okT = 0; this.set(post.ratio * 1.12); }
+  },
+};
 function applySave() {
   props.stars.forEach((s) => (s.taken = S.stars.includes(s.id)));
   xmas.setTaken(S.gifts); house.setGifts(S.gifts.length);
@@ -564,7 +619,7 @@ function sleep() {
 function fadeFlash(dur = 0.8) { const f = $('fade'); f.style.transition = 'none'; f.style.opacity = '1'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = `opacity ${dur}s`; f.style.opacity = '0'; })); }
 function setTod(h, auto) { S.tod = ((h % 24) + 24) % 24; if (auto !== undefined) S.todAuto = auto; }
 function seasonApply() { env.setSeason(S.season); house.setSeasonDeco(S.season); xmas.setWinter(S.season === 'tel'); $('giftsP').style.display = S.season === 'tel' ? 'flex' : 'none'; }
-function setSeason(k) { const tk = todKey(); S.season = k; seasonApply(); if (!S.todAuto && tk !== 'auto') setTod(presetHour(tk, k)); grass.last.set(1e9, 1e9); save(); } // a napszak-gomb állása évszakváltáskor is megmarad
+function setSeason(k) { const tk = todKey(); S.season = k; seasonApply(); if (!S.todAuto && tk !== 'auto') setTod(presetHour(tk, k)); grass.reset(); save(); } // a napszak-gomb állása évszakváltáskor is megmarad
 
 // ---------- piros lámpa ----------
 function lightCheck(car) {
@@ -851,15 +906,7 @@ function frame(now) {
   const dt = Math.min(0.05, raw);
   if (window.__freeze) return;
   if (!document.hidden) { update(R.paused ? 0 : dt); post.render(); }
-  autoQ.acc += raw; autoQ.n++;
-  if (autoQ.acc > 3) {
-    const avg = autoQ.acc / autoQ.n;
-    if (avg > 0.034 && (R.mode === 'drive' || R.mode === 'foot') && !window.__noAuto) {
-      if (pixelRatio > 1.01) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); onResize(); }
-      else if (S && S.quality !== 'gyors' && avg > 0.045) { S.quality = 'gyors'; applyQuality('gyors'); toast('A grafikát gyorsabbra állítottam.'); }
-    }
-    autoQ.acc = 0; autoQ.n = 0;
-  }
+  if (!window.__noAuto && !R.paused && (R.mode === 'drive' || R.mode === 'foot')) gov.tick(raw);
 }
 
 const IDLE = { thr: 0, steer: 0 };
@@ -909,21 +956,22 @@ function update(dt) {
   updateCamera(dt);
   const focus = driving ? R.car.root.position : onFoot ? walker.position : cam.target;
   grass.update(focus.x, focus.z, time, driving ? { x: R.car.x, z: R.car.z } : { x: R.x, z: R.z });
-  world.updateChunks(camera.position); world.updateShadowProxies(focus.x, focus.z);
+  world.updateChunks(camera.position); world.updateShadowProxies(focus.x, focus.z, env.lightDir, env.cur.bare > 0.5);
   world.waterUniforms.uTime.value = time; world.treeUniforms.uTime.value = time;
   world.sky.position.copy(camera.position);
-  house.update(time, env.night); town.update(time, env.night); props.updateStars(time); xmas.update(time, env.night);
+  house.update(time, env.night, camera.position); town.update(time, env.night); props.updateStars(time); xmas.update(time, env.night);
   if ((seasonChk -= dt) < 0) { seasonChk = 20; if (S && S.seasonAuto && S.season !== seasonOfDate()) setSeason(seasonOfDate()); } knock.update(dt, camera.position);
   // járókelők
   const pev = peds.update(dt, time, cars, onFoot ? { x: R.x, z: R.z } : null, camera.position, sound.ctx ? sound : null);
   if (pev && driving) msgOnce('peds', 'Hoppá! A járókelők félreugranak. 😄', 60);
   for (const k in parts) parts[k].update(dt);
-  env.postFw = !!post.fw;
   env.update(dt, time, S ? S.tod : TOD_EVE, focus, camera, R.mode === 'house');
   post.setPalette(env.fw, env.sunDir);
   { const under = camera.position.y < WATER - 0.02 && lakeDepth(camera.position.x, camera.position.z) > 0 && env.cur.ice < 0.5;
     post.setUnder(under, time, WATER);
-    if (under && !post.fw && scene.fog) { scene.fog.color.set('#1f6a78'); scene.fog.near = 0.5; scene.fog.far = 26; } }
+  }
+  for (const r of rigs) r.update();
+  driverRig.mesh.castShadow = !driving; // járműben ülve a sofőr árnyékát a karosszéria takarja
   lightsUpdate();
   // következő kapu jelzése
   arrow.visible = false;

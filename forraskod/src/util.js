@@ -1,11 +1,23 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from './geom.js';
-import { DECO_VC } from './deco.js';
+import { DECO_VC, ROOF_MATS } from './deco.js';
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
 
 export const keep = (t) => { t.userData.keep = true; return t; };
+
+const PLAIN_VC = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const PLAIN_STD = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0 });
+// a háló geometriája a csoport koordinátáiban, az anyag színével a csúcsokban
+function colored(m, inv) {
+  let g = m.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); if (g.index) g = g.toNonIndexed();
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const c = m.material.color, n = g.attributes.position.count, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.morphAttributes = {}; return g;
+}
 
 // statikus hálók összevonása anyagonként (kevesebb rajzhívás telefonon)
 export function mergeStatic(group) {
@@ -15,19 +27,21 @@ export function mergeStatic(group) {
   const deco = [];
   group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.userData.dynamic && !Array.isArray(o.material) && o.material.userData.deco) deco.push(o); });
   if (deco.length > 1) {
-    const geos = deco.map((m) => {
-      let g = m.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); if (g.index) g = g.toNonIndexed();
-      for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
-      if (!g.attributes.normal) g.computeVertexNormals();
-      const c = m.material.color, n = g.attributes.position.count, col = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.morphAttributes = {}; return g;
-    });
-    const merged = mergeGeometries(geos);
+    const merged = mergeGeometries(deco.map((m) => colored(m, inv)));
     if (merged) { const mesh = new THREE.Mesh(merged, DECO_VC); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); for (const d of deco) d.parent.remove(d); }
   }
+  // egyszínű, minta és fény nélküli anyagok: a szín a csúcsokba kerül, így anyagfajtánként egyetlen rajzhívás marad
+  for (const [vc, ok] of [[PLAIN_VC, (m) => m.isMeshLambertMaterial], [PLAIN_STD, (m) => m.isMeshStandardMaterial && m.metalness < 0.3]]) {
+    const list = [];
+    group.traverse((o) => { const m = o.material; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.dynamic && !Array.isArray(m) && ok(m) && !m.vertexColors && !m.map && !m.transparent && m.side === THREE.FrontSide && !m.polygonOffset && m.emissive.getHex() === 0 && !m.userData.keepMat && !m.userData.deco && !ROOF_MATS.includes(m)) list.push(o); });
+    for (const cast of [true, false]) {
+      const part = list.filter((o) => o.castShadow === cast); if (part.length < 2) continue;
+      const merged = mergeGeometries(part.map((o) => colored(o, inv))); if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, vc); mesh.castShadow = cast; mesh.receiveShadow = true; group.add(mesh); for (const o of part) o.parent.remove(o);
+    }
+  }
   group.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || o.userData.dynamic || Array.isArray(o.material) || o.material === DECO_VC) return;
+    if (!o.isMesh || o.isInstancedMesh || o.userData.dynamic || Array.isArray(o.material) || o.material === DECO_VC || o.material === PLAIN_VC || o.material === PLAIN_STD) return;
     let a = byMat.get(o.material); if (!a) { a = []; byMat.set(o.material, a); } a.push(o); victims.push(o);
   });
   for (const [mat, list] of byMat) {

@@ -52,7 +52,7 @@ export class House {
       water: std('#9fd3ea', 0.1, { transparent: true, opacity: 0.85 }),
       tv: new THREE.MeshBasicMaterial({ color: '#0c0f14' }),
     };
-    this.glassMat = M.glass; this.glassInMat = M.glassIn; this.lampMat = M.lamp;
+    this.glassMat = M.glass; this.glassInMat = M.glassIn; this.lampMat = M.lamp; M.roof.userData.keepMat = true;
 
     // ---------- csoportok ----------
     const ext = this.ext = new THREE.Group(); this.root.add(ext);        // alap, tornác, kémény (mindig látszik)
@@ -60,7 +60,7 @@ export class House {
     const wallItems = this.wallItems = new THREE.Group(); this.root.add(wallItems); // ablakok, képek (bent rejtve)
     const roof = this.roofG = new THREE.Group(); this.root.add(roof);    // tető (bent rejtve)
     const inner = this.inner = new THREE.Group(); this.root.add(inner);  // padló, bútorok
-    const dyn = new THREE.Group(); this.root.add(dyn);                   // mozgó / változó elemek
+    const dyn = this.dyn = new THREE.Group(); this.root.add(dyn);                   // mozgó / változó elemek
 
     // alap és padlók
     B(2 * HX + 2 * T + 0.3, FLOOR, 2 * HZ + 2 * T + 0.3, M.stone, 0, FLOOR / 2, 0, ext);
@@ -406,7 +406,9 @@ export class House {
     // bent a falak és a tető nem vetnek árnyékot, így a szobák világosak maradnak
     for (const g of [this.walls, this.roofG]) g.traverse((o) => { if (o.isMesh) { if (o.userData.cs === undefined) o.userData.cs = o.castShadow; o.castShadow = on ? false : o.userData.cs; } });
   }
-  update(t, night = 0) {
+  update(t, night = 0, cam = null) {
+    // messziről a berendezés nem látszik (az ablakok kívülről nem átlátszók)
+    if (cam) this.inner.visible = this.dyn.visible = this.ceiling.visible = this.inside || Math.hypot(cam.x - this.P.x, cam.z - this.P.z) < 45;
     this.smoke.update(t);
     if (this.fire.visible) for (const f of this.flames) { const u = f.userData, k = 0.75 + 0.25 * Math.sin(t * 13 + u.ph) + 0.12 * Math.sin(t * 29 + u.ph * 2); f.scale.set(1, k, 1); f.position.y = 0.25 + 0.2 + (u.h * k) / 2; }
     if (this.fire.visible) this.fireGlow.material.opacity = 0.18 + 0.06 * Math.sin(t * 17);

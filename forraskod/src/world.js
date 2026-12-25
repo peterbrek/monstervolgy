@@ -416,15 +416,23 @@ export class World {
           float rq = fract(sin(dot(ci + vec2(tri * 0.37, tri * 0.71), vec2(12.9898, 78.233))) * 43758.5453);
           diffuseColor.rgb *= 0.92 + rq * 0.16; }`);
     };
-    this.terrain = new THREE.Mesh(g, mat);
-    this.terrain.receiveShadow = true;
-    this.group.add(this.terrain);
+    // a terep 8×8 darabban: a látómezőn kívüli részeket nem rajzolja ki (közös csúcsadatok, külön indexek – így nincs varrat)
+    this.terrain = { material: mat, geometry: g };
+    const NB = 8, BS_ = SEG / NB;
+    for (let bj = 0; bj < NB; bj++) for (let bi = 0; bi < NB; bi++) {
+      const ix = new Uint32Array(BS_ * BS_ * 6); let k = 0, lo = 1e9, hi = -1e9;
+      for (let j = bj * BS_; j < (bj + 1) * BS_; j++) { const o = (j * SEG + bi * BS_) * 6; ix.set(idx.subarray(o, o + BS_ * 6), k); k += BS_ * 6; }
+      for (let j = bj * BS_; j <= (bj + 1) * BS_; j++) for (let i = bi * BS_; i <= (bi + 1) * BS_; i++) { const h = this.H[j * G + i]; if (h < lo) lo = h; if (h > hi) hi = h; }
+      const bg = new THREE.BufferGeometry(); for (const n in g.attributes) bg.setAttribute(n, g.attributes[n]); bg.setIndex(new THREE.BufferAttribute(ix, 1));
+      const w = BS_ * CELL, c = new THREE.Vector3(-HALF + (bi + 0.5) * w, (lo + hi) / 2, -HALF + (bj + 0.5) * w); bg.boundingSphere = new THREE.Sphere(c, Math.hypot(w / 2, w / 2, (hi - lo) / 2));
+      const m = new THREE.Mesh(bg, mat); m.receiveShadow = true; this.group.add(m);
+    }
     this.buildRoadMeshes();
   }
 
   // országút: aszfaltszalag szaggatott felezővonallal
   buildRoadMeshes() {
-    const asph = new THREE.MeshLambertMaterial({ color: '#55585e', flatShading: true }); this.asphaltMat = asph;
+    const asph = new THREE.MeshLambertMaterial({ color: '#55585e', flatShading: true }); this.asphaltMat = asph; asph.userData.keepMat = true; // télen havas: nem olvasztható a sima színek közé
     const lineM = new THREE.MeshLambertMaterial({ color: '#f2f0e6' }); this.lineMat = lineM;
     const geos = [], lines = [];
     for (const R of this.roads) {
@@ -587,7 +595,7 @@ export class World {
     this.horizon = new THREE.Color('#cfe2ee');
     const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {}, vertexShader: 'void main(){ gl_Position = vec4(0.0); }', fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }' });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), mat);
-    this.sky.frustumCulled = false; this.sky.renderOrder = -1;
+    this.sky.frustumCulled = false; this.sky.renderOrder = 1; // a tájék után rajzolva: a takart részét nem számolja ki
     this.scene.add(this.sky);
     const r = mulberry32(17);
     this.cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, flatShading: true, fog: false });
@@ -708,23 +716,35 @@ export class World {
     this.allTrees = {}; for (const type in TYPES) this.allTrees[type] = [];
     chunks.forEach((c) => { for (const type in TYPES) for (const it of c[type]) this.allTrees[type].push(it.m); });
     this.shadowProxies = {};
-    for (const type in TYPES) {
-      const [geo, mat] = TYPES[type];
-      const im = new THREE.InstancedMesh(geo, mat, 420); im.count = 0; im.castShadow = true; im.frustumCulled = false; im.layers.set(1);
-      this.group.add(im); this.shadowProxies[type] = im;
-    }
-    this._lastShadow = new THREE.Vector2(1e9, 1e9);
+    for (const type in TYPES) this.addShadowProxy(type, ...TYPES[type]);
+    this._lastShadow = new THREE.Vector3(1e9, 1e9, 1e9);
   }
-  updateShadowProxies(x, z) {
-    if (!this.shadowProxies || Math.hypot(x - this._lastShadow.x, z - this._lastShadow.y) < 6) return;
-    this._lastShadow.set(x, z);
+  // csak árnyékot vető példányok a játékos körül (a képen nem rajzolódnak); télen a lombhullatóknak csak a törzse vet árnyékot
+  addShadowProxy(type, geo, mat) {
+    const slim = (g) => { const o = new THREE.BufferGeometry(); o.setAttribute('position', g.attributes.position); if (g.index) o.setIndex(g.index); return o; };
+    const im = new THREE.InstancedMesh(slim(geo), mat, 260); im.count = 0; im.castShadow = true; im.frustumCulled = false; im.layers.set(1);
+    im.userData.full = im.geometry;
+    if (type === 'dec' || type === 'birch' || type === 'bush') {
+      const p = geo.attributes.position, lf = geo.attributes.leaf, a = [];
+      for (let i = 0; i < p.count; i++) if (lf.getX(i) < 0.5) a.push(p.getX(i), p.getY(i), p.getZ(i));
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); im.userData.bare = g;
+    }
+    this.group.add(im); this.shadowProxies[type] = im;
+  }
+  // L: a fény iránya. A sáv a nap felé hosszabb: alacsony napállásnál a messzebbi fák hosszú árnyéka is ideér
+  updateShadowProxies(x, z, L, bare) {
+    const l = this._lastShadow, a = Math.atan2(L.x, L.z);
+    if (!this.shadowProxies || (Math.hypot(x - l.x, z - l.y) < 6 && Math.abs(a - l.z) < 0.04 && this._bare === bare)) return;
+    l.set(x, z, a); this._bare = bare;
+    const h = Math.hypot(L.x, L.z) || 1, lx = L.x / h, lz = L.z / h, far = Math.min(78, 40 + 9 * h / Math.max(0.08, L.y)), R = 42;
     for (const type in this.shadowProxies) {
-      const im = this.shadowProxies[type]; let n = 0;
-      for (const m of this.allTrees[type]) { const e = m.elements, dx = e[12] - x, dz = e[14] - z; if (dx * dx + dz * dz < 48 * 48 && n < 420) im.setMatrixAt(n++, m); }
-      im.count = n; im.instanceMatrix.needsUpdate = true;
+      const im = this.shadowProxies[type]; let n = 0; const cap = im.instanceMatrix.count;
+      im.geometry = bare && im.userData.bare ? im.userData.bare : im.userData.full;
+      if (im.geometry.attributes.position.count) for (const m of this.allTrees[type]) { const e = m.elements, dx = e[12] - x, dz = e[14] - z, al = dx * lx + dz * lz, ac = dx * lz - dz * lx; if (al > -R && al < far && ac > -R && ac < R && n < cap) im.setMatrixAt(n++, m); }
+      im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true;
     }
   }
-  updateChunks(cam) { if (this.chunks) for (const c of this.chunks) c.mesh.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < 400; }
+  updateChunks(cam) { if (this.chunks) for (const c of this.chunks) c.mesh.visible = Math.hypot(c.x - cam.x, c.z - cam.z) < (c.far || 400); }
 
   // ---------- ütközők ----------
   addCircle(x, z, r, h = 99) {
