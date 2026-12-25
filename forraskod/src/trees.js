@@ -101,8 +101,18 @@ function treeMat(uTime) {
   return m;
 }
 
+// távoli fák: két ötoldalú kúp, illetve egy lapított lombgömb törzzsel (10–26 háromszög)
+function farCon() {
+  const parts = []; [[1.6, 2.5, 5.2], [5.2, 1.7, 5.0]].forEach(([y, rad, h], i) => { const c = new THREE.ConeGeometry(rad, h, 5, 1, true); c.translate(0, y + h / 2, 0); c.rotateY(i); parts.push(part(c, ['#2f4a34', '#36533a', '#29422f'], 1, { seed: 5 + i })); }); return done(parts);
+}
+function farDec() {
+  const t = new THREE.CylinderGeometry(0.2, 0.32, 3.2, 3, 1, true); t.translate(0, 1.6, 0);
+  const g = new THREE.IcosahedronGeometry(2.5, 0); g.scale(1, 0.95, 1); g.translate(0, 4.6, 0); return done([part(t, '#5e4a3a', 0), part(g, ['#4a6630', '#567238', '#40592b'], 1, { seed: 9, jit: 0.5 })]);
+}
+
 export function makeTreeAssets(uTime) {
   return {
+    farCon: farCon(), farDec: farDec(),
     dec: decGeo(DEC), con: conGeo(), birch: decGeo(BIRCH), apple: decGeo(APPLE), bush: bushGeo(),
     decMat: treeMat(uTime), conMat: treeMat(uTime), autMat: treeMat(uTime), birchMat: treeMat(uTime), appleMat: treeMat(uTime), bushMat: treeMat(uTime),
   };

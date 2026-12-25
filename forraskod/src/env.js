@@ -47,7 +47,7 @@ export class Env {
     this.atmos = new Atmosphere(this.renderer); this.gain = new THREE.Vector3(); this.nightHor = new THREE.Color(); this.beta = new THREE.Vector3(); this._ax = new THREE.Vector3(); this._ay = new THREE.Vector3(); this._t = new THREE.Vector3();
     this.buildSky();
     for (const m of [world.lakeMat, world.puddleMat]) if (m) { const L = m.uniforms; L.tSky = this.atmos.u.tSky; L.uSunD = this.atmos.u.uSunD; L.uGain = { value: this.gain }; L.uNHor = { value: this.nightHor }; } // a víz a valódi eget tükrözi
-    this.seasonize(world.terrain.material, 'ground');
+    this.seasonize(world.terrain.material, 'ground'); this.seasonize(world.outerMat, 'ground');
     const TA = world.treeAssets;
     this.seasonize(TA.decMat, 'dec'); this.seasonize(TA.birchMat, 'birch'); this.seasonize(TA.conMat, 'needle'); this.seasonize(TA.bushMat, 'needle');
     for (const m of [world.rockMat, world.rampMat, ...(o.house ? [o.house.M.roof] : []), ...ROOF_MATS, ...(o.snow || [])]) if (m) this.seasonize(m, 'snow');

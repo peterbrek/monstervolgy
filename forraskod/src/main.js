@@ -123,7 +123,7 @@ function init() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; enableShadowLayer(renderer);
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1200);
+  camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 2300);
   const q = (S && S.quality) || (isTouch ? 'normal' : 'szep');
   world = new World(scene, q);
   scene.fog = new THREE.Fog(world.horizon, 90, 460);
@@ -845,7 +845,7 @@ function drawMini() {
   // a térkép szélén a forrás-téglalapot magunk vágjuk le (különben az iPhone Safari elcsúsztatva rajzolja)
   { const MW = mapCanvas.width, sw = view * sc, sx = (R.x + HALF) * sc - sw / 2, sy = (R.z + HALF) * sc - sw / 2;
     const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(MW, sx + sw), y1 = Math.min(MW, sy + sw);
-    ctx.fillStyle = '#d9dde0'; ctx.fillRect(0, 0, W, W);
+    ctx.fillStyle = '#434c2b'; ctx.fillRect(0, 0, W, W);
     if (x1 > x0 && y1 > y0) ctx.drawImage(mapCanvas, x0, y0, x1 - x0, y1 - y0, (x0 - sx) / sw * W, (y0 - sy) / sw * W, (x1 - x0) / sw * W, (y1 - y0) / sw * W); }
   const toS = (x, z) => [W / 2 + (x - R.x) * k, W / 2 + (z - R.z) * k];
   mapMarkers(ctx, toS, false);

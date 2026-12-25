@@ -7,8 +7,9 @@ import { SKY_GLSL } from './atmos.js';
 // A völgy: dombok, erdők, tó, kisváros, országút, tereppálya, ugratópark.
 export const SIZE = 800, HALF = 400, SEG = 320, CELL = SIZE / SEG, G = SEG + 1;
 export const WATER = -1.1;
-// a pálya széle: innen kezdődnek a hegyek; a jármű és a gyalogos eddig mehet (a hegyre nem tud felmenni)
-export const EDGE = 358, MOUNT0 = 348;
+// a pálya széle: a jármű és a gyalogos eddig mehet. Innen kifelé a völgy lankás dombokban folytatódik (csak látvány),
+// a hegyek messze, a láthatáron vannak, így nem zárják be a völgyet.
+export const EDGE = 358, HILL0 = 342;
 export const SUN_DIR = new THREE.Vector3(0.55, 0.64, 0.42).normalize();
 export const HOME = { x: -60, z: 62, r: 44 };
 export const HOUSE = { x: -74, z: 52 };
@@ -178,6 +179,7 @@ export class World {
     this.buildRamps();
     this.buildGrids();
     this.buildTerrain();
+    this.buildOuter();
     this.buildWater();
     this.buildSky();
   }
@@ -220,8 +222,8 @@ export class World {
     const h0 = fbm(nA, x * 0.0042, z * 0.0042, 4) * 7; // lankás dombok
     let h = 1.2 + (h0 > 0 ? h0 : h0 * 0.15) + fbm(nB, x * 0.02, z * 0.02, 3) * 1.3;
     const de = Math.max(Math.abs(x), Math.abs(z));
-    const m = smoothstep(MOUNT0, 396, de);
-    h += m * (40 + 22 * nC(x * 0.013, z * 0.013)) + m * m * 18 + m * 5 * nE(x * 0.05, z * 0.05);
+    if (this._oldRim) { const m = smoothstep(348, 396, de); h += m * (40 + 22 * nC(x * 0.013, z * 0.013)) + m * m * 18 + m * 5 * nE(x * 0.05, z * 0.05); } // csak a faültetéshez, lásd plantTrees
+    else if (de > HILL0) h += smoothstep(HILL0, 540, de) * (16 + 13 * nC(x * 0.006 + 3, z * 0.006 - 7));
     // nagy domb (kilátóval)
     const dh = dist(x, z, REG.hill);
     if (dh < REG.hill.r) { const c = Math.cos(Math.PI / 2 * dh / REG.hill.r); h += REG.hill.h * c * c + 2.5 * nE(x * 0.04, z * 0.04) * c; }
@@ -338,6 +340,7 @@ export class World {
     out.copy(COL.grassA).lerp(COL.grassB, n1);
     out.lerp(COL.dry, smoothstep(0.62, 0.9, n2) * 0.55);
     out.lerp(COL.forest, this.forestAt(x, z) * 0.75);
+    { const de = Math.max(Math.abs(x), Math.abs(z)); if (de > 362) out.lerp(COL.forest, this.outerWood(x, z) * 0.6 * smoothstep(362, 400, de)); } // a külső dombok színébe simul
     if (h < WATER + 0.9) out.lerp(COL.sand, smoothstep(WATER + 0.9, WATER + 0.2, h));
     if (h < WATER - 0.3) out.lerp(COL.mud, smoothstep(WATER - 0.3, WATER - 1.4, h));
     if (h < WATER - 1.2) out.lerp(COL.lakeDeep, smoothstep(WATER - 1.2, WATER - 9, h) * 0.75); // mélyben kékesebb meder (az átlátszó vízen át látszik a mélység)
@@ -430,6 +433,71 @@ export class World {
       const m = new THREE.Mesh(bg, mat); m.receiveShadow = true; this.group.add(m);
     }
     this.buildRoadMeshes();
+  }
+
+  // ---------- külső táj: a pálya széle után lankás, erdős dombok, a láthatáron alacsony, havas csúcsú hegyek ----------
+  outerHeight(x, z) {
+    const r = Math.hypot(x, z), a = Math.atan2(z, x); let h = this.baseHeight(x, z);
+    const m = smoothstep(620, 960, r); if (m <= 0) return h;
+    const gap = 0.45 + 0.55 * smoothstep(-0.45, 0.4, nB(Math.cos(a) * 1.7 + 5, Math.sin(a) * 1.7)); // néhol szinte kinyílik a völgy
+    const ridge = 1 - Math.min(1, Math.abs(fbm(nD, x * 0.0042, z * 0.0042, 3)) * 1.9);
+    h += m * gap * (30 + 58 * ridge * ridge + 9 * nE(x * 0.02, z * 0.02));
+    return h * (1 - smoothstep(985, 1100, r) * 0.9);
+  }
+  buildOuter() {
+    const NP = 224, U = [0, 0.012, 0.03, 0.055, 0.085, 0.12, 0.16, 0.205, 0.255, 0.31, 0.37, 0.43, 0.49, 0.55, 0.61, 0.67, 0.73, 0.79, 0.85, 0.92, 1], NR = U.length, B0 = 392, R1 = 1110;
+    const pos = new Float32Array(NP * NR * 3), col = new Float32Array(NP * NR * 3), c = new THREE.Color(), r = mulberry32(77);
+    for (let i = 0; i < NP; i++) {
+      // a pálya négyzetes széléről indul, és kifelé körré kerekedik
+      const t = i / NP * 4, side = Math.floor(t), f = (t - side) * 2 - 1, [ux, uz] = side === 0 ? [f, -1] : side === 1 ? [1, f] : side === 2 ? [-f, 1] : [-1, -f], l = Math.hypot(ux, uz);
+      for (let k = 0; k < NR; k++) {
+        const jit = k > 2 && k < NR - 1 ? (r() - 0.5) * 0.016 : 0, u = U[k] + jit, x = lerp(ux * B0, ux / l * R1, u), z = lerp(uz * B0, uz / l * R1, u), h = this.outerHeight(x, z) - (k === 0 ? 1.2 : k === 1 ? 0.12 : 0), o = (i * NR + k) * 3;
+        pos[o] = x; pos[o + 1] = h; pos[o + 2] = z;
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const idx = []; for (let i = 0; i < NP; i++) for (let k = 0; k < NR - 1; k++) { const A = i * NR + k, B = ((i + 1) % NP) * NR + k; if ((i + k) % 2) idx.push(A, B, A + 1, A + 1, B, B + 1); else idx.push(A, B, B + 1, A, B + 1, A + 1); }
+    g.setIndex(idx); g.computeVertexNormals();
+    const N = g.attributes.normal;
+    for (let i = 0; i < NP * NR; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], rr = Math.hypot(x, z), n1 = nB(x * 0.035, z * 0.035) * 0.5 + 0.5, wood = this.outerWood(x, z), steep = 1 - N.getY(i);
+      c.copy(COL.grassA).lerp(COL.grassB, n1).lerp(COL.dry, smoothstep(0.62, 0.9, nC(x * 0.008 + 10, z * 0.008) * 0.5 + 0.5) * 0.55).lerp(COL.forest, wood * 0.6);
+      const hi = smoothstep(620, 900, rr); c.lerp(COL.forest, hi * (1 - smoothstep(38, 58, y)) * 0.8);
+      c.lerp(n1 > 0.5 ? COL.rock : COL.rock2, Math.max(smoothstep(42, 62, y + n1 * 10), smoothstep(0.12, 0.3, steep) * hi * 0.7));
+      c.lerp(COL.snow, smoothstep(66, 80, y + n1 * 10)); c.multiplyScalar(0.93 + r() * 0.14);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.outerMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    // nyolc cikkben, hogy ami nincs a képen, az ne rajzolódjon ki
+    const S = 8, per = NP / S * (NR - 1) * 6, V = new THREE.Vector3();
+    for (let s = 0; s < S; s++) {
+      const sg = new THREE.BufferGeometry(), ix = idx.slice(s * per, (s + 1) * per); for (const n in g.attributes) sg.setAttribute(n, g.attributes[n]); sg.setIndex(ix);
+      const b = new THREE.Box3(); for (const i of ix) b.expandByPoint(V.fromBufferAttribute(g.attributes.position, i)); sg.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
+      this.group.add(new THREE.Mesh(sg, this.outerMat));
+    }
+    this.outer = { pos, idx, NP, NR, per, S };
+  }
+  // mennyire erdős a külső dombvidék (0..1)
+  outerWood(x, z) { return smoothstep(-0.12, 0.35, nD(x * 0.009 + 20, z * 0.009) + 0.25 * nB(x * 0.03, z * 0.03)); }
+  // a külső dombok fái: nagyon egyszerű fenyők és lombgömbök (messziről így is erdőnek látszanak)
+  plantOuter(TA) {
+    const { pos, idx, NR, per, S } = this.outer, r = mulberry32(2025), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    for (let k = 0; k < S; k++) {
+      const con = [], dec = [];
+      for (let t = 0; t < 2600 && con.length + dec.length < 210; t++) {
+        const f = k * per + Math.floor(r() * per / 3) * 3, ring = idx[f] % NR; if (ring < 1 || ring > 11 || r() > 1.25 - ring * 0.07) continue;
+        let a = r(), b = r(); if (a + b > 1) { a = 1 - a; b = 1 - b; }
+        const A = idx[f] * 3, B = idx[f + 1] * 3, C = idx[f + 2] * 3, at = (o) => pos[A + o] + (pos[B + o] - pos[A + o]) * a + (pos[C + o] - pos[A + o]) * b, x = at(0), y = at(1), z = at(2);
+        if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 2 || y > 40 || r() > 0.08 + this.outerWood(x, z) * 0.92) continue;
+        const pine = r() < 0.35 + smoothstep(8, 28, y) * 0.5, sc = 0.8 + r() * 0.6, tint = 0.8 + r() * 0.35;
+        p.set(x, y - 0.3, z); q.setFromAxisAngle(up, r() * 6.28); s.set(sc, sc * (0.9 + r() * 0.25), sc); m.compose(p, q, s); (pine ? con : dec).push([m.clone(), c.clone().setRGB(tint, tint * (0.95 + r() * 0.1), tint * 0.92)]);
+      }
+      for (const [list, geo, mat] of [[con, TA.farCon, TA.conMat], [dec, TA.farDec, TA.decMat]]) {
+        if (!list.length) continue; const im = new THREE.InstancedMesh(geo, mat, list.length);
+        list.forEach(([M, C], i) => { im.setMatrixAt(i, M); im.setColorAt(i, C); }); im.computeBoundingSphere(); this.group.add(im);
+      }
+    }
   }
 
   // országút: aszfaltszalag szaggatott felezővonallal
@@ -551,7 +619,7 @@ export class World {
           float dc = distance(vW.xz, uLake.xy); float deep = smoothstep(uLake.z*0.95, uLake.z*0.3, dc);
           // tükröződés: az ég valódi színe abból az irányból, alul a hegyek sötétebb sávja
           vec3 r = reflect(-v, n); r.y = abs(r.y);
-          vec3 refl = mix(uFar, skyAt(r) * uGain + uNHor, smoothstep(0.1, 0.24, r.y));
+          vec3 refl = mix(uFar, skyAt(r) * uGain + uNHor, smoothstep(0.0, 0.16, r.y));
           float sp = pow(max(dot(r, uSun), 0.0), 220.0);
           vec3 body = mix(uShallow, uDeep, deep) * uLight;
           float aB = 0.26 + deep*0.24; // a víz átlátszó: felülről belátni, lapos szögből tükröz
@@ -645,7 +713,7 @@ export class World {
     const chunks = [];
     for (let i = 0; i < NC * NC; i++) { const o = {}; for (const k in TYPES) o[k] = []; chunks.push(o); }
     const chunkOf = (x, z) => clamp(Math.floor((z + HALF) / CH), 0, NC - 1) * NC + clamp(Math.floor((x + HALF) / CH), 0, NC - 1);
-    const rnd = mulberry32(99);
+    let rnd = mulberry32(99), ghost = false;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const blocked = (x, z, r) => this.roadDist(x, z) < RW + 3 + r || Math.abs(this.fenceDist(x, z)) < 4 + r ||
       this.railDist(x, z) < 6 + r || inRect(x, z, STN_FLAT, 4 + r) ||
@@ -663,6 +731,7 @@ export class World {
       // kb. minden második fa helyett bokor: azon a járművek átmennek
       if (type !== 'bush' && rnd() < 0.5) { type = 'bush'; sc = 0.75 + (sc - 0.6) * 0.5; }
       { const k = Math.floor(x / TG) * 4096 + Math.floor(z / TG); let a = tg.get(k); if (!a) tg.set(k, a = []); a.push({ x, z, sp: type === 'con' ? 4.6 : type === 'birch' ? 3.4 : type === 'bush' ? 2.6 : 4.0 }); }
+      if (ghost) { for (let i = 0; i < 5; i++) rnd(); return; }
       const h = y ?? this.heightAt(x, z);
       p.set(x, h - 0.15, z); q.setFromAxisAngle(up, rnd() * Math.PI * 2); s.set(sc * (0.9 + rnd() * 0.2), sc, sc * (0.9 + rnd() * 0.2));
       m.compose(p, q, s);
@@ -672,6 +741,7 @@ export class World {
       this.treeSpots.push({ x, z, type });
     };
     const addRock = (x, z, sc) => {
+      if (ghost) { for (let i = 0; i < 6; i++) rnd(); return; }
       const h = this.heightAt(x, z);
       p.set(x, h - sc * 0.15, z); q.setFromEuler(new THREE.Euler(rnd() * 0.3, rnd() * 6.28, rnd() * 0.3)); s.set(sc * (0.8 + rnd() * 0.5), sc, sc * (0.8 + rnd() * 0.5));
       m.compose(p, q, s);
@@ -679,24 +749,35 @@ export class World {
       // a kisebb sziklákon a járművek átgurulnak (csak dudor), a nagyok megállítják
       if (sc > 0.8) { const c = this.addCircle(x, z, sc * 0.85, sc * 0.55); if (sc <= 1.45) { c.soft = true; c.bump = sc * 0.42; } }
     };
-    const step = 7;
-    for (let gz = -HALF; gz < HALF; gz += step) for (let gx = -HALF; gx < HALF; gx += step) {
-      const x = gx + rnd() * step, z = gz + rnd() * step;
+    const step = 7, BAND = 338;
+    const plantCell = (gx, gz, rim) => {
+      const x = gx + rnd() * step, z = gz + rnd() * step, band = Math.max(Math.abs(x), Math.abs(z)) > BAND; if (rim && !band) return; ghost = !rim && band;
       const f = this.forestAt(x, z), h = this.heightAt(x, z), sl = this.slopeAt(x, z);
-      let pr = f * 0.5 + 0.01;
+      let pr = f * 0.5 + 0.01; if (rim) pr = Math.max(pr, 0.03 + 0.3 * this.outerWood(x, z) * smoothstep(EDGE - 6, EDGE + 16, Math.max(Math.abs(x), Math.abs(z)))); // a pálya szélén túl ligetes erdő kezdődik
       if (h > 30) pr *= 0.4; if (h > 40) pr = 0;
       if (sl > 0.6) pr *= 0.2;
       if (rnd() < pr && !blocked(x, z, 1)) {
-        if (h < WATER + 0.6) continue;
+        if (h < WATER + 0.6) return;
         const type = rnd() < 0.18 ? 'birch' : rnd() < 0.3 + smoothstep(4, 18, h) * 0.55 ? 'con' : 'dec';
-        if (crowded(x, z, type === 'con' ? 4.6 : type === 'birch' ? 3.4 : 4.0)) continue;
+        if (crowded(x, z, type === 'con' ? 4.6 : type === 'birch' ? 3.4 : 4.0)) return;
         addTree(x, z, type, 0.8 + rnd() * 0.65);
       } else {
         const rk = 1 - smoothstep(REG.rocks.r * 0.3, REG.rocks.r, dist(x, z, REG.rocks));
         const prr = 0.008 + smoothstep(0.35, 0.8, sl) * 0.1 + smoothstep(20, 35, h) * 0.05 + rk * 0.22;
         if (rnd() < prr && !blocked(x, z, 1.5) && h > WATER + 0.2) addRock(x, z, (0.35 + rnd() * 1.0) * (h > 20 || rk > 0.5 ? 1.7 : 1));
       }
-    }
+    };
+    // a völgy belsejének fái ugyanott maradnak, ahol a magas hegyperem idején voltak (a véletlensor a régi peremmel fut végig, a szélső sáv fái nélkül)
+    { const H = this.H, O = this.H = H.slice(); this._oldRim = true;
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = -HALF + i * CELL, z = -HALF + j * CELL; if (Math.max(Math.abs(x), Math.abs(z)) > HILL0) O[j * G + i] = this.rawHeight(x, z); }
+      this._oldRim = false;
+      for (let gz = -HALF; gz < HALF; gz += step) for (let gx = -HALF; gx < HALF; gx += step) plantCell(gx, gz, false);
+      this.H = H; ghost = false; }
+    // a szélső sáv új fái, saját véletlensorral
+    { const keep = rnd; rnd = mulberry32(431); for (const a of tg.values()) for (let i = a.length - 1; i >= 0; i--) if (Math.max(Math.abs(a[i].x), Math.abs(a[i].z)) > BAND) a.splice(i, 1);
+      for (let gz = -HALF; gz < HALF; gz += step) for (let gx = -HALF; gx < HALF; gx += step) if (Math.max(Math.abs(gx + 3.5), Math.abs(gz + 3.5)) > BAND - 8) plantCell(gx, gz, true);
+      rnd = keep; }
+    this.plantOuter(TA);
     // néhány fa az otthon körül
     const free = (x, z) => this.railDist(x, z) > 7 && !inRect(x, z, STN_FLAT, 3);
     for (const [x, z] of [[-96, 40], [-92, 78], [-30, 36], [-26, 96], [-100, 96], [-60, 104], [-28, 60], [-84, 22]]) if (free(x, z)) addTree(x, z, rnd() < 0.3 ? 'con' : 'dec', 0.9 + rnd() * 0.4);
@@ -835,7 +916,7 @@ export class World {
       if (this.onRamp(x, z)) { r = 0.85; g = 0.45; b = 0.2; }
       if (x > STATION.x0 && x < STATION.x1 && z > STATION.pz0 && z < STATION.pz1) { r = 0.78; g = 0.77; b = 0.74; }
       { const rd = this.railDist(x, z); if (rd < 2.2) { r = 0.3; g = 0.24; b = 0.2; } }
-      const shade = clamp(1 + (this.heightAt(x - 2, z - 2) - h) * 0.12, 0.65, 1.35);
+      const shade = clamp(1 + (this.heightAt(x - 2, z - 2) - h) * 0.12, 0.65, 1.35) * (Math.max(Math.abs(x), Math.abs(z)) > EDGE ? 0.55 : 1); // a pálya szélén túl sötétebb
       const k = (j * size + i) * 4;
       img.data[k] = Math.pow(clamp(r * shade, 0, 1), 1 / 2.2) * 255; img.data[k + 1] = Math.pow(clamp(g * shade, 0, 1), 1 / 2.2) * 255;
       img.data[k + 2] = Math.pow(clamp(b * shade, 0, 1), 1 / 2.2) * 255; img.data[k + 3] = 255;
