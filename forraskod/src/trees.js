@@ -26,26 +26,26 @@ function part(geo, colors, leaf, { vary = 0.09, seed = 1, jit = 0, pick } = {}) 
 function done(parts) { const g = mergeGeometries(parts); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
 
 const DEC = {
-  trunk: [0.19, 0.33, 3.8], br: 1, seed: 44, greens: ['#5a9b3c', '#6aab44', '#78b84c', '#4f8f38'],
+  trunk: [0.19, 0.33, 3.8], br: 1, seed: 44, greens: ['#4a6630', '#567238', '#637d3f', '#40592b'],
   clusters: [[1.8, 0, 4.9, 0], [1.45, 1.15, 4.2, 0.35], [1.4, -1.05, 4.3, -0.45], [1.3, 0.25, 5.9, -0.3], [1.2, -0.4, 3.8, 1.05], [1.15, 0.55, 3.9, -1.05], [1.0, -0.7, 5.5, 0.6]],
 };
 const BIRCH = {
-  trunk: [0.1, 0.19, 5.6], br: 0.6, seed: 46, greens: ['#86c04e', '#97cb58', '#a6d566', '#7ab446'], birch: true,
+  trunk: [0.1, 0.19, 5.6], br: 0.6, seed: 46, greens: ['#6a8440', '#768e47', '#829850', '#5e783a'], birch: true,
   clusters: [[1.2, 0, 6.4, 0], [1.0, 0.7, 5.5, 0.3], [1.0, -0.6, 5.7, -0.4], [0.95, 0.2, 7.3, -0.2], [0.85, -0.3, 4.9, 0.6], [0.8, 0.4, 5.0, -0.7], [0.75, -0.5, 6.8, 0.4]],
 };
 const APPLE = {
-  trunk: [0.16, 0.26, 2.3], br: 0.75, seed: 48, greens: ['#5c9d3e', '#69aa44', '#528f37'], apple: true,
+  trunk: [0.16, 0.26, 2.3], br: 0.75, seed: 48, greens: ['#4c6832', '#587439', '#435d2d'], apple: true,
   clusters: [[1.6, 0, 3.4, 0], [1.3, 1.1, 2.9, 0.3], [1.3, -1.0, 3.0, -0.4], [1.15, 0.3, 4.1, -0.3], [1.1, -0.5, 2.7, 1.0], [1.05, 0.6, 2.8, -1.0]],
 };
 
 function decGeo(P = DEC) {
   const parts = [], r = mulberry32(P.seed);
-  const trunkC = P.birch ? null : '#6e4b32';
+  const trunkC = P.birch ? null : '#5e4a3a';
   const tg = new THREE.CylinderGeometry(P.trunk[0], P.trunk[1], P.trunk[2], 6, P.birch ? 7 : 1, true); tg.translate(0, P.trunk[2] / 2, 0);
-  parts.push(part(tg, trunkC || '#ece8df', 0, P.birch ? { vary: 0.04, pick: (f, h) => new THREE.Color(h < 0.3 ? '#3a332c' : '#ece8df') } : { vary: 0.07 }));
+  parts.push(part(tg, trunkC || '#dad6cc', 0, P.birch ? { vary: 0.04, pick: (f, h) => new THREE.Color(h < 0.3 ? '#3a332c' : '#dad6cc') } : { vary: 0.07 }));
   for (const [rx, rz, y, len] of [[0.75, 0.2, 3.0, 1.9], [-0.7, -0.4, 3.3, 1.7], [0.3, -0.9, 3.6, 1.5], [-0.2, 0.8, 3.9, 1.4]]) {
     const b = new THREE.CylinderGeometry(0.06 * P.br, 0.12 * P.br, len * P.br, 4, 1, true); b.translate(0, len * P.br / 2, 0); b.rotateZ(rx); b.rotateX(rz); b.translate(0, y * P.trunk[2] / 3.8, 0);
-    parts.push(part(b, P.birch ? '#d9d4ca' : '#6e4b32', 0));
+    parts.push(part(b, P.birch ? '#c9c4b9' : '#5e4a3a', 0));
   }
   P.clusters.forEach(([R, cx, cy, cz], i) => {
     const g = new THREE.IcosahedronGeometry(R * 1.02, 0); g.scale(1, 0.86, 1); g.rotateY(r() * 6); g.rotateX((r() - 0.5) * 0.6); g.translate(cx, cy, cz);
@@ -61,7 +61,7 @@ function decGeo(P = DEC) {
 
 // bokor: néhány lapos lombgömb a földön (a járművek átmennek rajta)
 function bushGeo() {
-  const parts = [], r = mulberry32(91), greens = ['#4f8f38', '#5a9b3c', '#3f7f33', '#66a845'];
+  const parts = [], r = mulberry32(91), greens = ['#42592c', '#4c6432', '#384e27', '#566d38'];
   const cl = [[0.95, 0, 0.72, 0], [0.75, 0.75, 0.58, 0.3], [0.75, -0.7, 0.6, -0.25], [0.7, 0.2, 0.55, -0.8], [0.65, -0.3, 0.52, 0.8], [0.6, 0.1, 1.15, 0.1]];
   cl.forEach(([R, cx, cy, cz], i) => {
     const g = new THREE.IcosahedronGeometry(R, 0); g.scale(1, 0.8, 1); g.rotateY(r() * 6); g.translate(cx, cy, cz);
@@ -73,9 +73,9 @@ function bushGeo() {
 function conGeo() {
   const parts = [], r = mulberry32(77);
   // az alsó ágak lovasmagasság fölött kezdődnek, hogy át lehessen lovagolni a fák között
-  const t = new THREE.CylinderGeometry(0.11, 0.3, 10.4, 6, 1, true); t.translate(0, 5.2, 0); parts.push(part(t, '#5f4330', 0));
+  const t = new THREE.CylinderGeometry(0.11, 0.3, 10.4, 6, 1, true); t.translate(0, 5.2, 0); parts.push(part(t, '#54402f', 0));
   const tiers = [[2.8, 2.75, 3.3], [4.55, 2.3, 3.0], [6.25, 1.8, 2.75], [7.85, 1.25, 2.6]];
-  const greens = ['#2f7a4e', '#37865a', '#2a6d47', '#3b8f5d'];
+  const greens = ['#2f4a34', '#36533a', '#29422f', '#3d5a40'];
   tiers.forEach(([y0, rad, h], i) => {
     const c = new THREE.ConeGeometry(rad, h, 7, 1, false); c.translate(0, y0 + h / 2, 0); c.rotateY(r() * 3);
     parts.push(part(c, greens[i], 1, { vary: 0.1, seed: 77 + i * 13, jit: 0.16 }));

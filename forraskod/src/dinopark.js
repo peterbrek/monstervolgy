@@ -20,14 +20,14 @@ function palmGeo() {
     const r0 = 0.3 - i * 0.02, r1 = r0 - 0.02;
     const g = new THREE.CylinderGeometry(r1, r0, L * 1.04, 7); g.translate(0, L / 2, 0);
     g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())));
-    g.translate(prev.x, prev.y, prev.z); parts.push(tint(g, i % 2 ? '#8a6a45' : '#76583a')); prev = p;
+    g.translate(prev.x, prev.y, prev.z); parts.push(tint(g, i % 2 ? '#7f6a50' : '#6b5842')); prev = p;
   }
   const top = prev;
   for (let k = 0; k < 8; k++) {
     const a = k / 8 * Math.PI * 2 + 0.2, pos = [], len = 4.2, w = 0.75, n = 5, ca = Math.cos(a), sa = Math.sin(a);
     const pt = (u, side) => { const r = u * len, y = 0.5 * Math.sin(u * 2.2) * len * 0.35 - u * u * 1.9, ww = w * Math.sin(Math.PI * Math.min(1, u * 1.15)) * side; return [top.x + ca * r - sa * ww, top.y + y, top.z + sa * r + ca * ww]; };
     for (let i = 0; i < n; i++) { const u0 = i / n, u1 = (i + 1) / n, a0 = pt(u0, 0), a1 = pt(u1, 0); for (const sd of [-1, 1]) { const b0 = pt(u0, sd), b1 = pt(u1, sd); pos.push(...a0, ...b0, ...a1, ...a1, ...b0, ...b1); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); parts.push(tint(g, k % 2 ? '#3f8a2e' : '#57a33a'));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); parts.push(tint(g, k % 2 ? '#41622c' : '#547538'));
   }
   for (let k = 0; k < 3; k++) { const a = k * 2.1, g = new THREE.IcosahedronGeometry(0.22, 0); g.translate(top.x + Math.cos(a) * 0.3, top.y - 0.35, top.z + Math.sin(a) * 0.3); parts.push(tint(g, '#6a4a28')); }
   return mergeGeometries(parts);
@@ -40,7 +40,7 @@ function fernGeo() {
     const a = k / 9 * Math.PI * 2, pos = [], len = 1.7 + (k % 3) * 0.25, w = 0.32, n = 4, ca = Math.cos(a), sa = Math.sin(a);
     const pt = (u, side) => { const r = u * len, y = 0.45 + Math.sin(u * 2.6) * 0.75 - u * u * 0.6, ww = w * Math.sin(Math.PI * Math.min(1, u * 1.1)) * side; return [ca * r - sa * ww, y, sa * r + ca * ww]; };
     for (let i = 0; i < n; i++) { const u0 = i / n, u1 = (i + 1) / n, a0 = pt(u0, 0), a1 = pt(u1, 0); for (const sd of [-1, 1]) { const b0 = pt(u0, sd), b1 = pt(u1, sd); pos.push(...a0, ...b0, ...a1, ...a1, ...b0, ...b1); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); parts.push(tint(g, k % 2 ? '#3f7f2c' : '#5a9a38'));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); parts.push(tint(g, k % 2 ? '#3d5b2a' : '#516f35'));
   }
   return mergeGeometries(parts);
 }

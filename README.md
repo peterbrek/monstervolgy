@@ -1,6 +1,6 @@
 # Monstervölgy
 
-3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly, festett hatású (a Firewatch hangulatát idéző) stílusban. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban a rendőr-, a tűzoltó- és a mentőautót, a vasútállomáson a zöld szuperexpresszt, a ház melletti leszállóról pedig a helikoptert is vezetheti. Nyugaton egy kerítéssel körbevett Dínóparkban békés dinoszauruszok élnek, amelyek között autóval is át lehet hajtani. Napszak és évszak is váltható.
+3D monster truck játék iPhone-ra (és iPadre), a Vágtavölgy mintájára, low-poly formákkal és valósághű fényekkel, színekkel. A ló helyett egy óriáskerekű monster truck van, a lovas helyett egy autóversenyző, aki bármikor kiszállhat, gyalog sétálhat, bemehet a házába, a ház mellett parkoló markolót, a kisvárosban a rendőr-, a tűzoltó- és a mentőautót, a vasútállomáson a zöld szuperexpresszt, a ház melletti leszállóról pedig a helikoptert is vezetheti. Nyugaton egy kerítéssel körbevett Dínóparkban békés dinoszauruszok élnek, amelyek között autóval is át lehet hajtani. Napszak és évszak is váltható.
 
 Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telepítésre. A kezdőképernyőre téve az első betöltés után internet nélkül is működik.
 
@@ -28,7 +28,7 @@ Az app egyetlen statikus weboldal. Nincs szükség szerverre, fiókra vagy telep
 - **Kék bálna a tóban:** méretarányos, 25 méteres kék bálna úszik körbe a tó mély részén. Időnként felbukkan, a háta kilátszik a vízből, és kb. 9 méter magasra fúj (hallani is); utána orral lebukik, a farokúszója kiemelkedik, és lemerül. Kb. minden második-harmadik alkalommal kiugrik a vízből, a levegőben oldalra fordul, és nagy csobbanással esik vissza. Ha a versenyző a tóhoz ér, a bálna hamar felbukkan. Télen, amikor a tó befagy, a jég alatt marad. A térképen 🐋 jelöli.
 - **Táj:** lankás dombok, amelyekre minden jármű könnyen felmegy; erdők, fák és bokrok (a bokrokon a járművek átmennek), tó stranddal és vízimentő-toronnyal (a víz átlátszó: felülről belátni, látszik a mélyülő meder, a hínár, a halak és a bálna; lapos szögből tükröz), sziklás vidék, nagy domb kilátóval a tetején.
 - **A pálya széle:** körben havas hegyek, a várostól és a vasúttól is jó messze. A hegyekre nem lehet felmenni: a jármű és a versenyző a hegy lábánál megáll, és kiírja: „Ez a pálya széle!”, mellette behajtani tilos táblával.
-- **Képi stílus:** festett hatású, a Firewatch című játék hangulatát idéző látvány. A távolabbi tájat színes pára tölti ki, ezért a dombok és a hegyek rétegesen, egyre halványabban rajzolódnak ki egymás mögött; az ég sima színátmenet nagy, ragyogó nappal; a napfény meleg, az árnyékok hűvös, lilás-kékes tónusúak, a nyári rét arany-olajzöld. A színek napszakonként változnak: reggel rózsaszínes-barackos, nappal kékeszöld, este narancsos naplemente, szürkületkor lilás, éjjel mélykék.
+- **Képi stílus:** low-poly formák, valósághű fények és színek. Az ég, a napfény és a távoli pára színét a játék úgy számolja ki, ahogy a valódi levegő szórja a fényt: délben mélykék az ég és fehér a napfény, reggel és este alacsonyan jár a nap, aranyló a fény, hosszúak az árnyékok és meleg színű az ég alja, alkonyatkor kékül az ég, éjjel sötét, csillagos, holdfényes. A távoli hegyek a levegőtől kékesen halványodnak. A fű, a fák, a föld, a homok, a sziklák, a tetők és a falak színe a valódiakhoz igazodik; a tó az eget tükrözi, és megcsillan rajta a nap, az autók fényezésén az égbolt látszik.
 - **Napszakok:** reggel, nappal, este, éjszaka (csillagok, hold, világító ablakok és utcai lámpák, fényszóró, éjjel kék fény a szirénáknál), vagy folyamatosan telő idő (1 perc = 1 óra). A játék alapból **esti naplementével** indul. A Reggel és az Este gomb minden évszakban akkorra állítja az órát, amikor a nap a naplementés magasságban jár (télen korábban esteledik), évszakváltáskor pedig megmarad a választott napszak.
 - **Évszakok:** tavasz, nyár, ősz (hulló levelek), tél (hó a tájon, a tetőkön és a járdán, havazás, befagyott tó). Alapból a **naptár szerinti** évszak van (december–február tél, március–május tavasz, június–augusztus nyár, szeptember–november ősz), és hónapváltáskor magától átvált. A menüben másik évszak is választható; a 📅 jelű állás visszaállít a naptár szerintire.
 - **Karácsony (télen):** a völgyben **24 ajándék** van elrejtve (a térképen piros négyzetek, egy magasan a tó fölött lebeg, azt helikopterrel lehet elkapni). Felvételkor csengettyűs szán-hang szól, a kijelzőn 🎁 számláló mutatja, hány van meg, a megtalált ajándékok pedig otthon a karácsonyfa alá kerülnek. Minden télen újra elbújnak. A ház nappalijában feldíszített, pislákoló izzós karácsonyfa áll ajándékokkal, a kandalló párkányán fenyőág-füzér, gyertyák és három mikulászokni lóg; a ház elején színes fényfüzér, az ajtó fölött koszorú. Kerékfalva főterén, a városháza előtt nagy, kivilágított fenyőfa áll csillaggal és ajándékokkal.
@@ -77,7 +77,7 @@ Hang csak akkor szól, ha a telefon nincs némítva.
 
 ## Grafika és sebesség
 
-A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefonon a *Normál* az alapértelmezett. Mindhárom módban ugyanaz a festett látvány van (rétegzett színes pára, ragyogó fények, fák árnyéka), a különbség a kép élességében, az élsimításban, az árnyékok finomságában és a fű sűrűségében van.
+A menüben a **Grafika** háromállású: *Gyors*, *Normál* és *Szép*. Telefonon a *Normál* az alapértelmezett. Mindhárom módban ugyanazok a valósághű fények és színek vannak (ég, pára, ragyogó lámpák, fák árnyéka), a különbség a kép élességében, az élsimításban, az árnyékok finomságában és a fű sűrűségében van.
 
 A játék folyamatosan méri a képsebességet, és magától igazítja a 3D-s kép élességét: ha a telefon bírja, élesebb lesz, ha akadozna, finoman csökkenti (a gombok és feliratok mindig élesek maradnak). Ha a csökkentés nem segít, mert például az iPhone alacsony fogyasztású módja 30 képkockára korlátoz, visszaállítja a szép képet. Csak akkor vált alacsonyabb Grafika-fokozatra, ha a legkisebb felbontás is kevés.
 
@@ -86,6 +86,7 @@ Amitől gyors:
 - A sok apró alkatrészből álló modellek (versenyző, járművek, vonat, ház) néhány rajzhívással készülnek.
 - Az árnyék a grafikus chip beépített mélység-összehasonlítását használja, a fák egyszerűsített árnyékvetőt kapnak; a kikapcsolt lámpák nem számolnak.
 - Az utófeldolgozás (ragyogás, pára, színek) egyetlen záró menetben történik.
+- Az ég színeit egy kis képbe számolja ki, és csak akkor számolja újra, ha a nap elmozdult.
 - A fű csempénként, előre kiszámolva készül, így haladás közben nincs megtorpanás.
 
 ## Mentés
@@ -132,8 +133,9 @@ A `forraskod` mappában a forráskód van modulokra bontva (`src/`). Az `index.h
 | `train.js` | A zöld szuperexpressz modellje és mozgása a sínen (fékezés akadály előtt, megálló) |
 | `xmas.js` | Karácsony télen: a völgyben elrejtett ajándékok (gyűjtés, lebegés) és a főtéri nagy, kivilágított fenyőfa |
 | `knock.js` | Feldönthető tárgyak (lámpák, padok, gumifalak, bálák, ernyők, postaláda): elrepülnek, később visszaállnak |
-| `env.js` | Napszak és évszak: a festett stílus napszak szerinti palettái (ég, pára, fények, tó), nap, hold, csillagok, hó, falevél |
-| `post.js` | Utófeldolgozás egyetlen záró menetben: rétegzett színes légköri pára a mélység és a magasság szerint, meleg fény / hűvös árnyék színezés, víz alatti nézet (kékeszöld pára, fényminta a fenéken), ragyogás, színkorrekció; a grafikai fokozatok felbontása |
+| `env.js` | Napszak és évszak: a napfény, az égi fény és a pára ereje a nap magassága szerint, nap, hold, csillagok, tükröződő égbolt, hó, falevél |
+| `atmos.js` | Valósághű légkör: a fény szóródása a levegőben és a párán; ebből jön az ég, a napfény, a távoli pára és a tó tükröződésének színe |
+| `post.js` | Utófeldolgozás egyetlen záró menetben: a távolsággal kékesen halványító levegő (az ég színével), víz alatti nézet (kékeszöld pára, fényminta a fenéken), ragyogás; a grafikai fokozatok felbontása |
 | `gpu.js` | A 3D-motor shadereinek gyorsítása: árnyék hardveres mélység-összehasonlítással, kikapcsolt lámpák kihagyása; csak árnyékot vető hálók |
 | `batch.js` | Kevesebb rajzhívás: sok alkatrészes modellek egyben, nagy hálók darabolása területenként |
 | `house.js` | A ház kívül-belül, bútorok, kandalló lobogó tűzzel; télen karácsonyfa ajándékokkal, mikulászoknik, fényfüzér, koszorú |

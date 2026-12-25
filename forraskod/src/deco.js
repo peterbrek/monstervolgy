@@ -87,7 +87,7 @@ export function bunting(parent, pts, { sag = 0.45, step = 0.55, size = 0.34, see
 
 // Futórózsa a falon: zöld lombcsomók, rajta rózsaszín és piros virágok
 export function climbingRose(parent, x, y0, z, { h = 2.2, nx = 0, nz = 1, seed = 5 } = {}) {
-  const r = mulberry32(seed), leafM = L('#4f9a3f'), fl = [L('#f27aaa'), L('#e8453c')];
+  const r = mulberry32(seed), leafM = L('#4a6b35'), fl = [L('#f27aaa'), L('#e8453c')];
   for (let k = 0; k < 6; k++) {
     const yy = y0 + 0.2 + (k / 5) * h, side = (r() - 0.5) * 0.5;
     const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22 + r() * 0.12, 0), leafM);
@@ -103,7 +103,7 @@ export function climbingRose(parent, x, y0, z, { h = 2.2, nx = 0, nz = 1, seed =
 export function flowerPot(parent, x, y, z, s = 1, seed = 7) {
   const r = mulberry32(seed);
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.15 * s, 0.32 * s, 7), L('#c8693f')); pot.position.set(x, y + 0.16 * s, z); pot.castShadow = true; parent.add(pot);
-  const g = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24 * s, 0), L('#4f9a3f')); g.position.set(x, y + 0.42 * s, z); g.scale.y = 0.8; parent.add(g);
+  const g = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24 * s, 0), L('#4a6b35')); g.position.set(x, y + 0.42 * s, z); g.scale.y = 0.8; parent.add(g);
   const cs = [L('#f2c33a'), L('#f27aaa'), L('#ffffff'), L('#e8453c')];
   for (let k = 0; k < 5; k++) { const f = new THREE.Mesh(new THREE.OctahedronGeometry(0.07 * s, 0), cs[Math.floor(r() * 4)]); const a = k / 5 * 6.28; f.position.set(x + Math.cos(a) * 0.17 * s, y + (0.5 + r() * 0.1) * s, z + Math.sin(a) * 0.17 * s); parent.add(f); }
 }

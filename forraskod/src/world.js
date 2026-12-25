@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { makeNoise2D, fbm, mulberry32, hash2, clamp, lerp, smoothstep } from './noise.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeTreeAssets } from './trees.js';
+import { SKY_GLSL } from './atmos.js';
 
 // A völgy: dombok, erdők, tó, kisváros, országút, tereppálya, ugratópark.
 export const SIZE = 800, HALF = 400, SEG = 320, CELL = SIZE / SEG, G = SEG + 1;
@@ -68,11 +69,12 @@ const ROAD_B = [[160, -20], [161, 12], [168, 52], [176, 84]];
 const PARK_LOOP = [[-136, 66], [-170, 96], [-224, 104], [-274, 82], [-302, 30], [-304, -42], [-298, -112], [-278, -178], [-238, -226], [-186, -238], [-146, -214], [-130, -156], [-146, -98], [-166, -40], [-152, 18]];
 const PARK_SPUR = [[-52, 77], [-72, 75], [-96, 70], [-112, 68], [-130, 66]];
 
+// valósághű talaj- és növényszínek (fényképek alapján: a fű tompa olajzöld, a föld és a homok szürkésbarna)
 const COL = {
-  grassA: new THREE.Color('#6fa846'), grassB: new THREE.Color('#9cc658'), dry: new THREE.Color('#c2b968'),
-  forest: new THREE.Color('#4f8c3c'), dirt: new THREE.Color('#b78a57'), dirt2: new THREE.Color('#a57a4a'), dirtL: new THREE.Color('#cfa877'),
-  sand: new THREE.Color('#e6d3a0'), jungle: new THREE.Color('#4f9a3a'), mud: new THREE.Color('#7f6a48'), lakeDeep: new THREE.Color('#2a6a78'), rock: new THREE.Color('#8f8a82'),
-  rock2: new THREE.Color('#aaa59b'), snow: new THREE.Color('#f2f4f7'), gravel: new THREE.Color('#a9a294'), town: new THREE.Color('#8d9a7c'), yard: new THREE.Color('#a8a08e'),
+  grassA: new THREE.Color('#56692f'), grassB: new THREE.Color('#74803c'), dry: new THREE.Color('#978a57'),
+  forest: new THREE.Color('#47542f'), dirt: new THREE.Color('#8b6f50'), dirt2: new THREE.Color('#7a6146'), dirtL: new THREE.Color('#a68d6a'),
+  sand: new THREE.Color('#c9b48c'), jungle: new THREE.Color('#48632d'), mud: new THREE.Color('#6d5f48'), lakeDeep: new THREE.Color('#2e4a4c'), rock: new THREE.Color('#7a7772'),
+  rock2: new THREE.Color('#948f87'), snow: new THREE.Color('#eceff3'), gravel: new THREE.Color('#8c877e'), town: new THREE.Color('#7a7f6b'), yard: new THREE.Color('#928a7b'),
 };
 
 const nA = makeNoise2D(11), nB = makeNoise2D(23), nC = makeNoise2D(37), nD = makeNoise2D(53), nE = makeNoise2D(71);
@@ -527,44 +529,43 @@ export class World {
   // ---------- víz: tó, pocsolya ----------
   waterMaterial(lake, center = LAKE) {
     const u = {
-      uTime: this.waterUniforms.uTime, uSun: { value: SUN_DIR }, uDeep: { value: new THREE.Color(lake ? '#2f84a8' : '#6b5a3c') },
-      uShallow: { value: new THREE.Color(lake ? '#5cc0c2' : '#8a6e45') }, uSky: { value: new THREE.Color(lake ? '#cfe6f2' : '#a08660') },
-      uLake: { value: new THREE.Vector3(center.x, center.z, center.r) },
+      uTime: this.waterUniforms.uTime, uSun: { value: SUN_DIR }, uSunC: { value: new THREE.Color(3, 3, 3) }, uDeep: { value: new THREE.Color(lake ? '#1b5b6a' : '#5d4f38') },
+      uShallow: { value: new THREE.Color(lake ? '#4f8a86' : '#75624a') }, uFar: { value: new THREE.Color('#56604f') },
+      uLake: { value: new THREE.Vector3(center.x, center.z, center.r) }, tSky: { value: null }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uGain: { value: new THREE.Vector3() }, uNHor: { value: new THREE.Color(0, 0, 0) },
       uIce: { value: 0 }, uLight: this.waterLight || (this.waterLight = { value: new THREE.Color(1, 1, 1) }),
     };
     const mat = new THREE.ShaderMaterial({
-      transparent: true, fog: true, depthWrite: false,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, u]),
+      transparent: true, fog: false, depthWrite: false, uniforms: u,
       vertexShader: `uniform float uTime, uIce; varying vec3 vW;
-        #include <fog_pars_vertex>
         void main(){ vec4 w = modelMatrix*vec4(position,1.0); float t = uTime;
           w.y += (sin(w.x*0.33 + t*1.1) + sin(w.z*0.41 - t*0.9) + 0.6*sin((w.x + w.z)*0.85 + t*1.7)) * 0.05 * (1.0 - uIce);
-          vW = w.xyz; vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;
-        #include <fog_vertex>
-        }`,
-      fragmentShader: `uniform float uTime, uIce; uniform vec3 uSun, uDeep, uShallow, uSky, uLake, uLight; varying vec3 vW;
-        #include <fog_pars_fragment>
+          vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `uniform float uTime, uIce; uniform vec3 uSun, uSunC, uDeep, uShallow, uFar, uLake, uLight, uGain, uNHor; varying vec3 vW;
+        ${SKY_GLSL}
         void main(){
           vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); if (n.y < 0.0) n = -n;
           vec3 v = normalize(cameraPosition - vW);
-          float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+          // apró hullámok: a tükörkép kicsit megremeg
+          n = normalize(n + vec3(sin(vW.x*1.7 + uTime*1.6 + sin(vW.z*1.1)*1.5), 0.0, cos(vW.z*1.9 - uTime*1.4 + sin(vW.x*0.9)*1.5)) * 0.02 * (1.0 - uIce));
+          float c = clamp(dot(n, v), 0.0, 1.0), F = 0.02 + 0.98*pow(1.0 - c, 5.0);
           float dc = distance(vW.xz, uLake.xy); float deep = smoothstep(uLake.z*0.95, uLake.z*0.3, dc);
-          vec3 col = mix(uShallow, uDeep, deep);
-          col = mix(col, uSky, 0.08 + fr*0.45);
-          col *= 0.82 + 0.3*max(dot(n, uSun), 0.0);
-          float sp = pow(max(dot(reflect(-uSun, n), v), 0.0), 40.0);
-          col += vec3(1.0,0.96,0.86)*sp*0.55*(1.0-uIce);
-          float a = clamp(0.3 + deep*0.22 + fr*0.5, 0.0, 0.9); // átlátszó: felülről belátni, lapos szögben tükröz
+          // tükröződés: az ég valódi színe abból az irányból, alul a hegyek sötétebb sávja
+          vec3 r = reflect(-v, n); r.y = abs(r.y);
+          vec3 refl = mix(uFar, skyAt(r) * uGain + uNHor, smoothstep(0.1, 0.24, r.y));
+          float sp = pow(max(dot(r, uSun), 0.0), 220.0);
+          vec3 body = mix(uShallow, uDeep, deep) * uLight;
+          float aB = 0.26 + deep*0.24; // a víz átlátszó: felülről belátni, lapos szögből tükröz
+          float a = F + (1.0 - F)*aB;
+          vec3 col = (refl*F + body*aB*(1.0 - F)) / a;
           if (uIce > 0.0) { float cr = step(0.93, fract(sin(dot(floor(vW.xz*0.45), vec2(12.9898,78.233)))*43758.5453));
-            vec3 ice = mix(vec3(0.74,0.86,0.93), vec3(0.93,0.96,0.99), smoothstep(uLake.z*0.95, uLake.z*0.6, dc)*0.5 + fr*0.4) * (0.94 + 0.08*max(dot(n, uSun), 0.0)) - cr*0.08;
+            vec3 ice = mix(vec3(0.6,0.7,0.76), vec3(0.8,0.84,0.88), smoothstep(uLake.z*0.95, uLake.z*0.6, dc)*0.6) - cr*0.07;
+            ice = mix(ice * uLight, refl, F*0.5);
             col = mix(col, ice, uIce); a = mix(a, 0.97, uIce); }
-          col *= uLight;
-          gl_FragColor = vec4(col, a);
+          col += uSunC * sp * F * 6.0 * (1.0 - uIce*0.6) / a; // napcsillanás
+          gl_FragColor = vec4(col, min(a, 0.97));
           #include <colorspace_fragment>
-          #include <fog_fragment>
         }`,
     });
-    for (const k in u) mat.uniforms[k] = u[k];
     return mat;
   }
   waterDisk(R, cell) {

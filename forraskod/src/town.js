@@ -39,7 +39,7 @@ export class Town {
 
   // ---------- burkolat ----------
   buildGround() {
-    const g = this.group, side = lam('#bdb8ad'), curb = lam('#9c978d'), grass = lam('#79a94e'), plaza = lam('#d8c9a8'), apron = lam('#8f9196');
+    const g = this.group, side = lam('#bdb8ad'), curb = lam('#9c978d'), grass = lam('#5f7436'), plaza = lam('#d8c9a8'), apron = lam('#8f9196');
     this.sideMat = side; this.grassMat = grass; side.userData.keepMat = grass.userData.keepMat = true;
     const asph = this.world.asphaltMat;
     // úttest-darabok a kereszteződések között és a kereszteződések
@@ -218,7 +218,7 @@ export class Town {
       pl.position.set(ex + fx * 0.06, TOP + (o.signY || (o.shop ? 3.45 : 2.95)), ez + fz * 0.06); pl.rotation.y = Math.atan2(fx, fz); g.add(pl);
     }
     // tető
-    const rc = o.roofCol || '#c0573e';
+    const rc = o.roofCol || '#a35a43';
     if (o.roof === 'gable') {
       const alongX = w >= d, L = alongX ? w : d, Wd = alongX ? d : w, rise = Math.min(3.2, Wd * 0.42);
       const tri = new THREE.Shape(); tri.moveTo(-Wd / 2, 0); tri.lineTo(Wd / 2, 0); tri.lineTo(0, rise); tri.closePath();
@@ -255,17 +255,17 @@ export class Town {
     const g = this.group, at = this.atlas, b = (i, j) => this.blocks.find((q) => q.i === i && q.j === j);
     // --- Üzletsor (0,1): a déli utcára néz
     {
-      const q = b(0, 1), shops = [['PÉKSÉG', '#f6d27a', '#c8742a', '🥐'], ['FAGYIZÓ', '#f7b9cf', '#e0507e', '🍦'], ['VIRÁGBOLT', '#bfe3b0', '#3f9a4a', '🌷'], ['ÚJSÁGOS', '#b9d4f2', '#2f6fb8', '📰']];
+      const q = b(0, 1), shops = [['PÉKSÉG', '#e6cf9a', '#c8742a', '🥐'], ['FAGYIZÓ', '#e3c0c4', '#e0507e', '🍦'], ['VIRÁGBOLT', '#c3d0b4', '#3f9a4a', '🌷'], ['ÚJSÁGOS', '#bccbd8', '#2f6fb8', '📰']];
       const w = (q.ix1 - q.ix0) / 4;
-      shops.forEach(([t, col, acc, ic], k) => this.building({ x0: q.ix0 + k * w + 0.3, x1: q.ix0 + (k + 1) * w - 0.3, z0: q.iz1 - 11, z1: q.iz1 - 1.5, floors: 2, wall: col, roof: k % 2 ? 'gable' : 'flat', roofCol: k % 2 ? '#c0573e' : '#9a8f84', front: [0, 1], shop: true, awning: acc, sign: t, signOpt: { bg: '#ffffff', fg: acc, icon: ic, border: acc }, signH: 0.8 }));
-      this.building({ x0: q.ix0 + 1, x1: q.ix0 + 17, z0: q.iz0 + 1.5, z1: q.iz0 + 12, floors: 2, wall: '#f2e6c8', roof: 'gable', roofCol: '#b8503a', front: [0, -1], shutters: '#4e9b8f', chimney: true });
-      this.building({ x0: q.ix1 - 17, x1: q.ix1 - 1, z0: q.iz0 + 1.5, z1: q.iz0 + 12, floors: 2, wall: '#e5d0e8', roof: 'gable', roofCol: '#7a4a8a', front: [0, -1], shutters: '#6a4c93', chimney: true });
+      shops.forEach(([t, col, acc, ic], k) => this.building({ x0: q.ix0 + k * w + 0.3, x1: q.ix0 + (k + 1) * w - 0.3, z0: q.iz1 - 11, z1: q.iz1 - 1.5, floors: 2, wall: col, roof: k % 2 ? 'gable' : 'flat', roofCol: k % 2 ? '#a35a43' : '#9a8f84', front: [0, 1], shop: true, awning: acc, sign: t, signOpt: { bg: '#ffffff', fg: acc, icon: ic, border: acc }, signH: 0.8 }));
+      this.building({ x0: q.ix0 + 1, x1: q.ix0 + 17, z0: q.iz0 + 1.5, z1: q.iz0 + 12, floors: 2, wall: '#f2e6c8', roof: 'gable', roofCol: '#98503c', front: [0, -1], shutters: '#4e9b8f', chimney: true });
+      this.building({ x0: q.ix1 - 17, x1: q.ix1 - 1, z0: q.iz0 + 1.5, z1: q.iz0 + 12, floors: 2, wall: '#d9cfd6', roof: 'gable', roofCol: '#5f4a55', front: [0, -1], shutters: '#6a4c93', chimney: true });
       this.tree(q.ix0 + 22, q.iz0 + 8, 0.75); this.tree(q.ix0 + 22, q.iz0 + 18, 0.7, 'birch');
     }
     // --- Fő tér (1,1): városháza, szökőkút
     {
       const q = b(1, 1), cx = (q.x0 + q.x1) / 2;
-      const th = this.building({ x0: cx - 15, x1: cx + 15, z0: q.iz0 + 1, z1: q.iz0 + 14, floors: 2, wall: '#f3e3b6', trim: '#fffaf0', roof: 'gable', roofCol: '#a5503a', front: [0, 1], sign: 'VÁROSHÁZA', signOpt: { bg: '#fff8e8', fg: '#7a3a2a', border: '#c9a24a', font: '900 40px Georgia, serif' }, signY: 3.3, doorW: 2.2, slim: true, shutters: '#8a5a3a' });
+      const th = this.building({ x0: cx - 15, x1: cx + 15, z0: q.iz0 + 1, z1: q.iz0 + 14, floors: 2, wall: '#f3e3b6', trim: '#fffaf0', roof: 'gable', roofCol: '#8f4c39', front: [0, 1], sign: 'VÁROSHÁZA', signOpt: { bg: '#fff8e8', fg: '#7a3a2a', border: '#c9a24a', font: '900 40px Georgia, serif' }, signY: 3.3, doorW: 2.2, slim: true, shutters: '#8a5a3a' });
       // óratorony
       B(g, 4, 6, 4, lam('#f3e3b6'), cx, TOP + th.H + 3, th.cz); B(g, 4.6, 0.3, 4.6, lam('#fffaf0'), cx, TOP + th.H + 6.1, th.cz);
       const sp = new THREE.Mesh(new THREE.ConeGeometry(3.1, 4.2, 4), lam('#4f7a6a')); sp.position.set(cx, TOP + th.H + 8.3, th.cz); sp.rotation.y = Math.PI / 4; sp.castShadow = true; g.add(sp);
@@ -277,7 +277,7 @@ export class Town {
       // szökőkút
       const fz = (q.iz0 + 14 + q.iz1) / 2 + 2, stone = lam('#c9c2b4');
       C(g, 5, 5.2, 0.7, 14, stone, cx, TOP + 0.35, fz);
-      const wm = new THREE.MeshLambertMaterial({ color: '#7cc8e0', emissive: '#3a8aa8', emissiveIntensity: 0.25 }); this.fountainWater = wm;
+      const wm = new THREE.MeshLambertMaterial({ color: '#6f9ba6', emissive: '#2a5560', emissiveIntensity: 0.12 }); this.fountainWater = wm;
       const wt = C(g, 4.5, 4.5, 0.1, 14, wm, cx, TOP + 0.62, fz); wt.castShadow = false;
       C(g, 0.6, 0.9, 1.8, 8, stone, cx, TOP + 1.3, fz); C(g, 1.6, 1.4, 0.3, 10, stone, cx, TOP + 2.2, fz);
       this.fountain = { x: cx, y: TOP + 2.4, z: fz };
@@ -297,11 +297,11 @@ export class Town {
     // --- Tűzoltóság (3,1)
     {
       const q = b(3, 1), cx = 250;
-      const o = this.building({ x0: cx - 16, x1: cx + 16, z0: q.iz0 + 1, z1: q.iz0 + 23, floors: 2, wall: '#b8473a', trim: '#f2ece2', base: '#5a3a32', roof: 'flat', roofCol: '#6b5a54', front: [0, 1], sign: 'TŰZOLTÓSÁG', signOpt: { bg: '#ffffff', fg: '#c0281e', border: '#c0281e' }, signH: 1.0, signY: 6.0, garageDoors: true, mapCol: '#d0574a' });
+      const o = this.building({ x0: cx - 16, x1: cx + 16, z0: q.iz0 + 1, z1: q.iz0 + 23, floors: 2, wall: '#96493b', trim: '#f2ece2', base: '#5a3a32', roof: 'flat', roofCol: '#6b5a54', front: [0, 1], sign: 'TŰZOLTÓSÁG', signOpt: { bg: '#ffffff', fg: '#c0281e', border: '#c0281e' }, signH: 1.0, signY: 6.0, garageDoors: true, mapCol: '#d0574a' });
       for (const dx of [-8, 0, 8]) { B(g, 6, 4.4, 0.12, lam('#e8e2d6'), cx + dx, TOP + 2.2, o.ez + 0.02); for (let k = 0; k < 6; k++) B(g, 5.8, 0.06, 0.14, lam('#c9c0b2'), cx + dx, TOP + 0.5 + k * 0.7, o.ez + 0.04); }
       // tömlőszárító torony
       const tx = cx + 18.6, tz = o.cz - 6;
-      B(g, 5, 15, 5, lam('#b8473a'), tx, TOP + 7.5, tz); B(g, 5.6, 0.4, 5.6, lam('#f2ece2'), tx, TOP + 15.2, tz);
+      B(g, 5, 15, 5, lam('#96493b'), tx, TOP + 7.5, tz); B(g, 5.6, 0.4, 5.6, lam('#f2ece2'), tx, TOP + 15.2, tz);
       for (let f = 1; f < 5; f++) { const w = new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, 0.08), this.glassDark); w.position.set(tx, TOP + f * 3.2, tz + 2.55); g.add(w); }
       this.world.addBox(tx, tz, 2.6, 2.6, 0, 99).top = TOP + 15.5; this.foot.push({ x0: tx - 2.5, z0: tz - 2.5, x1: tx + 2.5, z1: tz + 2.5, col: '#d0574a' });
       this.parking(250, -67, 0, 4.2, 9.5);
@@ -321,7 +321,7 @@ export class Town {
     {
       const q = b(0, 0);
       this.building({ x0: q.ix0 + 1, x1: q.ix1 - 1, z0: q.iz0 + 1, z1: q.iz0 + 12, floors: 4, wall: '#f0d9a8', trim: '#ffffff', roof: 'flat', front: [0, 1], mapCol: '#e8cf96' });
-      this.building({ x0: q.ix0 + 1, x1: q.ix0 + 13, z0: q.iz0 + 15, z1: q.iz1 - 1, floors: 3, wall: '#b9d9d2', trim: '#ffffff', roof: 'flat', front: [1, 0], mapCol: '#a8cfc6' });
+      this.building({ x0: q.ix0 + 1, x1: q.ix0 + 13, z0: q.iz0 + 15, z1: q.iz1 - 1, floors: 3, wall: '#bccdc8', trim: '#ffffff', roof: 'flat', front: [1, 0], mapCol: '#a8cfc6' });
       this.playground(q.ix0 + 28, (q.iz0 + 15 + q.iz1) / 2);
     }
     // --- Templom és park (2,0)
@@ -339,7 +339,7 @@ export class Town {
     // --- Iskola és sportpálya (3,0)
     {
       const q = b(3, 0), cx = 250;
-      this.building({ x0: cx - 19, x1: cx + 19, z0: q.iz0 + 1, z1: q.iz0 + 13, floors: 2, wall: '#f6dc7a', trim: '#ffffff', roof: 'gable', roofCol: '#b14a34', front: [0, 1], sign: 'ISKOLA', signOpt: { bg: '#ffffff', fg: '#2f6fb8', border: '#2f6fb8', icon: '🎒' }, signY: 3.25, doorW: 2.2, mapCol: '#f0d070' });
+      this.building({ x0: cx - 19, x1: cx + 19, z0: q.iz0 + 1, z1: q.iz0 + 13, floors: 2, wall: '#e4d093', trim: '#ffffff', roof: 'gable', roofCol: '#964a37', front: [0, 1], sign: 'ISKOLA', signOpt: { bg: '#ffffff', fg: '#2f6fb8', border: '#2f6fb8', icon: '🎒' }, signY: 3.25, doorW: 2.2, mapCol: '#f0d070' });
       this.pitch(cx, (q.iz0 + 14 + q.iz1) / 2 + 0.5, 34, 20);
     }
     // --- külső sáv: fák, házak a város szélén
@@ -349,7 +349,7 @@ export class Town {
     let ci = 0;
     for (const [a, c2] of [[50, 150], [170, 290]]) for (let x = a; x < c2 - 10; x += 22) {
       if (Math.abs(x - 40) < 12 || Math.abs(x - 160) < 12) continue;
-      this.building({ x0: x, x1: x + 12, z0: ZL[2] + RW + SW + 3, z1: ZL[2] + RW + SW + 12, floors: 1, wall: cols[ci++ % 5], roof: 'gable', roofCol: ['#c0573e', '#8a4a3a', '#5a6a7a'][ci % 3], front: [0, -1], shutters: '#4e7a9b', chimney: ci % 2 === 0 });
+      this.building({ x0: x, x1: x + 12, z0: ZL[2] + RW + SW + 3, z1: ZL[2] + RW + SW + 12, floors: 1, wall: cols[ci++ % 5], roof: 'gable', roofCol: ['#a35a43', '#8a4a3a', '#5a6a7a'][ci % 3], front: [0, -1], shutters: '#4e7a9b', chimney: ci % 2 === 0 });
       if (ci % 2) this.tree(x + 17, ZL[2] + RW + SW + 10, 0.65);
     }
     // helységnévtábla az országút felől
@@ -378,7 +378,7 @@ export class Town {
   }
   pitch(x, z, w, d) {
     const g = this.group, geos = [];
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lam('#5fa041')); p.rotation.x = -Math.PI / 2; p.position.set(x, TOP + 0.01, z); p.receiveShadow = true; g.add(p);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lam('#56702f')); p.rotation.x = -Math.PI / 2; p.position.set(x, TOP + 0.01, z); p.receiveShadow = true; g.add(p);
     const L = (cx, cz, ww, dd) => { const q = new THREE.PlaneGeometry(ww, dd); q.rotateX(-Math.PI / 2); q.translate(cx, TOP + 0.02, cz); geos.push(q); };
     L(x, z - d / 2, w, 0.15); L(x, z + d / 2, w, 0.15); L(x - w / 2, z, 0.15, d); L(x + w / 2, z, 0.15, d); L(x, z, 0.15, d);
     for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; L(x + Math.cos(a) * 3, z + Math.sin(a) * 3, 0.3, 0.3); }

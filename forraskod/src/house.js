@@ -154,7 +154,7 @@ export class House {
     // ---------- tető, kémény ----------
     const half = HZ + T + 0.55, rise = 2.4, len = Math.hypot(half, rise), ang = Math.atan2(rise, half);
     for (const s of [-1, 1]) { const r = B(2 * HX + 2 * T + 1.0, 0.16, len, M.roof, 0, FLOOR + WH + rise / 2 - 0.05, s * half / 2, roof); r.rotation.x = s * ang; }
-    this.roofMats = roofMats(['#d0583c', '#e06b42', '#c04c35']);
+    this.roofMats = roofMats(['#a4553f', '#b0634a', '#954a37']);
     roofRows(roof, { width: 2 * HX + 2 * T + 1.1, half, rise, y0: FLOOR + WH - 0.05, rows: 7, mats: this.roofMats, ridgeMat: lam('#8a3a28') });
     B(2 * HX + 2 * T + 1.05, 0.2, 0.26, lam('#6f2f22'), 0, FLOOR + WH + rise + 0.03, 0, roof);
     const tri = new THREE.Shape(); tri.moveTo(-HZ - T, 0); tri.lineTo(HZ + T, 0); tri.lineTo(0, rise * (HZ + T) / half); tri.closePath();

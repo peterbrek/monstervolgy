@@ -20,12 +20,14 @@ export class Grass {
       const ng = g.toNonIndexed(); ng.deleteAttribute('uv');
       const p = ng.attributes.position, col = [];
       const shade = 1.0 + r() * 0.2;
-      for (let i = 0; i < p.count; i++) { const c = (1.0 + Math.min(1, p.getY(i) / 0.3) * 0.3) * shade; col.push(c, c, c * 0.9); }
+      for (let i = 0; i < p.count; i++) { const c = (0.68 + Math.min(1, p.getY(i) / 0.3) * 0.8) * shade; col.push(c, c, c * 0.85); }
       ng.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       blades.push(ng);
     }
     const geo = mergeGeometries(blades); geo.computeVertexNormals();
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+    // a szálak nagyrészt felfelé néző normálist kapnak: ugyanaz a fény éri őket, mint a talajt, így nem ütnek el tőle sötéten
+    { const N = geo.attributes.normal; for (let i = 0; i < N.count; i++) { const x = N.getX(i) * 0.45, y = 1, z = N.getZ(i) * 0.45, l = Math.hypot(x, y, z); N.setXYZ(i, x / l, y / l, z / l); } }
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.userData.lpSkip = true;
     this.patch(mat, 0.7);
     this.mesh = new THREE.InstancedMesh(geo, mat, maxN);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -46,7 +48,7 @@ export class Grass {
     this.flowers.frustumCulled = false; this.flowers.count = 0;
     this.flowers.setColorAt(0, new THREE.Color());
     scene.add(this.flowers);
-    this.fcols = ['#ffffff', '#f6e04a', '#e9548c', '#a77be0', '#ff8a3d', '#f4f1de', '#5d8ff0'].map((c) => new THREE.Color(c));
+    this.fcols = ['#f2f0ea', '#e2c23c', '#c96a8c', '#8a73b4', '#d08a4a', '#eae5d2', '#6a86c4'].map((c) => new THREE.Color(c));
     this.last = new THREE.Vector2(1e9, 1e9); this.tiles = new Map();
   }
 

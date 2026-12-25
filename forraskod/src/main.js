@@ -162,14 +162,11 @@ function init() {
   peds = new Peds(scene, world, town, 42);
   sound = new Sound();
   {
-    const pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene();
     env = new Env({ renderer, scene, world, sun, hemi, house, grass, snow: [DECO_VC, knock.VC, town.sideMat, town.grassMat, railway.VC, railway.sleeperMat, dinopark.VC, dinopark.plantMat], road: [world.asphaltMat, world.parkAsphalt, world.parkAsphalt2], lamps: [town.lampMat, railway.lampMat, helipad.lampMat], glass: [town.glassMat, town.glassDark, train.win] });
     town.glassMat.userData.glow = 1.0; town.glassDark.userData.glow = 0.18;
-    es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), world.sky.material.clone()));
-    scene.environment = pm.fromScene(es, 0.04).texture; scene.environmentIntensity = 0.55; pm.dispose();
   }
   if (S) seasonApply();
-  post = new Post(renderer, scene, camera);
+  post = new Post(renderer, scene, camera, env);
   // fények: fényszóró és szirénafény (mindig a jelenetben, hogy ne kelljen újrafordítani a shadereket)
   headLight = new THREE.SpotLight('#fff2d0', 0, 60, 0.55, 0.5, 1.2); headLight.castShadow = false; scene.add(headLight); scene.add(headLight.target);
   sirenLight = new THREE.PointLight('#3a6cff', 0, 26, 1.6); scene.add(sirenLight);
@@ -192,7 +189,7 @@ function init() {
   setupUI();
   addEventListener('resize', onResize); onResize();
   // ha az iOS a háttérben elveszi, majd visszaadja a grafikát, az árnyéktérképet újra kell építeni
-  $('c').addEventListener('webglcontextrestored', () => { enableShadowLayer(renderer); sun.shadow.map = null; setShadowMap(renderer, sun, sun.shadow.mapSize.x); });
+  $('c').addEventListener('webglcontextrestored', () => { env.refresh(); enableShadowLayer(renderer); sun.shadow.map = null; setShadowMap(renderer, sun, sun.shadow.mapSize.x); });
   window.__mv = { R, gov, S: () => S, post: () => post, applyQuality, cars, monster: () => monster, world, town, peds, props, knock, house, railway, train, heli: () => heli, helipad: () => helipad, whale: () => whale, dinopark: () => dinopark, dinos: () => dinos, xmas: () => xmas, crocs: () => crocs, shark: () => shark, env: () => env, presetHour, setIndoors, input, cam, camera, enterCar, exitCar, teleport, goFoot, setTod, setSeason, startNew, closeModal, sound, driver, step: (n, d = 1 / 30, r = true) => { for (let i = 0; i < n; i++) update(d); if (r) post.render(); }, render: () => post.render(), renderer: () => renderer, info: () => JSON.stringify(renderer.info.render) + JSON.stringify(renderer.info.memory) };
   update(0.016); post.compile(); post.render();
   $('loading').style.opacity = '0'; setTimeout(() => $('loading').classList.add('hide'), 500);
@@ -965,10 +962,10 @@ function update(dt) {
   const pev = peds.update(dt, time, cars, onFoot ? { x: R.x, z: R.z } : null, camera.position, sound.ctx ? sound : null);
   if (pev && driving) msgOnce('peds', 'Hoppá! A járókelők félreugranak. 😄', 60);
   for (const k in parts) parts[k].update(dt);
+  env.autoTime = !!(S && S.todAuto);
   env.update(dt, time, S ? S.tod : TOD_EVE, focus, camera, R.mode === 'house');
-  post.setPalette(env.fw, env.sunDir);
   { const under = camera.position.y < WATER - 0.02 && lakeDepth(camera.position.x, camera.position.z) > 0 && env.cur.ice < 0.5;
-    post.setUnder(under, time, WATER);
+    post.setUnder(under, time, WATER, 0.22 + 0.78 * env.day);
   }
   for (const r of rigs) r.update();
   driverRig.mesh.castShadow = !driving; // járműben ülve a sofőr árnyékát a karosszéria takarja
