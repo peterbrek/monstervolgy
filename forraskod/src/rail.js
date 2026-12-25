@@ -156,7 +156,7 @@ export class Railway {
       const tip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.12), this.red[0]); tip.position.set(L + 0.2, 0.08, 0); ig.add(tip);
       ig.rotation.z = UP;
       const bx = hx + left.x * (L / 2 + 0.25), bz = hz + left.z * (L / 2 + 0.25);
-      const box = W.addBox(bx, bz, L / 2 + 0.3, 0.3, yaw, 1.5); box.off = true; box.nocam = true;
+      const box = W.addBox(bx, bz, L / 2 + 0.3, 0.3, yaw, 1.5); box.off = true; box.nocam = true; box.barrier = true;
       this.arms.push({ ig, ang: UP }); this.boxes.push(box);
     }
     this.state = { want: false, t: 0, lit: false, trapped: false };

@@ -200,7 +200,9 @@ export class Car {
       else a = -Math.sign(vf) * Math.min(Math.abs(vf) / h, 2.2);
       vf += a * trac * h; along = a * trac;
       vf -= vf * Math.abs(vf) * D.drag * h;
-      vl *= Math.exp(-D.grip * trac * h);
+      const vl0 = vl; vl *= Math.exp(-D.grip * trac * h);
+      // akadály mentén csúszva az oldalirányú lendület előre fordul, nem vész el
+      if (this.hitT > 0 && Math.abs(vf) > 0.3 && vf * thr > 0) vf = Math.sign(vf) * Math.max(Math.abs(vf), Math.min(D.vmax * 0.6, Math.sqrt(vf * vf + (vl0 * vl0 - vl * vl) * 0.85)));
       // lejtő: a talaj dőlése a kerekek alapján
       const gFL = C[0].g, gFR = C[1].g, gRL = C[2].g, gRR = C[3].g;
       const sF = ((gFL + gFR) - (gRL + gRR)) / 2 / D.wb, sL = ((gFL + gRL) - (gFR + gRR)) / 2 / D.track; this.sF = sF;
@@ -209,8 +211,8 @@ export class Car {
       else vf *= Math.exp(-8 * h);
       vl -= GRAV * clamp(sL, -1, 1) * 0.5 * (nC / 4) * h;
       // kormányzás (a monsternél a hátsó kerék is fordul; a lánctalpas helyben is fordul, tolatva a kormány fordítva hat, mint az autónál)
-      const yr = D.tank ? (this.steer / D.steerMax) * D.turnRate * (vf < -0.3 ? -1 : 1) : vf * (Math.tan(this.steer) + Math.tan(this.steer * D.rearSteer)) / D.wb;
-      this.yaw = wrapAngle(this.yaw + yr * trac * h);
+      const yr = D.tank ? (this.steer / D.steerMax) * D.turnRate * (vf < -0.3 || (thr < -0.1 && vf < 0.3) ? -1 : 1) : vf * (Math.tan(this.steer) + Math.tan(this.steer * D.rearSteer)) / D.wb;
+      this.yaw = wrapAngle(this.yaw + (yr + this.slipOff(thr, ctrl.steer, vf, h)) * trac * h);
       this.yawRate = yr;
       // terhelésátadás: gyorsításkor hátra, kanyarban kifelé dől
       apr += along * D.squat; arr += vf * yr * D.lean;
@@ -260,15 +262,19 @@ export class Car {
     // mély víz
     const probeD = (D.cz || 0) + (vf >= 0 ? D.len / 2 : -D.len / 2), px = this.x + nfx * probeD, pz = this.z + nfz * probeD;
     if (WATER - W.heightAt(px, pz) > D.deep) {
-      this.x = ox; this.z = oz; this.vx *= -0.1; this.vz *= -0.1;
+      // a tópart is „fal”: a mélyülés iránya felé nem enged, a part mentén igen
+      let gx = W.heightAt(px + 1.5, pz) - W.heightAt(px - 1.5, pz), gz = W.heightAt(px, pz + 1.5) - W.heightAt(px, pz - 1.5); const gl = Math.hypot(gx, gz);
+      if (gl > 0.02) { gx /= gl; gz /= gl; } else { gx = -nfx * Math.sign(vf || 1); gz = -nfz * Math.sign(vf || 1); }
+      const vn = Math.min(0, this.vx * gx + this.vz * gz); this.vx -= gx * vn; this.vz -= gz * vn;
+      this.x = ox + (this.vx + gx * 0.8) * h; this.z = oz + (this.vz + gz * 0.8) * h; this.contact(gx, gz); this.hitWait = false;
       this.events.push({ type: 'deep' });
     }
     const lift = this.clearance(), R = D.wid / 2, nCirc = Math.max(2, Math.ceil(D.len / D.wid) + 1);
-    let pushX = 0, pushZ = 0, rim = false; const p = this._p || (this._p = { x: 0, z: 0 });
+    let pushX = 0, pushZ = 0, rim = false, wait = false; const p = this._p || (this._p = { x: 0, z: 0 });
     for (let k = 0; k < nCirc; k++) {
       const lzk = (D.cz || 0) - D.len / 2 + R + (D.len - 2 * R) * k / (nCirc - 1);
       p.x = this.x + nfx * lzk; p.z = this.z + nfz * lzk; const qx = p.x, qz = p.z;
-      W.resolve(p, R, lift + D.step, 'car', this.box);
+      const hb = W.resolve(p, R, lift + D.step, 'car', this.box); if (hb && hb.barrier) wait = true; // csukott sorompó: ott várni kell
       if (block) block(p, R, this);
       // a pálya széli kerítés: nem lehet átmenni rajta, de ferdén nekimenve végigcsúszik mellette
       { const M = RIM - 0.4 - R; if (Math.abs(p.x) > M) { p.x = Math.sign(p.x) * M; rim = true; } if (Math.abs(p.z) > M) { p.z = Math.sign(p.z) * M; rim = true; } }
@@ -278,14 +284,37 @@ export class Car {
     if (rim) this.events.push({ type: 'edge' });
     const pl = Math.hypot(pushX, pushZ);
     if (pl > 1e-5) {
-      const nx = pushX / pl, nz = pushZ / pl, vin = this.vx * nx + this.vz * nz;
+      const nx = pushX / pl, nz = pushZ / pl, vin = this.vx * nx + this.vz * nz; this.contact(nx, nz); this.hitWait = wait;
       if (vin < 0) {
-        this.vx -= nx * vin * 1.15; this.vz -= nz * vin * 1.15;
+        const e = vin < -2 ? 1.15 : 1; this.vx -= nx * vin * e; this.vz -= nz * vin * e;
         if (-vin > 3) this.events.push({ type: 'bump', v: -vin });
       }
     }
     this.spin += vf * h / D.wr;
     if (!grounded && Math.abs(thr) > 0.1) this.spin += thr * 14 * h;
+  }
+
+  // érintkezés egy akadállyal (n: az akadálytól elfelé mutató irány)
+  contact(nx, nz) {
+    if (this.hitT > 0) { nx = this.hnx * 0.7 + nx * 0.3; nz = this.hnz * 0.7 + nz * 0.3; const l = Math.hypot(nx, nz); if (l < 0.05) return; nx /= l; nz /= l; }
+    this.hnx = nx; this.hnz = nz; this.hitT = 0.15;
+  }
+  // Ha a jármű akadálynak feszül, gázra elfordul mellőle, hogy ne akadjon el: arra, amerre a játékos kormányoz (elég egy kicsit is);
+  // ferde ütközésnél magától az akadály mentén, szemből pedig rövid várakozás után a szabadabb oldal felé. Tolatva is. Visszatérés: többlet-fordulás (rad/s).
+  slipOff(thr, steer, vf, h) {
+    if (!(this.hitT > 0)) { this.pushT = Math.max(0, (this.pushT || 0) - h * 0.5); if (!this.pushT) this.slipSide = 0; return 0; }
+    this.hitT -= h; if (Math.abs(thr) < 0.15) return 0;
+    const m = thr > 0 ? 1 : -1; if (vf * m < -1) return 0; // még visszafelé gurul
+    const dx = Math.sin(this.yaw) * m, dz = Math.cos(this.yaw) * m, into = -(dx * this.hnx + dz * this.hnz); if (into < 0.04) return 0;
+    this.pushT = Math.min(3, (this.pushT || 0) + h);
+    let side = Math.sign(dz * this.hnx - dx * this.hnz), rate; // erre fordulva simul az akadály mellé
+    const st = Math.abs(steer) > 0.12 ? Math.sign(steer) * m : 0;
+    if (this.hitWait && !st) { this.pushT = 0; return 0; }
+    if (st && into > 0.4) { this.slipSide = side = st; rate = 0.7 + Math.min(1, Math.abs(steer) * 1.6) * 0.8; }
+    else if (into < 0.94) { if (into > 0.75 && this.slipSide && this.pushT > 0.3) side = this.slipSide; rate = 0.35 + 1.5 * into; }
+    else { if (this.pushT < 0.55) return 0; side = this.slipSide || side || 1; this.slipSide = side; rate = 0.75; }
+    if (into <= 0.4) this.slipSide = 0;
+    return side * rate * (1 + Math.min(1.5, Math.abs(vf) * 0.12)) * Math.min(1.1, Math.sqrt(5 / this.D.len));
   }
 
   // ---------- megjelenítés ----------
