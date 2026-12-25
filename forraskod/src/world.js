@@ -9,7 +9,7 @@ export const SIZE = 800, HALF = 400, SEG = 320, CELL = SIZE / SEG, G = SEG + 1;
 export const WATER = -1.1;
 // a pálya széle: a jármű és a gyalogos eddig mehet. Innen kifelé a völgy lankás dombokban folytatódik (csak látvány),
 // a hegyek messze, a láthatáron vannak, így nem zárják be a völgyet.
-export const EDGE = 358, HILL0 = 342;
+export const EDGE = 358, HILL0 = 342, RIM = EDGE + 0.4; // RIM: az alacsony fakerítés vonala
 export const SUN_DIR = new THREE.Vector3(0.55, 0.64, 0.42).normalize();
 export const HOME = { x: -60, z: 62, r: 44 };
 export const HOUSE = { x: -74, z: 52 };
@@ -751,7 +751,7 @@ export class World {
     };
     const step = 7, BAND = 338;
     const plantCell = (gx, gz, rim) => {
-      const x = gx + rnd() * step, z = gz + rnd() * step, band = Math.max(Math.abs(x), Math.abs(z)) > BAND; if (rim && !band) return; ghost = !rim && band;
+      const x = gx + rnd() * step, z = gz + rnd() * step, de = Math.max(Math.abs(x), Math.abs(z)), band = de > BAND; if (rim && (!band || Math.abs(de - RIM) < 2.8)) return; ghost = !rim && band; // a kerítés sávja szabad
       const f = this.forestAt(x, z), h = this.heightAt(x, z), sl = this.slopeAt(x, z);
       let pr = f * 0.5 + 0.01; if (rim) pr = Math.max(pr, 0.03 + 0.3 * this.outerWood(x, z) * smoothstep(EDGE - 6, EDGE + 16, Math.max(Math.abs(x), Math.abs(z)))); // a pálya szélén túl ligetes erdő kezdődik
       if (h > 30) pr *= 0.4; if (h > 40) pr = 0;
@@ -800,6 +800,23 @@ export class World {
     this.shadowProxies = {};
     for (const type in TYPES) this.addShadowProxy(type, ...TYPES[type]);
     this._lastShadow = new THREE.Vector3(1e9, 1e9, 1e9);
+    this.buildRim();
+  }
+  // alacsony, kétléces fakerítés a pálya szélén: 4 méteres mezők, a terepet követve; szakaszonként rajzolódik, messziről nem
+  buildRim() {
+    const box = (w, h, d, x, y, z, c) => { const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); g.deleteAttribute('uv'); g.translate(x, y, z); const C = new THREE.Color(c), n = g.attributes.position.count; g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [C.r, C.g, C.b]).flat(), 3)); return g; };
+    const N = 180, L = 2 * RIM / N, geo = mergeGeometries([box(0.17, 1.4, 0.17 / L, 0, 0.35, 0, '#97836a'), box(0.06, 0.14, 1.02, 0.1, 0.44, 0.5, '#ab9875'), box(0.06, 0.14, 1.02, 0.1, 0.84, 0.5, '#a3906e')]);
+    this.rimMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const r = mulberry32(58), m = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), c = new THREE.Color(), PER = 20;
+    for (let s = 0; s < 4; s++) for (let a = 0; a < N; a += PER) {
+      const n = Math.min(PER, N - a), im = new THREE.InstancedMesh(geo, this.rimMat, n); let mx = 0, mz = 0;
+      const at = (k) => { const t = -RIM + k * L; const [x, z] = s === 0 ? [t, -RIM] : s === 1 ? [RIM, t] : s === 2 ? [-t, RIM] : [-RIM, -t]; return [x, this.heightAt(x, z), z]; };
+      for (let i = 0; i < n; i++) {
+        const p = at(a + i), q = at(a + i + 1), sy = 0.95 + r() * 0.1; Z.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); X.set(Z.z / L, 0, -Z.x / L); Y.set((r() - 0.5) * 0.05, sy, (r() - 0.5) * 0.05);
+        m.makeBasis(X, Y, Z).setPosition(p[0], p[1], p[2]); im.setMatrixAt(i, m); const t = 0.84 + r() * 0.3; im.setColorAt(i, c.setRGB(t, t * (0.96 + r() * 0.05), t * (0.9 + r() * 0.12))); mx += p[0] / n; mz += p[2] / n;
+      }
+      im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; this.group.add(im); this.chunks.push({ mesh: im, x: mx, z: mz, far: 280 });
+    }
   }
   // csak árnyékot vető példányok a játékos körül (a képen nem rajzolódnak); télen a lombhullatóknak csak a törzse vet árnyékot
   addShadowProxy(type, geo, mat) {
@@ -931,6 +948,8 @@ export class World {
     { const k = size / SIZE, P = DINOPARK, G = this.dinoGate, X = (x) => (x + HALF) * k;
       ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = Math.max(2, 2.2 * k); ctx.setLineDash([]); ctx.beginPath();
       ctx.moveTo(X(P.x1), X(G.z - 10)); ctx.lineTo(X(P.x1), X(P.z0)); ctx.lineTo(X(P.x0), X(P.z0)); ctx.lineTo(X(P.x0), X(P.z1)); ctx.lineTo(X(P.x1), X(P.z1)); ctx.lineTo(X(P.x1), X(G.z + 10)); ctx.stroke(); }
+    // a pálya szélének fakerítése
+    { const k = size / SIZE; ctx.strokeStyle = '#a08a64'; ctx.lineWidth = Math.max(1.5, 1.6 * k); ctx.setLineDash([]); ctx.strokeRect((HALF - RIM) * k, (HALF - RIM) * k, 2 * RIM * k, 2 * RIM * k); }
     // helikopter-leszálló: szürke kör fehér H-val
     { const k = size / SIZE, cx = (HELIPAD.x + HALF) * k, cy = (HELIPAD.z + HALF) * k, r = HELIPAD.r * k;
       ctx.fillStyle = '#5b6066'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();

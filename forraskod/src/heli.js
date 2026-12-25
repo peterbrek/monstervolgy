@@ -242,7 +242,8 @@ export class Heli {
     this.vx = f.x * this.vf + lx * this.vl; this.vz = f.z * this.vf + lz * this.vl;
     let nx = this.x + this.vx * h, nz = this.z + this.vz * h, ny = this.y + this.vy * h;
     // a pálya széle
-    if (Math.max(Math.abs(nx), Math.abs(nz)) > EDGE) { nx = clamp(nx, -EDGE, EDGE); nz = clamp(nz, -EDGE, EDGE); this.vf *= 0.5; this.events.push({ type: 'edge' }); }
+    const LIM = EDGE - 6; // a kerítés előtt, hogy leszállva se lógjon bele
+    if (Math.max(Math.abs(nx), Math.abs(nz)) > LIM) { nx = clamp(nx, -LIM, LIM); nz = clamp(nz, -LIM, LIM); this.vf *= 0.5; this.events.push({ type: 'edge' }); }
     // épületek, fák
     const p = { x: nx, z: nz };
     if (this.collide(p, ny)) { const bx = p.x - nx, bz = p.z - nz, bl = Math.hypot(bx, bz); if (bl > 1e-4 && this.vx * bx + this.vz * bz < 0) { this.vf *= 0.85; if (Math.abs(this.vf) > 4) this.events.push({ type: 'bump', v: Math.abs(this.vf) * 0.3 }); } }

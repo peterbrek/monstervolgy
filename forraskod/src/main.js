@@ -450,8 +450,8 @@ function footUpdate(dt) {
   let nx = R.x + fx * R.v * dt, nz = R.z + fz * R.v * dt;
   const wl = (x, z) => Math.max(groundY(x, z), lakeDepth(x, z) > 0 ? WATER - 0.9 : -99); // a vízben a meder nem akadály
   const hC = wl(R.x, R.z), hN = wl(nx, nz);
-  const atEdge = Math.max(Math.abs(nx), Math.abs(nz)) > EDGE - 0.5;
-  if (atEdge || (hN - hC > 0.55 && R.air < hN - hC)) { nx = R.x; nz = R.z; if (atEdge) edgeMsg(); }
+  if (hN - hC > 0.55 && R.air < hN - hC) { nx = R.x; nz = R.z; }
+  { const E = EDGE - 0.3; if (Math.max(Math.abs(nx), Math.abs(nz)) > E) { nx = clamp(nx, -E, E); nz = clamp(nz, -E, E); edgeMsg(); } } // a kerítés mentén végig lehet sétálni
   const p = { x: nx, z: nz }; world.resolve(p, 0.3, R.air, 'foot'); if (R.mode === 'foot') knock.resolveFoot(p, 0.3); nx = p.x; nz = p.z;
   R.x = nx; R.z = nz;
   if (R.vy !== 0 || R.air > 0) { R.vy -= 13 * dt; R.air += R.vy * dt; if (R.air <= 0) { R.air = 0; R.vy = 0; sound.step(world.surfaceAt(R.x, R.z), 1.2); } }

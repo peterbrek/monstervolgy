@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from './geom.js';
 import { clamp, damp, wrapAngle, lerp } from './noise.js';
-import { WATER, HALF, EDGE } from './world.js';
+import { WATER, RIM } from './world.js';
 import { keep } from './util.js';
 
 // Járművek: monster truck, rendőrautó, tűzoltóautó, mentőautó, lánctalpas markoló.
@@ -257,22 +257,25 @@ export class Car {
     this.vf = vf; this.vl = vl;
     const ox = this.x, oz = this.z;
     this.x += this.vx * h; this.z += this.vz * h;
-    // mély víz, a világ széle
+    // mély víz
     const probeD = (D.cz || 0) + (vf >= 0 ? D.len / 2 : -D.len / 2), px = this.x + nfx * probeD, pz = this.z + nfz * probeD;
-    if (WATER - W.heightAt(px, pz) > D.deep || Math.max(Math.abs(px), Math.abs(pz)) > EDGE) {
+    if (WATER - W.heightAt(px, pz) > D.deep) {
       this.x = ox; this.z = oz; this.vx *= -0.1; this.vz *= -0.1;
-      this.events.push({ type: WATER - W.heightAt(px, pz) > D.deep ? 'deep' : 'edge' });
+      this.events.push({ type: 'deep' });
     }
     const lift = this.clearance(), R = D.wid / 2, nCirc = Math.max(2, Math.ceil(D.len / D.wid) + 1);
-    let pushX = 0, pushZ = 0; const p = this._p || (this._p = { x: 0, z: 0 });
+    let pushX = 0, pushZ = 0, rim = false; const p = this._p || (this._p = { x: 0, z: 0 });
     for (let k = 0; k < nCirc; k++) {
       const lzk = (D.cz || 0) - D.len / 2 + R + (D.len - 2 * R) * k / (nCirc - 1);
       p.x = this.x + nfx * lzk; p.z = this.z + nfz * lzk; const qx = p.x, qz = p.z;
       W.resolve(p, R, lift + D.step, 'car', this.box);
       if (block) block(p, R, this);
+      // a pálya széli kerítés: nem lehet átmenni rajta, de ferdén nekimenve végigcsúszik mellette
+      { const M = RIM - 0.4 - R; if (Math.abs(p.x) > M) { p.x = Math.sign(p.x) * M; rim = true; } if (Math.abs(p.z) > M) { p.z = Math.sign(p.z) * M; rim = true; } }
       const dx = p.x - qx, dz = p.z - qz;
       if (dx || dz) { this.x += dx; this.z += dz; pushX += dx; pushZ += dz; }
     }
+    if (rim) this.events.push({ type: 'edge' });
     const pl = Math.hypot(pushX, pushZ);
     if (pl > 1e-5) {
       const nx = pushX / pl, nz = pushZ / pl, vin = this.vx * nx + this.vz * nz;

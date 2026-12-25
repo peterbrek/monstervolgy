@@ -50,7 +50,7 @@ export class Env {
     this.seasonize(world.terrain.material, 'ground'); this.seasonize(world.outerMat, 'ground');
     const TA = world.treeAssets;
     this.seasonize(TA.decMat, 'dec'); this.seasonize(TA.birchMat, 'birch'); this.seasonize(TA.conMat, 'needle'); this.seasonize(TA.bushMat, 'needle');
-    for (const m of [world.rockMat, world.rampMat, ...(o.house ? [o.house.M.roof] : []), ...ROOF_MATS, ...(o.snow || [])]) if (m) this.seasonize(m, 'snow');
+    for (const m of [world.rockMat, world.rampMat, world.rimMat, ...(o.house ? [o.house.M.roof] : []), ...ROOF_MATS, ...(o.snow || [])]) if (m) this.seasonize(m, 'snow');
     for (const m of o.road || []) this.seasonize(m, 'road');
     this.buildPrecip();
   }
